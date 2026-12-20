@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 
@@ -10,9 +8,6 @@ namespace Hp2Randomizer;
 
 public static class RandomizeUtil
 {
-    private static readonly FieldInfo f_herQuestionIdToIndex = AccessTools.Field(typeof(ExpandedGirlDefinition), "_herQuestionIdToIndex");
-    private static readonly FieldInfo f_herQuestionGoodResponseIdToIndex = AccessTools.Field(typeof(ExpandedGirlDefinition), "_herQuestionGoodResponseIdToIndex");
-    private static readonly FieldInfo f_herQuestionBadResponseIdToIndex = AccessTools.Field(typeof(ExpandedGirlDefinition), "_herQuestionBadResponseIdToIndex");
 
     /// <summary>
     /// if randomization has made a girl's saved outfit invalid, sets it to the default
@@ -485,9 +480,7 @@ public static class RandomizeUtil
         GirlDefinition other,
         ExpandedGirlDefinition otherExp)
     {
-        SwapOrCopyField(f_herQuestionIdToIndex, specialExp, otherExp);
-        SwapOrCopyField(f_herQuestionGoodResponseIdToIndex, specialExp, otherExp);
-        SwapOrCopyField(f_herQuestionBadResponseIdToIndex, specialExp, otherExp);
+        specialExp.SwapHerQuestions(otherExp);
 
         SwapOrCopyRef(ref special.herQuestions, ref other.herQuestions);
     }
@@ -565,14 +558,5 @@ public static class RandomizeUtil
         var hold = a;
         if (b != null) a = b;
         if (hold != null) b = hold;
-    }
-
-    private static void SwapOrCopyField(FieldInfo fieldInfo, object a, object b)
-    {
-        var aValue = fieldInfo.GetValue(a);
-        var bValue = fieldInfo.GetValue(b);
-
-        if (aValue != null) fieldInfo.SetValue(b, aValue);
-        if (bValue != null) fieldInfo.SetValue(a, bValue);
     }
 }

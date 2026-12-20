@@ -30,29 +30,34 @@ public static class PlayerFilePatches
         //remove pairs containing a girl from the current pair
         if (playerFile.girlPairDefinition != null)
         {
-            if (!playerFile.girlPairDefinition.girlDefinitionOne.specialCharacter)
+            foreach (var currentGirl in playerFile.girlPairDefinition.GetExpansion().GetGirls())
             {
-                filePairs.RemoveAll(x => x.girlPairDefinition.girlDefinitionOne == playerFile.girlPairDefinition.girlDefinitionOne
-                    || x.girlPairDefinition.girlDefinitionTwo == playerFile.girlPairDefinition.girlDefinitionOne);
-            }
-
-            if (!playerFile.girlPairDefinition.girlDefinitionTwo.specialCharacter)
-            {
-                filePairs.RemoveAll(x => x.girlPairDefinition.girlDefinitionOne == playerFile.girlPairDefinition.girlDefinitionTwo
-                    || x.girlPairDefinition.girlDefinitionTwo == playerFile.girlPairDefinition.girlDefinitionTwo);
+                if (currentGirl != null && !currentGirl.specialCharacter)
+                {
+                    filePairs.RemoveAll(x => x.girlPairDefinition.GetExpansion().ContainsGirl(currentGirl));
+                }
             }
         }
 
-        // remove pairs where neither normal girl has been met
+        // remove pairs where neither normal girl has been met (pairs with 0 girls are preserved)
         filePairs.RemoveAll(x =>
-            !((normalGirls.TryGetValue(x.girlPairDefinition.girlDefinitionOne, out var pairFileOne) && pairFileOne.playerMet)
-                || (normalGirls.TryGetValue(x.girlPairDefinition.girlDefinitionTwo, out var pairFileTwo) && pairFileTwo.playerMet)));
+        {
+            var girls = x.girlPairDefinition.GetExpansion().GetGirls();
+            if (girls.Count == 0) return false;
+            for (var i = 0; i < girls.Count; i++)
+            {
+                if (normalGirls.TryGetValue(girls[i], out var pairFileGirl) && pairFileGirl.playerMet)
+                {
+                    return false;
+                }
+            }
+            return true;
+        });
 
         // remove pairs with the hub girl when at the hub
         if (Game.Session.Location.currentLocation == Game.Session.Hub.hubLocationDefinition)
         {
-            filePairs.RemoveAll(x => x.girlPairDefinition.girlDefinitionOne == Game.Session.Hub.hubGirlDefinition
-                    || x.girlPairDefinition.girlDefinitionTwo == Game.Session.Hub.hubGirlDefinition);
+            filePairs.RemoveAll(x => x.girlPairDefinition.GetExpansion().ContainsGirl(Game.Session.Hub.hubGirlDefinition));
         }
 
         filePairs.Shuffle();
@@ -74,8 +79,7 @@ public static class PlayerFilePatches
         args.MeetingPool = filePairs.Where(x =>
                 x.relationshipType == GirlPairRelationshipType.UNKNOWN
                 && !x.girlPairDefinition.introductionPair
-                && (!normalGirls.TryGetValue(x.girlPairDefinition.girlDefinitionOne, out var pairFileOne) || pairFileOne.playerMet)
-                && (!normalGirls.TryGetValue(x.girlPairDefinition.girlDefinitionTwo, out var pairFileTwo) || pairFileTwo.playerMet))
+                && x.girlPairDefinition.GetExpansion().GetGirls().All(g => !normalGirls.TryGetValue(g, out var pfGirl) || pfGirl.playerMet))
             .ToList();
 
         args.CompatiblePool = filePairs.Where(x =>
@@ -107,17 +111,41 @@ public static class PlayerFilePatches
 
         var girlPool = normalGirls.Keys.ToList();
 
+        static bool ArePairGirlsAvailable(GirlPairDefinition pairDef, List<GirlDefinition> availableGirls)
+        {
+            var girls = pairDef.GetExpansion().GetGirls();
+            for (var i = 0; i < girls.Count; i++)
+            {
+                var g = girls[i];
+                if (g != null && !g.specialCharacter && !availableGirls.Contains(g))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        static void ConsumePairGirls(GirlPairDefinition pairDef, List<GirlDefinition> availableGirls)
+        {
+            var girls = pairDef.GetExpansion().GetGirls();
+            for (var i = 0; i < girls.Count; i++)
+            {
+                if (girls[i] != null)
+                {
+                    availableGirls.Remove(girls[i]);
+                }
+            }
+        }
+
         if (args.SexPool != null)
         {
             foreach (var pairFile in args.SexPool)
             {
                 if (args.LocationPool.Count == 0) return false;
 
-                if ((pairFile.girlPairDefinition.girlDefinitionOne.specialCharacter || girlPool.Contains(pairFile.girlPairDefinition.girlDefinitionOne))
-                    && (pairFile.girlPairDefinition.girlDefinitionTwo.specialCharacter || girlPool.Contains(pairFile.girlPairDefinition.girlDefinitionTwo)))
+                if (ArePairGirlsAvailable(pairFile.girlPairDefinition, girlPool))
                 {
-                    girlPool.Remove(pairFile.girlPairDefinition.girlDefinitionOne);
-                    girlPool.Remove(pairFile.girlPairDefinition.girlDefinitionTwo);
+                    ConsumePairGirls(pairFile.girlPairDefinition, girlPool);
 
                     bool flipped = (!pairFile.girlPairDefinition.specialPair
                         && pairFile.girlPairDefinition.introductionPair
@@ -134,12 +162,10 @@ public static class PlayerFilePatches
         {
             if (args.LocationPool.Count == 0) return false;
 
-            if ((pairFile.girlPairDefinition.girlDefinitionOne.specialCharacter || girlPool.Contains(pairFile.girlPairDefinition.girlDefinitionOne))
-                && (pairFile.girlPairDefinition.girlDefinitionTwo.specialCharacter || girlPool.Contains(pairFile.girlPairDefinition.girlDefinitionTwo))
+            if (ArePairGirlsAvailable(pairFile.girlPairDefinition, girlPool)
                 && args.LocationPool.Remove(pairFile.girlPairDefinition.meetingLocationDefinition))
             {
-                girlPool.Remove(pairFile.girlPairDefinition.girlDefinitionOne);
-                girlPool.Remove(pairFile.girlPairDefinition.girlDefinitionTwo);
+                ConsumePairGirls(pairFile.girlPairDefinition, girlPool);
 
                 bool flipped = (!pairFile.girlPairDefinition.specialPair
                     && pairFile.girlPairDefinition.introductionPair
@@ -157,11 +183,9 @@ public static class PlayerFilePatches
         {
             if (args.LocationPool.Count == 0) return false;
 
-            if ((pairFile.girlPairDefinition.girlDefinitionOne.specialCharacter || girlPool.Contains(pairFile.girlPairDefinition.girlDefinitionOne))
-                && (pairFile.girlPairDefinition.girlDefinitionTwo.specialCharacter || girlPool.Contains(pairFile.girlPairDefinition.girlDefinitionTwo)))
+            if (ArePairGirlsAvailable(pairFile.girlPairDefinition, girlPool))
             {
-                girlPool.Remove(pairFile.girlPairDefinition.girlDefinitionOne);
-                girlPool.Remove(pairFile.girlPairDefinition.girlDefinitionTwo);
+                ConsumePairGirls(pairFile.girlPairDefinition, girlPool);
 
                 bool flipped = (!pairFile.girlPairDefinition.specialPair
                     && pairFile.girlPairDefinition.introductionPair
@@ -543,5 +567,76 @@ public static class PlayerFilePatches
         }
 
         return count;
+    }
+
+    [HarmonyPatch(nameof(PlayerFile.GetPlayerFileInventorySlot))]
+    [HarmonyPrefix]
+    private static bool GetPlayerFileInventorySlot_Prefix(PlayerFile __instance, int slotIndex, ref PlayerFileInventorySlot __result)
+    {
+        var slotCount = Math.Max(1, ModInterface.State.InventorySlotCount);
+        if (slotIndex < 0 || slotIndex >= slotCount)
+        {
+            __result = null;
+            return false;
+        }
+
+        for (var i = 0; i < __instance.inventorySlots.Count; i++)
+        {
+            if (__instance.inventorySlots[i].slotIndex == slotIndex)
+            {
+                __result = __instance.inventorySlots[i];
+                return false;
+            }
+        }
+
+        var slot = new PlayerFileInventorySlot(slotIndex);
+        __instance.inventorySlots.Add(slot);
+        __result = slot;
+        return false;
+    }
+
+    [HarmonyPatch(nameof(PlayerFile.AddInventoryItem))]
+    [HarmonyPrefix]
+    private static bool AddInventoryItem_Prefix(PlayerFile __instance, ItemDefinition itemDef)
+    {
+        var slotCount = Math.Max(1, ModInterface.State.InventorySlotCount);
+        for (var i = 0; i < slotCount; i++)
+        {
+            var slot = __instance.GetPlayerFileInventorySlot(i);
+            if (slot != null && slot.itemDefinition == null)
+            {
+                slot.itemDefinition = itemDef;
+                slot.daytimeStamp = __instance.daytimeElapsed;
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    [HarmonyPatch(nameof(PlayerFile.IsInventoryFull))]
+    [HarmonyPrefix]
+    private static bool IsInventoryFull_Prefix(PlayerFile __instance, ref bool __result)
+    {
+        var slotCount = Math.Max(1, ModInterface.State.InventorySlotCount);
+        var occupied = 0;
+        var seen = new HashSet<int>();
+        for (var i = 0; i < __instance.inventorySlots.Count; i++)
+        {
+            var slot = __instance.inventorySlots[i];
+            if (slot.slotIndex >= 0 && slot.slotIndex < slotCount && seen.Add(slot.slotIndex))
+            {
+                if (slot.itemDefinition == null)
+                {
+                    __result = false;
+                    return false;
+                }
+
+                occupied++;
+            }
+        }
+
+        __result = occupied >= slotCount;
+        return false;
     }
 }

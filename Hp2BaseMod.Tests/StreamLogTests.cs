@@ -52,9 +52,11 @@ public class StreamLogTests
 
         log.Warning("careful");
         log.Error("broken");
+        log.SaveChange("trimmed inventory");
 
         var output = writer.ToString();
         Assert.Contains("WARNING: careful", output);
         Assert.Contains("-ERROR- broken", output);
+        Assert.Contains("SAVE_CHANGE: trimmed inventory", output);
     }
 }

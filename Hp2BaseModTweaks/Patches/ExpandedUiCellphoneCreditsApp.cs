@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
@@ -9,22 +8,8 @@ using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks.CellphoneApps
 {
-    [HarmonyPatch(typeof(UiCellphoneAppCredits))]
-    internal class UiCellphoneAppCreditsPatch
-    {
-        [HarmonyPatch("Start")]
-        [HarmonyPostfix]
-        public static void PostStart(UiCellphoneAppCredits __instance)
-            => ExpandedUiCellphoneAppCredits.Get(__instance).Start_Postfix();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppCredits __instance)
-            => ExpandedUiCellphoneAppCredits.Destroy(__instance);
-    }
-
-    [Expansion(typeof(UiCellphoneAppCredits))]
-    public partial class ExpandedUiCellphoneAppCredits
+    [UiHandler(typeof(UiCellphoneAppCredits))]
+    public partial class UiCellphoneAppCreditsUiHandler : CreditsAppUiHandler
     {
         private static readonly Vector2 CREDIT_ENTRY_SIZE = new Vector2(400, 127);
 
@@ -125,13 +110,13 @@ namespace Hp2BaseModTweaks.CellphoneApps
             Refresh();
         }
 
-        internal void Start_Postfix()
+        public override void Start(UiCellphoneAppCredits app)
         {
             _started = true;
             Refresh();
         }
 
-        public void OnDestroy()
+        public override void Destroy(UiCellphoneAppCredits app)
         {
             ModCycleLeft?.Destroy();
             ModCycleRight?.Destroy();
@@ -142,8 +127,6 @@ namespace Hp2BaseModTweaks.CellphoneApps
                 Object.Destroy(contributor.GameObject);
             }
             _contributors.Clear();
-
-            _expansions.Remove(_core);
         }
 
         public void Refresh()
@@ -160,7 +143,8 @@ namespace Hp2BaseModTweaks.CellphoneApps
                 ModCycleLeft.ButtonBehavior.Enable();
             }
 
-            var maxModIndex = Plugin.ModCredits.Count() - 1;
+            var credits = ModInterface.Credits;
+            var maxModIndex = credits.Count - 1;
             if (_creditsIndex >= maxModIndex)
             {
                 _creditsIndex = maxModIndex;
@@ -178,15 +162,15 @@ namespace Hp2BaseModTweaks.CellphoneApps
             }
             _contributors.Clear();
 
-            if (!Plugin.ModCredits.Any()) return;
+            if (!credits.Any()) return;
 
-            var modConfig = Plugin.ModCredits[_creditsIndex];
+            var modConfig = credits[_creditsIndex];
 
             ModLogo.sprite = modConfig.LogoSprite;
             ModLogo.SetNativeSize();
 
             // add new contributors
-            ContributorsPanel_RectTransform.sizeDelta = new Vector2(CREDIT_ENTRY_SIZE.x, modConfig.Members.Count() * CREDIT_ENTRY_SIZE.y);
+            ContributorsPanel_RectTransform.sizeDelta = new Vector2(CREDIT_ENTRY_SIZE.x, modConfig.Members.Count * CREDIT_ENTRY_SIZE.y);
 
             int i = 0;
             foreach (var contributorConfig in modConfig.Members.OrEmptyIfNull())
@@ -200,7 +184,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
 
                 _contributors.Add(newContributorButton);
 
-                newContributorButton.ButtonBehavior.ButtonPressedEvent += (e) => System.Diagnostics.Process.Start(contributorConfig.ButtonLink);
+                newContributorButton.ButtonBehavior.ButtonPressedEvent += (e) => System.Diagnostics.Process.Start(contributorConfig.RedirectLink);
             }
         }
     }

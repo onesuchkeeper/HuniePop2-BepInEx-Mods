@@ -111,6 +111,7 @@ namespace Hp2BaseMod.Save
             {
                 ModInterface.Events.NotifyPostPersistenceReset(f_saveData.GetValue(__instance) as SaveData);
                 ModInterface.Log.DisplayErrors();
+                ModInterface.Log.DisplaySaveChanges();
             }
         }
 
@@ -134,10 +135,22 @@ namespace Hp2BaseMod.Save
         // files are cleaned per file by SavePipeline
         private static void CleanSave(SaveData saveData)
         {
-            saveData.unlockedCodes = saveData.unlockedCodes?
+            if (saveData.unlockedCodes != null)
+            {
+                var keptCodes = saveData.unlockedCodes
                     .Where(x => ModInterface.Data.TryGetDataId(GameDataType.Code, x, out _))
-                    .ToList()
-                ?? new();
+                    .ToList();
+                var removedCodes = saveData.unlockedCodes.Count - keptCodes.Count;
+                if (removedCodes > 0)
+                {
+                    ModInterface.Log.SaveChange($"Removed {removedCodes} unlocked code(s) not present in the current installation");
+                }
+                saveData.unlockedCodes = keptCodes;
+            }
+            else
+            {
+                saveData.unlockedCodes = new();
+            }
 
             saveData.files = saveData.files?.Where(x => x != null).ToList() ?? new();
         }

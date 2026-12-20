@@ -1,27 +1,12 @@
 ﻿using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Ui;
 using UnityEngine;
 
 namespace Hp2BaseModTweaks.CellphoneApps
 {
-    [HarmonyPatch(typeof(UiCellphoneAppPairs))]
-    internal class UiCellphoneAppPairsPatch
-    {
-        [HarmonyPatch("Start")]
-        [HarmonyPostfix]
-        public static void Start(UiCellphoneAppPairs __instance)
-            => ExpandedUiCellphoneAppPairs.Get(__instance).Start_Postfix();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppPairs __instance)
-            => ExpandedUiCellphoneAppPairs.Destroy(__instance);
-    }
-
-    [Expansion(typeof(UiCellphoneAppPairs))]
-    public partial class ExpandedUiCellphoneAppPairs
+    [UiHandler(typeof(UiCellphoneAppPairs))]
+    public partial class UiCellphoneAppPairsUiHandler : PairsAppUiHandler
     {
         private const int PAIRS_PER_PAGE = 24;
 
@@ -79,16 +64,15 @@ namespace Hp2BaseModTweaks.CellphoneApps
             Refresh();
         }
 
-        internal void Start_Postfix()
+        public override void Start(UiCellphoneAppPairs app)
         {
             Refresh();
         }
 
-        private void OnDestroy()
+        public override void Destroy(UiCellphoneAppPairs app)
         {
             _previousPage?.Destroy();
             _nextPage?.Destroy();
-            _expansions.Remove(_core);
         }
 
         public void Refresh()

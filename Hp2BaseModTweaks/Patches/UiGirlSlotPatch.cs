@@ -1,21 +1,11 @@
-using HarmonyLib;
-using UnityEngine;
+using Hp2BaseMod;
+using Hp2BaseMod.Utility;
 
 namespace Hp2BaseModTweaks;
 
-[HarmonyPatch(typeof(UiGirlSlot))]
-internal static class UiGirlSlotPatch
+[UiHandler(typeof(UiGirlSlot))]
+internal sealed partial class UiGirlSlotHandler : GirlSlotUiHandler
 {
-
-    [HarmonyPatch(nameof(UiGirlSlot.Populate))]
-    [HarmonyPostfix]
-    public static void Populate(UiGirlSlot __instance)
-    {
-        if (__instance.portraitImage.sprite != null)
-        {
-            var ratio = __instance.portraitImage.sprite.rect.width / __instance.portraitImage.sprite.rect.height;
-            var oldSize = __instance.portraitImage.rectTransform.sizeDelta;
-            __instance.portraitImage.rectTransform.sizeDelta = new Vector2(oldSize.y * ratio, oldSize.y);
-        }
-    }
+    public override void Populated(UiGirlSlot slot)
+        => SpriteUtility.ResizeRectToSpriteAspect(slot.portraitImage);
 }

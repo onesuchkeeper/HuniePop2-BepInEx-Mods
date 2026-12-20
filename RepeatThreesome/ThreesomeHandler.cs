@@ -1,7 +1,5 @@
 ﻿// Hp2RepeatThreesomeMod 2021, By onesuchkeeper
 
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Utility;
@@ -10,20 +8,17 @@ namespace RepeatThreesome
 {
     public static class ThreesomeHandler
     {
-        private static readonly FieldInfo f_newRoundCutscene = AccessTools.Field(typeof(PuzzleManager), "_newRoundCutscene");
-
         public static void OnPuzzleRoundOver(PuzzleRoundOverArgs args)
         {
-            if (Game.Session.Puzzle.puzzleStatus.statusType == PuzzleStatusType.NORMAL)
+            if (ModInterface.GameState.CurrentState.Id == GameStateId.Puzzle)
             {
                 var currentGirlPair = Game.Session.Location.currentGirlPair;
-
                 var playerFileGirlPair = Game.Persistence.playerFile.GetPlayerFileGirlPair(currentGirlPair);
 
                 if (playerFileGirlPair != null
                     && Game.Session.Puzzle.puzzleGrid.roundState == PuzzleRoundState.SUCCESS
                     && playerFileGirlPair.relationshipType == GirlPairRelationshipType.LOVERS
-                    && (Game.Session.Location.currentLocation == currentGirlPair.sexLocationDefinition
+                    && ((currentGirlPair?.GetExpansion().IsSexLocation(Game.Session.Location.currentLocation) ?? false)
                         || ModInterface.GameData.IsCodeUnlocked(Constants.LocalCodeId)))
                 {
                     args.IsSexDate = true;
@@ -38,7 +33,7 @@ namespace RepeatThreesome
         {
             Game.Session.Cutscenes.CutsceneCompleteEvent -= On_CutsceneCompleteEvent;
 
-            var newRoundCutscene = f_newRoundCutscene.GetValue<CutsceneDefinition>(Game.Session.Puzzle);
+            var newRoundCutscene = Game.Session.Puzzle.GetNewRoundCutscene();
 
             if (newRoundCutscene == Game.Session.Puzzle.cutsceneNewroundBossBonus)
             {
@@ -46,7 +41,7 @@ namespace RepeatThreesome
             }
             else if (!Game.Session.Puzzle.puzzleStatus.gameOver
                 && ModInterface.GameData.IsCodeUnlocked(Constants.NudeCodeId)
-                && Game.Session.Puzzle.puzzleStatus.statusType == PuzzleStatusType.NORMAL)
+                && ModInterface.GameState.CurrentState.Id == GameStateId.Puzzle)
             {
                 var silent = Game.Session.Puzzle.puzzleStatus.girlStatusLeft != null
                     && ChangeToNudeOutfit(Game.Session.Puzzle.puzzleStatus.girlStatusLeft.playerFileGirl,

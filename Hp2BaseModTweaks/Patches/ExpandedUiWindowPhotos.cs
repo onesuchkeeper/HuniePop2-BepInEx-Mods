@@ -1,8 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using DG.Tweening;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
@@ -11,41 +9,11 @@ using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks.CellphoneApps
 {
-    [HarmonyPatch(typeof(UiWindowPhotos))]
-    internal static class UiWindowPhotosPatch
-    {
-        [HarmonyPatch("Init")]
-        [HarmonyPostfix]
-        public static void Init(UiWindowPhotos __instance)
-            => ExpandedUiWindowPhotos.Get(__instance).Init();
-
-        [HarmonyPatch("Refresh")]
-        [HarmonyPostfix]
-        public static void Refresh(UiWindowPhotos __instance)
-            => ExpandedUiWindowPhotos.Get(__instance).Refresh();
-
-        [HarmonyPatch("Show")]
-        [HarmonyPostfix]
-        public static void Show(UiWindowPhotos __instance, Sequence sequence)
-            => ExpandedUiWindowPhotos.Get(__instance).Show();
-
-        [HarmonyPatch("RefreshBigPhoto")]
-        [HarmonyPostfix]
-        public static void RefreshBigPhoto(UiWindowPhotos __instance)
-            => ExpandedUiWindowPhotos.Get(__instance).RefreshBigPhoto_Postfix();
-
-        [HarmonyPatch("OnCloseButtonPressed")]
-        [HarmonyPostfix]
-        public static void OnCloseButtonPressed(UiWindowPhotos __instance, ButtonBehavior buttonBehavior)
-            => ExpandedUiWindowPhotos.Get(__instance).OnCloseButtonPressed();
-    }
-
-    [Expansion(typeof(UiWindowPhotos))]
-    public partial class ExpandedUiWindowPhotos
+    [UiHandler(typeof(UiWindowPhotos))]
+    public partial class UiWindowPhotosUiHandler : PhotosWindowUiHandler
     {
         private const int PHOTOS_PER_PAGE = 29;
         private static Sprite _emptyPhotoSlot;
-        private static readonly FieldInfo f_photoDefinition = AccessTools.Field(typeof(UiPhotoSlot), "_photoDefinition");
 
         private int _pageIndex;
         private int _pageMax;
@@ -86,7 +54,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
 
             _emptyPhotoSlot = ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_PhotoAlbumSlot);
 
-            if (_pageMax > 0)
+            if (!f_singlePhoto.GetValue<bool>(_core) && _pageMax > 0)
             {
                 var albumContainer = _core.transform.Find("AlbumContainer");
 
@@ -103,6 +71,8 @@ namespace Hp2BaseModTweaks.CellphoneApps
 
                 _previousPage.GameObject.transform.SetParent(albumContainer, false);
                 _previousPage.RectTransform.anchoredPosition = new Vector2(42, 1038);
+                _previousPage.RectTransform.localScale = Vector3.one * 0.5f;
+                _previousPage.Image.color = ColorUtils.ColorAlpha(_previousPage.Image.color, 0f);
                 _previousPage.ButtonBehavior.ButtonPressedEvent += (_) =>
                 {
                     _pageIndex--;
@@ -116,6 +86,8 @@ namespace Hp2BaseModTweaks.CellphoneApps
 
                 _nextPage.GameObject.transform.SetParent(albumContainer, false);
                 _nextPage.RectTransform.anchoredPosition = new Vector2(1878, 1038);
+                _nextPage.RectTransform.localScale = Vector3.one * 0.5f;
+                _nextPage.Image.color = ColorUtils.ColorAlpha(_nextPage.Image.color, 0f);
                 _nextPage.ButtonBehavior.ButtonPressedEvent += (_) =>
                 {
                     _pageIndex++;
@@ -124,33 +96,106 @@ namespace Hp2BaseModTweaks.CellphoneApps
             }
         }
 
-        internal void Init()
+        public override void Init(UiWindowPhotos window)
         {
-            if (f_singlePhoto.GetValue<bool>(_core))
-            {
-                _bg_image.rectTransform.localScale = Vector2.one * 2;
-            }
-            else
-            {
-                _bg_image.rectTransform.localScale = Vector2.one * 1;
-            }
+            var singlePhoto = f_singlePhoto.GetValue<bool>(_core);
+            _bg_image.rectTransform.localScale = Vector2.one * (singlePhoto ? 2 : 1);
+
+            var earnedPhotos = f_earnedPhotos.GetValue<List<PhotoDefinition>>(_core);
+            var hasMultiplePhotos = !singlePhoto && earnedPhotos.Count > 1;
+            _core.bpButtonsSWCanvasGroup.blocksRaycasts = hasMultiplePhotos;
+            _core.bpButtonsSWCanvasGroup.alpha = hasMultiplePhotos ? 1f : 0f;
         }
 
-        internal void Show()
+        public override void Show(UiWindowPhotos window, Sequence sequence)
         {
-            if ((bool)f_singlePhoto.GetValue(_core))
+            if (f_singlePhoto.GetValue<bool>(_core))
             {
                 _previousPage?.ButtonBehavior.Disable();
                 _previousPage?.CanvasRenderer.SetAlpha(0f);
 
                 _nextPage?.ButtonBehavior.Disable();
                 _nextPage?.CanvasRenderer.SetAlpha(0f);
+                return;
             }
-            else
+
+            _previousPage?.ButtonBehavior.Enable();
+            _nextPage?.ButtonBehavior.Enable();
+            Refresh();
+
+            AnimatePageButtonIn(_previousPage, sequence);
+            AnimatePageButtonIn(_nextPage, sequence);
+        }
+
+        public override void Hide(UiWindowPhotos window, Sequence sequence)
+        {
+            if (f_singlePhoto.GetValue<bool>(_core)) return;
+
+            AnimatePageButtonOut(_previousPage, sequence);
+            AnimatePageButtonOut(_nextPage, sequence);
+        }
+
+        private static void AnimatePageButtonIn(Hp2ButtonWrapper button, Sequence sequence)
+        {
+            if (button == null || sequence == null) return;
+
+            var targetAlpha = button.ButtonBehavior.disabled ? 0.25f : 1f;
+            button.RectTransform.localScale = Vector3.one * 0.5f;
+            button.Image.color = ColorUtils.ColorAlpha(button.Image.color, 0f);
+
+            sequence.Insert(0.75f, button.RectTransform.DOScale(1f, 0.25f).SetEase(Ease.OutBack));
+            sequence.Insert(0.75f, button.Image.DOFade(targetAlpha, 0.2f).SetEase(Ease.Linear));
+        }
+
+        private static void AnimatePageButtonOut(Hp2ButtonWrapper button, Sequence sequence)
+        {
+            if (button == null || sequence == null) return;
+
+            sequence.Insert(0f, button.RectTransform.DOScale(0.5f, 0.25f).SetEase(Ease.InBack));
+            sequence.Insert(0.05f, button.Image.DOFade(0f, 0.2f).SetEase(Ease.Linear));
+        }
+
+        public override void PreRefresh(CancelableUiArgs<UiWindowPhotos> args)
+        {
+            var photoDef = _core.GetBigPhotoDefinition();
+            if (photoDef != null)
             {
-                _previousPage?.ButtonBehavior.Enable();
-                _nextPage?.ButtonBehavior.Enable();
-                Refresh();
+                for (int i = 0; i < _core.viewModeButtons.Count; i++)
+                {
+                    if (i >= photoDef.bigPhotoImages.Count
+                        || photoDef.bigPhotoImages[i] == null)
+                    {
+                        _core.viewModeButtons[i].Disable();
+                    }
+                    else
+                    {
+                        _core.viewModeButtons[i].Enable();
+                    }
+                }
+            }
+
+            if (!Game.Persistence.playerData.uncensored
+                || !ModInterface.GameData.IsCodeUnlocked(ToggleCodeMods.FemaleJizzToggleCodeID))
+            {
+                return;
+            }
+
+            _core.bpButtonJizzCanvasGroup.blocksRaycasts = true;
+            _core.bpButtonJizzCanvasGroup.alpha = 1f;
+        }
+
+        public override void Refresh(UiWindowPhotos window, bool initial) => Refresh();
+
+        public override void RefreshBigPhoto(UiWindowPhotos window) => RefreshBigPhoto_Postfix();
+
+        public override void ClosePressed(UiWindowPhotos window) => OnCloseButtonPressed();
+
+        public override void GetDefaultViewMode(PhotosDefaultViewModeArgs args)
+        {
+            if (args.ViewMode == 1
+                && ModInterface.GameData.IsCodeUnlocked(ToggleCodeMods.FemaleJizzToggleCodeID))
+            {
+                args.ViewMode = 2;
             }
         }
 
@@ -169,7 +214,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
             {
                 if (photoEnumerator.MoveNext())
                 {
-                    f_photoDefinition.SetValue(slot, photoEnumerator.Current);
+                    slot.SetPhotoDefinition(photoEnumerator.Current);
 
                     slot.buttonBehavior.Enable();
                     slot.Refresh(photoViewMode);

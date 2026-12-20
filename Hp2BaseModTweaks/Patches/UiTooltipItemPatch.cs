@@ -1,5 +1,4 @@
-using System.Reflection;
-using HarmonyLib;
+using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using UnityEngine;
 
@@ -9,29 +8,25 @@ namespace Hp2BaseModTweaks;
 /// Even in the base game the item tooltip is too narrow for some items
 /// This just makes it 24 pixels wider
 /// </summary>
-[HarmonyPatch(typeof(UiTooltipItem))]
-internal static class UiTooltipItemPatch
+[UiHandler(typeof(UiTooltipItem))]
+internal sealed partial class UiTooltipItemHandler : TooltipItemUiHandler
 {
-    private static float _northDescriptionWidth;
-    private static readonly float _tooltipWidthAdd = 24;
-    private static readonly FieldInfo f_direction = AccessTools.Field(typeof(UiTooltipItem), "_direction");
+    private float _northDescriptionWidth;
+    private const float TooltipWidthAdd = 24f;
 
-    [HarmonyPatch("OnStart")]
-    [HarmonyPostfix]
-    public static void OnStart(UiTooltipItem __instance)
+    public override void Start(UiTooltipItem tooltip)
     {
-        var bgSizeDelta = __instance.styleInfos[(int)CardinalDirection.NORTH].bgSizeDelta;
-        __instance.styleInfos[(int)CardinalDirection.NORTH].bgSizeDelta = new Vector2(bgSizeDelta.x + _tooltipWidthAdd, bgSizeDelta.y);
-        _northDescriptionWidth = __instance.descriptionLabel.GetComponent<RectTransform>().sizeDelta.x + _tooltipWidthAdd;
+        var bgSizeDelta = tooltip.styleInfos[(int)CardinalDirection.NORTH].bgSizeDelta;
+        tooltip.styleInfos[(int)CardinalDirection.NORTH].bgSizeDelta = new Vector2(bgSizeDelta.x + TooltipWidthAdd, bgSizeDelta.y);
+        _northDescriptionWidth = tooltip.descriptionLabel.GetComponent<RectTransform>().sizeDelta.x + TooltipWidthAdd;
     }
 
-    [HarmonyPatch("Resize")]
-    [HarmonyPrefix]
-    public static void Resize(UiTooltipItem __instance)
+    public override void PreResize(CancelableUiArgs<UiTooltipItem> args)
     {
-        if (f_direction.GetValue<CardinalDirection>(__instance) == CardinalDirection.NORTH)
+        var tooltip = args.Instance;
+        if (tooltip.GetDirection() == CardinalDirection.NORTH)
         {
-            var descriptionRect = __instance.descriptionLabel.GetComponent<RectTransform>();
+            var descriptionRect = tooltip.descriptionLabel.GetComponent<RectTransform>();
             descriptionRect.sizeDelta = new Vector2(_northDescriptionWidth, descriptionRect.sizeDelta.y);
         }
     }

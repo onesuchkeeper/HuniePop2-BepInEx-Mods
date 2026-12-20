@@ -132,6 +132,8 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         // let mods have their say before the cutscenes are chosen
         args.IsGameOver = context.GameOver;
         args.IsSuccess = context.RoundSucceeded;
+        args.PuzzleStatus = Game.Session?.Puzzle?.GetExpansion()?.PuzzleStatusInternal;
+        args.IsBonusRound = args.PuzzleStatus != null && args.PuzzleStatus.GetExpansion().BonusRoundInternal;
         AdjustRoundOver(args);
         ModInterface.Events.NotifyPuzzleRoundOver(args);
         ModInterface.Log.Message(args.ToString());
@@ -141,6 +143,24 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         if (pair != null)
         {
             ChooseCutscenes(context, args, pair.GetExpansion());
+        }
+
+        if (args.RoundOverCutscene != null)
+        {
+            context.RoundOverCutscene = args.RoundOverCutscene;
+        }
+        else
+        {
+            args.RoundOverCutscene = context.RoundOverCutscene;
+        }
+
+        if (args.NewRoundCutscene != null)
+        {
+            context.NewRoundCutscene = args.NewRoundCutscene;
+        }
+        else
+        {
+            args.NewRoundCutscene = context.NewRoundCutscene;
         }
     }
 
@@ -152,7 +172,7 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         if (pairFile == null) return args;
 
         args.IsSexDate = pairFile.relationshipType == GirlPairRelationshipType.ATTRACTED
-            && Game.Session.Location.currentLocation == pair.sexLocationDefinition;
+            && pair.GetExpansion().IsSexLocation(Game.Session.Location.currentLocation);
 
         args.LevelUpType = pairFile.relationshipType switch
         {
@@ -188,7 +208,7 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
             LevelUpPair(pairFile);
         }
         else if (pairFile.relationshipType == GirlPairRelationshipType.ATTRACTED
-            && Game.Session.Location.currentLocation == pair.sexLocationDefinition)
+            && pair.GetExpansion().IsSexLocation(Game.Session.Location.currentLocation))
         {
             if (!status.bonusRound)
             {

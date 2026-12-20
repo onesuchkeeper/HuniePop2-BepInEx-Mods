@@ -1,7 +1,5 @@
 using System;
 using System.Linq;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo.Interface;
@@ -18,11 +16,6 @@ namespace SingleDate;
 /// </summary>
 public class ShowDatePhotoCutsceneStep : CutsceneStepSubDefinition, IFunctionalCutsceneStep
 {
-    // Private members of the base game's windows: the window manager's current window, the photos window's photo, and its refresh method.
-    private static readonly FieldInfo f_currentWindow = AccessTools.Field(typeof(WindowManager), "_currentWindow");
-    private static readonly FieldInfo f_bigPhotoDefinition = AccessTools.Field(typeof(UiWindowPhotos), "_bigPhotoDefinition");
-    private static readonly MethodInfo m_refreshBigPhoto = AccessTools.Method(typeof(UiWindowPhotos), "RefreshBigPhoto");
-
     // So Complete is only raised once, as the step can finish from a failure or from the window closing.
     private bool _completed;
 
@@ -73,12 +66,6 @@ public class ShowDatePhotoCutsceneStep : CutsceneStepSubDefinition, IFunctionalC
     /// </summary>
     private bool TryShowPhoto()
     {
-        if (f_currentWindow == null || f_bigPhotoDefinition == null || m_refreshBigPhoto == null)
-        {
-            ModInterface.Log.Error($"{nameof(ShowDatePhotoCutsceneStep)}: required UiWindowPhotos/WindowManager members not found.");
-            return false;
-        }
-
         var playerFileGirlPair = Game.Persistence.playerFile.GetPlayerFileGirlPair(Game.Session.Location.currentGirlPair);
         var pairDef = playerFileGirlPair?.girlPairDefinition;
 
@@ -131,13 +118,13 @@ public class ShowDatePhotoCutsceneStep : CutsceneStepSubDefinition, IFunctionalC
         Game.Manager.Windows.WindowHideEvent += OnWindowHideEvent;
         Game.Manager.Windows.ShowWindow(ModInterface.Assets.PhotosWindow, false);
 
-        if (f_currentWindow.GetValue(Game.Manager.Windows) is not UiWindowPhotos window)
+        if (Game.Manager.Windows.GetCurrentWindow() is not UiWindowPhotos window)
         {
             return false; // Finish() will unsubscribe
         }
 
-        f_bigPhotoDefinition.SetValue(window, pick.Photo);
-        m_refreshBigPhoto.Invoke(window, null);
+        window.SetBigPhotoDefinition(pick.Photo);
+        window.RefreshBigPhoto();
 
         // Only record the unlock once the photo is actually on screen.
         girlSave.UnlockedPhotos ??= new();

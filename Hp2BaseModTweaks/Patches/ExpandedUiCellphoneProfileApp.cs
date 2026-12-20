@@ -1,9 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using BepInEx;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
@@ -11,41 +9,20 @@ using Hp2BaseMod.Utility;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Hp2BaseModTweaks.CellphoneApps
-{
-    [HarmonyPatch(typeof(UiCellphoneAppProfile))]
-    internal static class UiCellphoneAppProfilePatch
-    {
-        [HarmonyPatch("Start")]
-        [HarmonyPrefix]
-        public static void PreStart(UiCellphoneAppProfile __instance)
-            => ExpandedUiCellphoneAppProfile.Get(__instance).PreStart();
+namespace Hp2BaseModTweaks.CellphoneApps;
 
-        [HarmonyPatch("Start")]
-        [HarmonyPostfix]
-        public static void PostStart(UiCellphoneAppProfile __instance)
-            => ExpandedUiCellphoneAppProfile.Get(__instance).PostStart();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppProfile __instance)
-            => ExpandedUiCellphoneAppProfile.Destroy(__instance);
-    }
-
-    [Expansion(typeof(UiCellphoneAppProfile))]
-    public partial class ExpandedUiCellphoneAppProfile
+[UiHandler(typeof(UiCellphoneAppProfile))]
+public partial class UiCellphoneAppProfileUiHandler : ProfileAppUiHandler
     {
         private static readonly string PROFILE_BACKGROUND_PATH = Path.Combine(Paths.PluginPath, "Hp2BaseModTweaks/images/ui_app_profile_modded_background.png");
         private static readonly string PROFILE_FAVORITES_BACKGROUND_PATH = Path.Combine(Paths.PluginPath, "Hp2BaseModTweaks/images/ui_app_profile_favorites_background.png");
         private const int PAIRS_PER_PAGE = 4;
 
-        private static readonly FieldInfo f_favQuestionDefinition = AccessTools.Field(typeof(UiAppFavAnswer), "_favQuestionDefinition");
-
         private Hp2ButtonWrapper _previousPage;
         private Hp2ButtonWrapper _nextPage;
         private int _currentPage = 0;
 
-        internal void PreStart()
+        public override void PreStart(UiCellphoneAppProfile app)
         {
             _core.girlHeadIcon.preserveAspect = true;
 
@@ -186,7 +163,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
             foreach (var (ui, question) in _core.favAnswers
                 .Zip(validFavQuestions, (ui, question) => (ui, question)))
             {
-                f_favQuestionDefinition.SetValue(ui, question);
+                ui.SetFavQuestionDefinition(question);
 
                 var rectTransform = ui.GetComponent<RectTransform>();
                 rectTransform.anchoredPosition = new Vector3(0, -27 * i++);
@@ -207,9 +184,9 @@ namespace Hp2BaseModTweaks.CellphoneApps
             favoritesPanel_RectTransform.position -= new Vector3(0f, favoritesPanel_RectTransform.sizeDelta.y / 2);
         }
 
-        internal void PostStart() => Refresh();
+        public override void Start(UiCellphoneAppProfile app) => Refresh();
 
-        private void OnDestroy()
+        public override void Destroy(UiCellphoneAppProfile app)
         {
             _previousPage?.Destroy();
             _nextPage?.Destroy();
@@ -272,4 +249,3 @@ namespace Hp2BaseModTweaks.CellphoneApps
             }
         }
     }
-}

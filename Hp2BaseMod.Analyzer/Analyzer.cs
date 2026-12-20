@@ -97,6 +97,14 @@ namespace Hp2BaseMod.Analyzer
                     ExpansionGenerator.GenerateWithCaching(spc, pair.Left, pair.Right);
                 });
 
+            // Generates backing member accessors, session factories, and plugin registration for [UiHandler] classes.
+            context.RegisterSourceOutput(
+                compilationAndMembers,
+                static (spc, pair) =>
+                {
+                    UiHandlerGenerator.GenerateWithCaching(spc, pair.Left, pair.Right);
+                });
+
             var mergedRules = expansionAnalysis
                 .Select(static (result, _) => MergeRules(result.Rules));
 

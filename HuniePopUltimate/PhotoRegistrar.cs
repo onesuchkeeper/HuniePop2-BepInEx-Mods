@@ -10,9 +10,6 @@ namespace HuniePopUltimate;
 
 internal static class PhotoRegistrar
 {
-    private const int THUMB_WIDTH = 301;
-    private const int THUMB_HEIGHT = 171;
-
     public static (bool hasKyu, bool hasThankYou)  RegisterPhotos(PluginConfig config, AssetBundle assetBundle)
     {
         var hasKyu = RegisterKyuOldPhoto(config, assetBundle);
@@ -38,7 +35,7 @@ internal static class PhotoRegistrar
             Path.Combine(kyuPhotoDir, "Old Bedroom2.jpg"),
             true);
 
-        var thumbSteps = CreateThumbnailSteps(2400, 1800);
+        var thumbSteps = TextureUtility.CreatePhotoThumbnailSteps(2400, 1800);
 
         ModInterface.DataMod.AddDataMod(new PhotoDataMod(Photos.KyuOld, InsertStyle.replace)
         {
@@ -124,7 +121,7 @@ internal static class PhotoRegistrar
             Path.Combine(thankYouDir, "Thank You3.jpg"),
             false);
 
-        var thumbSteps = CreateThumbnailSteps(1400, 1642);
+        var thumbSteps = TextureUtility.CreatePhotoThumbnailSteps(1400, 1642);
 
         ModInterface.DataMod.AddDataMod(new PhotoDataMod(Photos.ThankYou, InsertStyle.replace)
         {
@@ -158,7 +155,7 @@ internal static class PhotoRegistrar
     {
         if (!Directory.Exists(directory)) return 0;
 
-        var thumbSteps = CreateThumbnailSteps(nativeWidth, nativeHeight);
+        var thumbSteps = TextureUtility.CreatePhotoThumbnailSteps(nativeWidth, nativeHeight);
         var count = 0;
 
         foreach (var file in Directory
@@ -187,25 +184,9 @@ internal static class PhotoRegistrar
         string cacheFileName,
         ITextureInfo texture,
         ITextureRenderStep[] steps)
-    {
-        return new SpriteInfoTexture(
-            new TextureInfoCache(
-                Path.Combine(Plugin.IMAGES_DIR, cacheFileName),
-                new TextureInfoRender(texture, false, steps)));
-    }
-
-    private static ITextureRenderStep[] CreateThumbnailSteps(
-        float nativeWidth,
-        float nativeHeight)
-    {
-        var ratio = Mathf.Min(
-            THUMB_WIDTH / nativeWidth,
-            THUMB_HEIGHT / nativeHeight);
-
-        return [
-            new TextureRsScale(new Vector2(ratio, ratio)),
-            new TextureRsPad(3, Color.white),
-            new TextureRsPad(7),
-        ];
-    }
+        => TextureUtility.CreateCachedSpriteInfo(
+            Path.Combine(Plugin.IMAGES_DIR, cacheFileName),
+            texture,
+            true,
+            steps);
 }

@@ -114,22 +114,18 @@ internal class Plugin : BaseUnityPlugin
         if (_sarahStyles.Value) Styles.AddSarahStyles(bundle);
         if (_zoeyStyles.Value) Styles.AddZoeyStyles(bundle);
 
-        if (ModInterface.TryGetInterModValue("OSK.BepInEx.Hp2BaseModTweaks", "AddModCredit",
-            out Action<Sprite, IEnumerable<(Sprite creditButtonPath, Sprite creditButtonOverPath, string redirectLink)>> m_addModConfig))
-        {
-            m_addModConfig(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
-                (
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits.png"), true),
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits_over.png"), true),
-                    "https://www.reddit.com/user/scallycapfan/"
-                ),
-                (
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_art.png"), true),
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_art_over.png"), true),
-                    "https://linktr.ee/onesuchkeeper"
-                ),
-            ]);
-        }
+        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits_over.png"), true),
+                "https://www.reddit.com/user/scallycapfan/"
+            ),
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_art.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_art_over.png"), true),
+                "https://linktr.ee/onesuchkeeper"
+            ),
+        ]);
 
         ModInterface.Events.PreLoadPlayerFile += On_PreLoadPlayerFile;
     }

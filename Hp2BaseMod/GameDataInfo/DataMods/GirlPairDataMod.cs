@@ -1,5 +1,7 @@
 ﻿// Hp2BaseMod 2021, By OneSuchKeeper
 
+using System.Collections.Generic;
+using System.Linq;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
@@ -13,6 +15,22 @@ namespace Hp2BaseMod.GameDataInfo
         public RelativeId? GirlDefinitionOneID;
 
         public RelativeId? GirlDefinitionTwoID;
+
+        /// <summary>
+        /// Ordered list of involved girl ids (supports any number of girls). When set alongside
+        /// <see cref="GirlDefinitionOneID"/>/<see cref="GirlDefinitionTwoID"/>, overrides the expansion's participant list.
+        /// </summary>
+        public List<RelativeId?> GirlDefinitionIDs;
+
+        /// <summary>
+        /// Optional pool of sex date location ids for this pairing.
+        /// </summary>
+        public List<RelativeId?> SexLocationPoolIDs;
+
+        /// <summary>
+        /// Optional custom UI provider for this pairing.
+        /// </summary>
+        public IGirlPairUiProvider UiProvider;
 
         public bool? SpecialPair;
 
@@ -136,6 +154,38 @@ namespace Hp2BaseMod.GameDataInfo
 
             var expansion = def.GetExpansion();
 
+            if (GirlDefinitionIDs != null)
+            {
+                var resolvedGirls = GirlDefinitionIDs
+                    .Select(id => (GirlDefinition)gameDataProvider.GetDefinition(GameDataType.Girl, id))
+                    .Where(g => g != null)
+                    .ToList();
+
+                expansion.SetGirls(resolvedGirls);
+
+                if (GirlDefinitionOneID == null && def.girlDefinitionOne == null && resolvedGirls.Count > 0)
+                {
+                    def.girlDefinitionOne = resolvedGirls[0];
+                }
+
+                if (GirlDefinitionTwoID == null && def.girlDefinitionTwo == null && resolvedGirls.Count > 1)
+                {
+                    def.girlDefinitionTwo = resolvedGirls[1];
+                }
+            }
+
+            if (SexLocationPoolIDs != null)
+            {
+                ValidatedSet.SetListValue(
+                    ref expansion.SexLocationPool,
+                    SexLocationPoolIDs.Select(gameDataProvider.GetLocation).Where(l => l != null),
+                    InsertStyle);
+            }
+
+            if (UiProvider != null)
+            {
+                expansion.UiProvider = UiProvider;
+            }
             ValidatedSet.SetValue(ref expansion.CutsceneNormalCompatibleSuccessId, CompatibleSuccessCutsceneDefinitionID);
             ValidatedSet.SetValue(ref expansion.CutsceneNormalAttractedSuccessId, AttractSuccessCutsceneDefinitionID);
             ValidatedSet.SetValue(ref expansion.CutsceneNormalBonusNewRoundId, BonusNewRoundCutsceneDefinitionID);

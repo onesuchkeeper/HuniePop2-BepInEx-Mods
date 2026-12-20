@@ -195,7 +195,7 @@ public class ModSaveFile
 
     private IGameStateFactory DefaultToHub(SaveFile saveFile, string reason)
     {
-        ModInterface.Log.Warning($"{reason}, defaulting to hub");
+        ModInterface.Log.SaveChange($"{reason}, defaulting to hub");
 
         if (!ModInterface.GameData.GameStates.TryGetFactory(Hp2BaseMod.GameStateId.Hub, out var gameState))
         {
@@ -312,9 +312,9 @@ public class ModSaveFile
         // An unstarted file has no location or pair to validate, it loads into the special state
         if (!saveFile.started) return;
 
-        if (!ModInterface.Data.TryGetDataId(GameDataType.GirlPair, saveFile.girlPairId, out var _))
+        if (saveFile.girlPairId >= 0 && !ModInterface.Data.TryGetDataId(GameDataType.GirlPair, saveFile.girlPairId, out var _))
         {
-            ModInterface.Log.Warning($"Pair with runtime {saveFile.girlPairId} not present, defaulting to no pair");
+            ModInterface.Log.SaveChange($"Pair with runtime {saveFile.girlPairId} not present, defaulting to no pair");
             saveFile.girlPairId = -1;
         }
 

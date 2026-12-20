@@ -179,6 +179,10 @@ public partial class ExpandedPuzzleManager
 
         puzzleState.OnRoundOver(context);
 
+        var isBonusRound = _puzzleStatus != null && _puzzleStatus.GetExpansion().BonusRoundInternal;
+        var postArgs = new PostPuzzleRoundOverArgs(_core, puzzleState, _puzzleStatus, context, isBonusRound);
+        ModInterface.Events.NotifyPostPuzzleRoundOver(postArgs);
+
         _roundOverCutscene = context.RoundOverCutscene;
         _newRoundCutscene = context.NewRoundCutscene;
 
@@ -309,5 +313,19 @@ public partial class ExpandedPuzzleManager
     private void OnDestroy()
     {
         _core.puzzleStatus?.GetExpansion().Destroy();
+    }
+
+    internal PuzzleStatus PuzzleStatusInternal => _puzzleStatus;
+
+    internal CutsceneDefinition NewRoundCutsceneInternal
+    {
+        get => _newRoundCutscene;
+        set => _newRoundCutscene = value;
+    }
+
+    internal CutsceneDefinition RoundOverCutsceneInternal
+    {
+        get => _roundOverCutscene;
+        set => _roundOverCutscene = value;
     }
 }

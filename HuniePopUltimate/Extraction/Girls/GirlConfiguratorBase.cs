@@ -252,7 +252,6 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
 
     private void ConfigureBaggageItemMod(ItemDataMod mod, string name, string description)
     {
-        mod.ItemGiftHandlerId = Hp2BaseMod.ItemGiftHandlerId.Misc;
         mod.EnergyDefinitionID = ItemEnergyId;
         mod.GirlDefinitionID = GirlId;
         mod.CutsceneDefinitionID = mod.Id;//Just using the same Id for all 3 for now
@@ -260,7 +259,9 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
         mod.ItemName = name;
         mod.ItemDescription = description;
         mod.CategoryPrefix = "Baggage";
-        
+        mod.CategoryDescription = _mod.GirlName;
+        mod.TooltipColorIndex = (int)ItemType.BAGGAGE;
+        mod.NotifierHeaderIndex = 1;
 
         _mod.BaggageItemDefIDs.Add(mod.Id);
     }

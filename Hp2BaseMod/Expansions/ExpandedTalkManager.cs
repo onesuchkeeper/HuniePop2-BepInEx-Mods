@@ -21,7 +21,15 @@ public partial class ExpandedTalkManager
         [HarmonyPatch(nameof(TalkManager.TalkWith))]
         [HarmonyPrefix]
         private static bool TalkWith(TalkManager __instance, int dollIndex)
-            => ExpandedTalkManager.Get(__instance).TalkWith_Prefix(dollIndex);
+        {
+            ModInterface.Events.NotifyPreTalkWith(__instance, dollIndex);
+            return ExpandedTalkManager.Get(__instance).TalkWith_Prefix(dollIndex);
+        }
+
+        [HarmonyPatch(nameof(TalkManager.TalkWith))]
+        [HarmonyPostfix]
+        private static void TalkWith_Postfix(TalkManager __instance, int dollIndex)
+            => ModInterface.Events.NotifyPostTalkWith(__instance, dollIndex);
 
         [HarmonyPatch("ReceiveFruitFromGirl")]
         [HarmonyPrefix]
@@ -313,16 +321,29 @@ public partial class ExpandedTalkManager
         questionPool.AddRange(targetGirlQuestions);
 
         var girlPair = f_girlPair.GetValue<GirlPairDefinition>(_core);
-        var girlOneFavs = girlPair.girlDefinitionOne.GetExpansion().FavQuestionIdToAnswerId;
-        var girlTwoFavs = girlPair.girlDefinitionTwo.GetExpansion().FavQuestionIdToAnswerId;
+        var pairGirls = girlPair.GetExpansion().GetGirls();
 
         var commonQuestions = new HashSet<int>();
-
-        foreach (var entry in girlOneFavs)
+        if (pairGirls.Count >= 2)
         {
-            if (girlTwoFavs.TryGetValue(entry.Key, out var value) && value == entry.Value)
+            var firstFavs = pairGirls[0].GetExpansion().FavQuestionIdToAnswerId;
+            foreach (var entry in firstFavs)
             {
-                commonQuestions.Add(ModInterface.Data.GetRuntimeDataId(GameDataType.Question, entry.Key));
+                var allAgree = true;
+                for (var i = 1; i < pairGirls.Count; i++)
+                {
+                    var otherFavs = pairGirls[i].GetExpansion().FavQuestionIdToAnswerId;
+                    if (!otherFavs.TryGetValue(entry.Key, out var value) || value != entry.Value)
+                    {
+                        allAgree = false;
+                        break;
+                    }
+                }
+
+                if (allAgree)
+                {
+                    commonQuestions.Add(ModInterface.Data.GetRuntimeDataId(GameDataType.Question, entry.Key));
+                }
             }
         }
         ModInterface.Log.Message("common questions: " + string.Join(", ", commonQuestions));
@@ -331,7 +352,7 @@ public partial class ExpandedTalkManager
         // remove questions from non-special chars that don't have answers
         void RemoveInvalidAnswers(GirlDefinition def)
         {
-            if (def.specialCharacter) return;
+            if (def == null || def.specialCharacter) return;
 
             var favQuestionIdToAnswerId = def.GetExpansion().FavQuestionIdToAnswerId;
 
@@ -342,8 +363,10 @@ public partial class ExpandedTalkManager
             });
         }
 
-        RemoveInvalidAnswers(girlPair.girlDefinitionOne);
-        RemoveInvalidAnswers(girlPair.girlDefinitionTwo);
+        foreach (var pairGirl in pairGirls)
+        {
+            RemoveInvalidAnswers(pairGirl);
+        }
 
         // if there aren't enough valid questions ask a 
         if (questionPool.Count < ModInterface.State.FavQuestionOptionCount)

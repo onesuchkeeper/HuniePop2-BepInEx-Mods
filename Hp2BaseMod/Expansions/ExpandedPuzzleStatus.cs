@@ -338,4 +338,6 @@ public partial class ExpandedPuzzleStatus
         _core.girlStatusLeft?.DestroyExpansion();
         _core.girlStatusRight?.DestroyExpansion();
     }
+
+    internal bool BonusRoundInternal => _bonusRound;
 }

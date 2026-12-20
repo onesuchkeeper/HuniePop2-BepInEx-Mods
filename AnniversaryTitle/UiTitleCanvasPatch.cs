@@ -1,31 +1,15 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using DG.Tweening;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.Utility;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace AnniversaryTitle;
-
-[HarmonyPatch(typeof(UiTitleCanvas))]
-internal static class TitleCanvasPatch
-{
-    [HarmonyPatch("Start")]
-    [HarmonyPrefix]
-    public static void Start_Pre(UiTitleCanvas __instance)
-        => ExpandedUiTitleCanvas.Get(__instance).StartPre();
-
-    [HarmonyPatch("OnDestroy")]
-    [HarmonyPostfix]
-    public static void OnDestroy(UiTitleCanvas __instance)
-        => ExpandedUiTitleCanvas.Get(__instance).OnDestroy();
-}
 
 [Expansion(typeof(UiTitleCanvas))]
 public partial class ExpandedUiTitleCanvas
@@ -48,24 +32,10 @@ public partial class ExpandedUiTitleCanvas
     public void StartPre()
     {
         var sloppieBoppiePath = Path.Combine(Plugin.AUDIO_DIR, "Sloppie Boppie.wav");
-        if (File.Exists(sloppieBoppiePath))
+        var clip = AudioUtility.LoadWav(sloppieBoppiePath);
+        if (clip != null)
         {
-            using (var request = UnityWebRequestMultimedia.GetAudioClip("file://" + System.IO.Path.GetFullPath(sloppieBoppiePath), AudioType.WAV))
-            {
-                request.SendWebRequest();
-
-                //with the way the resource pipeline works atm there's no great way to await this
-                while (!request.isDone) System.Threading.Thread.Sleep(1);
-
-                if (request.isNetworkError)
-                {
-                    ModInterface.Log.Error($"Error while loading external {nameof(AudioClip)}: {request.error}");
-                }
-                else
-                {
-                    _core.musicMainTheme = DownloadHandlerAudioClip.GetContent(request);
-                }
-            }
+            _core.musicMainTheme = clip;
         }
 
         _backSprite = new SpriteInfoTexture(new TextureInfoExternal(Path.Combine(Plugin.IMAGES_DIR, "hp_10th_anniversary_art_background.png"), true)).GetSprite();
@@ -135,8 +105,8 @@ public partial class ExpandedUiTitleCanvas
         _sunrise = _core.coverArt.sunrise.GetComponent<Image>();
         _sunrise.color = new Color(1, 1, 1, 0);
 
-        if (f_linkMainTheme.TryGetValue<AudioLink>(_core, out var audioLink)
-            && audioLink.audioSource != null)
+        var audioLink = _core.GetMainThemeLink();
+        if (audioLink != null && audioLink.audioSource != null)
         {
             _audioSource = audioLink.audioSource;
             if (Plugin.InitialTitleAnimation)

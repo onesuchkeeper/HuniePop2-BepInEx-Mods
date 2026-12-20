@@ -20,8 +20,21 @@ namespace Hp2BaseMod
         internal void NotifyResolveStatePayload(ResolveStatePayloadArgs args) 
             => ResolveStatePayload?.Invoke(args);
 
+        public delegate void PurifyDialogTextHandler(UiDoll doll, ref string text);
+        public event PurifyDialogTextHandler PurifyDialogText;
+        internal void NotifyPurifyDialogText(UiDoll doll, ref string text) => PurifyDialogText?.Invoke(doll, ref text);
+
+        public event Action<UiTitleCanvas> PreTitleCanvasStart;
+        internal void NotifyPreTitleCanvasStart(UiTitleCanvas canvas) => PreTitleCanvasStart?.Invoke(canvas);
+
         public event Action<UiTitleCanvas> TitleCanvasReady;
         internal void NotifyTitleCanvasReady(UiTitleCanvas canvas) => TitleCanvasReady?.Invoke(canvas);
+
+        public event Action<UiTitleCanvas> TitleInitialAnimationComplete;
+        internal void NotifyTitleInitialAnimationComplete(UiTitleCanvas canvas) => TitleInitialAnimationComplete?.Invoke(canvas);
+
+        public event Action<UiTitleCanvas> TitleCanvasDestroyed;
+        internal void NotifyTitleCanvasDestroyed(UiTitleCanvas canvas) => TitleCanvasDestroyed?.Invoke(canvas);
 
         public event Action<GameSession> GameSessionBegan;
         internal void NotifyGameSessionBegan() => GameSessionBegan?.Invoke(Game.Session);
@@ -95,8 +108,29 @@ namespace Hp2BaseMod
         public event Action<CodeDefinition> PostCodeSubmitted;
         internal void NotifyPostCodeSubmitted(CodeDefinition codeDefinition) => PostCodeSubmitted?.Invoke(codeDefinition);
 
+        public event Action<UiPuzzleGrid> PrePuzzleStart;
+        internal void NotifyPrePuzzleStart(UiPuzzleGrid grid) => PrePuzzleStart?.Invoke(grid);
+
+        public event Action<UiPuzzleGrid> PostPuzzleStart;
+        internal void NotifyPostPuzzleStart(UiPuzzleGrid grid) => PostPuzzleStart?.Invoke(grid);
+
         public event Action<PuzzleRoundOverArgs> PuzzleRoundOver;
         internal void NotifyPuzzleRoundOver(PuzzleRoundOverArgs args) => PuzzleRoundOver?.Invoke(args);
+
+        public event Action<PostPuzzleRoundOverArgs> PostPuzzleRoundOver;
+        internal void NotifyPostPuzzleRoundOver(PostPuzzleRoundOverArgs args) => PostPuzzleRoundOver?.Invoke(args);
+
+        public event Action<TalkManager, int> PreTalkWith;
+        internal void NotifyPreTalkWith(TalkManager manager, int dollIndex) => PreTalkWith?.Invoke(manager, dollIndex);
+
+        public event Action<TalkManager, int> PostTalkWith;
+        internal void NotifyPostTalkWith(TalkManager manager, int dollIndex) => PostTalkWith?.Invoke(manager, dollIndex);
+
+        public event Action<LocationManager> LocationManagerReady;
+        internal void NotifyLocationManagerReady(LocationManager manager) => LocationManagerReady?.Invoke(manager);
+
+        public event Action<UiCellphoneTrashZone, ItemDefinition> ItemTrashed;
+        internal void NotifyItemTrashed(UiCellphoneTrashZone trashZone, ItemDefinition itemDef) => ItemTrashed?.Invoke(trashZone, itemDef);
 
         public event Action<FinderSlotPopulateEventArgs> FinderSlotsPopulate;
         internal void NotifyPreFinderSlotPopulatePairs(FinderSlotPopulateEventArgs args) => FinderSlotsPopulate?.Invoke(args);

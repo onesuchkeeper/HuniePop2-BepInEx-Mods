@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using BepInEx;
 using BepInEx.Bootstrap;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
@@ -93,7 +92,6 @@ public partial class Plugin : Hp2BaseModPlugin
 
         RegisterData();
         RegisterEvents();
-        new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll();
     }
 
     private void InitializeConfiguration()
@@ -289,6 +287,8 @@ public partial class Plugin : Hp2BaseModPlugin
         ModInterface.Events.PopulateStoreProducts +=
             ModEventHandles.On_PopulateStoreProducts;
 
+        ModInterface.Events.PurifyDialogText += ExpandedUiDoll.OnPurifyDialogText;
+        ModInterface.Events.ItemTrashed += SpecialCharacterUnlocks.OnItemTrashed;
         ModInterface.GameState.GameStateChanged += On_GameStateChanged;
     }
 
@@ -320,19 +320,7 @@ public partial class Plugin : Hp2BaseModPlugin
 
     private void RegisterModCredits()
     {
-        if (!ModInterface.TryGetInterModValue(
-                TWEAKS_GUID,
-                "AddModCredit",
-                out Action<Sprite,
-                    IEnumerable<(
-                        Sprite creditButtonPath,
-                        Sprite creditButtonOverPath,
-                        string redirectLink)>> addModCredit))
-        {
-            return;
-        }
-
-        addModCredit(
+        ModInterface.RegisterCredits(
             TextureUtility.SpriteFromPng(
                 Path.Combine(IMAGES_DIR, "CreditsLogo.png"),
                 true),

@@ -1,9 +1,8 @@
 ﻿using System.Linq;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Hp2BaseMod;
+using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
 
@@ -54,8 +53,6 @@ public partial class Plugin : Hp2BaseModPlugin
     public static ConfigEntry<bool> TalkStamina => _talkStamina;
     private static ConfigEntry<bool> _talkStamina;
 
-    private static readonly FieldInfo f_learnedBaggage = AccessTools.Field(typeof(PlayerFileGirl), "_learnedBaggage");
-
     public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
 
     protected override void Awake()
@@ -89,7 +86,21 @@ public partial class Plugin : Hp2BaseModPlugin
             ScriptedAilmentFactory = (ailment) => new CheatAilment()
         });
 
-        new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll();
+        ModInterface.Events.PrePuzzleStart += On_PrePuzzleStart;
+        ModInterface.Events.PreTalkWith += On_PreTalkWith;
+    }
+
+    private void On_PrePuzzleStart(UiPuzzleGrid _)
+        => Game.Session.Ailment.GetExpansion().AddGlobal(CheatAilmentId);
+
+    private void On_PreTalkWith(TalkManager _, int __)
+    {
+        if (TalkStamina.Value && Game.Session.Puzzle.puzzleStatus != null)
+        {
+            var status = Game.Session.Puzzle.puzzleStatus;
+            if (status.girlStatusLeft != null) status.girlStatusLeft.stamina = 6;
+            if (status.girlStatusRight != null) status.girlStatusRight.stamina = 6;
+        }
     }
 
     [InteropMethod]
@@ -151,7 +162,10 @@ public partial class Plugin : Hp2BaseModPlugin
                 ModInterface.Log.Message(nameof(LearnAllBaggage));
                 foreach (var fileGirl in file.girls)
                 {
-                    f_learnedBaggage.SetValue(fileGirl, Enumerable.Range(0, fileGirl.girlDefinition.baggageItemDefs.Count()).ToList());
+                    var learnedBaggage = fileGirl.GetLearnedBaggage();
+                    if (learnedBaggage == null) continue;
+                    learnedBaggage.Clear();
+                    learnedBaggage.AddRange(Enumerable.Range(0, fileGirl.girlDefinition.baggageItemDefs.Count()));
                 }
             }
 
@@ -165,39 +179,6 @@ public partial class Plugin : Hp2BaseModPlugin
                     file.fruitCounts[i] = FruitCount.Value;
                 }
             }
-        }
-    }
-}
-
-/// <summary>
-/// Adds the cheat ailment as a global ailment whenever a puzzle starts.
-/// </summary>
-[HarmonyPatch(typeof(UiPuzzleGrid))]
-internal static class UiPuzzleGrid_StartPuzzlePatch
-{
-    [HarmonyPatch(nameof(UiPuzzleGrid.StartPuzzle))]
-    [HarmonyPrefix]
-    private static void StartPuzzle_Prefix()
-    {
-        Game.Session.Ailment.GetExpansion().AddGlobal(Plugin.CheatAilmentId);
-    }
-}
-
-/// <summary>
-/// Ensures talk stamina is restored when a talk action is initiated.
-/// </summary>
-[HarmonyPatch(typeof(TalkManager))]
-internal static class TalkManager_Patch
-{
-    [HarmonyPatch(nameof(TalkManager.TalkWith))]
-    [HarmonyPrefix]
-    private static void TalkWith_Prefix()
-    {
-        if (Plugin.TalkStamina.Value && Game.Session.Puzzle.puzzleStatus != null)
-        {
-            var status = Game.Session.Puzzle.puzzleStatus;
-            if (status.girlStatusLeft != null) status.girlStatusLeft.stamina = 6;
-            if (status.girlStatusRight != null) status.girlStatusRight.stamina = 6;
         }
     }
 }

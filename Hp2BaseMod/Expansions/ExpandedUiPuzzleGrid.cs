@@ -23,9 +23,17 @@ public partial class ExpandedUiPuzzleGrid
             => ExpandedUiPuzzleGrid.Get(__instance).AttemptGirlFocusSwitch_Prefix(ref __result);
 
         [HarmonyPatch(nameof(UiPuzzleGrid.StartPuzzle))]
+        [HarmonyPrefix]
+        private static void StartPuzzle_Prefix(UiPuzzleGrid __instance)
+            => ModInterface.Events.NotifyPrePuzzleStart(__instance);
+
+        [HarmonyPatch(nameof(UiPuzzleGrid.StartPuzzle))]
         [HarmonyPostfix]
         private static void StartPuzzle(UiPuzzleGrid __instance)
-            => ExpandedUiPuzzleGrid.Get(__instance).StartPuzzle();
+        {
+            ExpandedUiPuzzleGrid.Get(__instance).StartPuzzle();
+            ModInterface.Events.NotifyPostPuzzleStart(__instance);
+        }
 
         [HarmonyPatch(nameof(UiPuzzleGrid.EndPuzzle))]
         [HarmonyPostfix]

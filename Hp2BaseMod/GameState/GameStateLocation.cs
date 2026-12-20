@@ -126,8 +126,9 @@ public abstract class GameStateLocation : IGameStateLocation
         out GirlDefinition left,
         out GirlDefinition right)
     {
-        left = sidesFlipped ? pair.girlDefinitionTwo : pair.girlDefinitionOne;
-        right = sidesFlipped ? pair.girlDefinitionOne : pair.girlDefinitionTwo;
+        var girls = pair.GetExpansion().GetGirls(sidesFlipped);
+        left = girls.Count > 0 ? girls[0] : null;
+        right = girls.Count > 1 ? girls[1] : null;
     }
  
     public GirlStyleInfo BuildStyleFromFile(PlayerFileGirl file)

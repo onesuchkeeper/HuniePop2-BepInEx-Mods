@@ -1,7 +1,5 @@
 ﻿using System.Collections;
 using System.Linq;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
@@ -10,30 +8,10 @@ using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks.CellphoneApps
 {
-    [HarmonyPatch(typeof(UiCellphoneAppWardrobe))]
-    internal static class UiCellphoneAppWardrobePatch
-    {
-        [HarmonyPatch("Start")]
-        [HarmonyPrefix]
-        public static void Start(UiCellphoneAppWardrobe __instance)
-            => ExpandedUiCellphoneAppWardrobe.Get(__instance).Start_Prefix();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppWardrobe __instance)
-            => ExpandedUiCellphoneAppWardrobe.Destroy(__instance);
-
-        [HarmonyPatch("Refresh")]
-        [HarmonyPostfix]
-        public static void Refresh(UiCellphoneAppWardrobe __instance)
-            => ExpandedUiCellphoneAppWardrobe.Get(__instance).Refresh();
-    }
-
-    [Expansion(typeof(UiCellphoneAppWardrobe))]
-    public partial class ExpandedUiCellphoneAppWardrobe
+    [UiHandler(typeof(UiCellphoneAppWardrobe))]
+    public partial class UiCellphoneAppWardrobeUiHandler : WardrobeAppUiHandler
     {
         private const int GIRLS_PER_PAGE = 12;
-        private static readonly FieldInfo f_image = AccessTools.Field(typeof(ButtonBehavior), "_image");
 
         private UiAppCheckBox _randomizeStylesCheckBox;
         private UiAppCheckBox _unpairRandomizeStylesCheckBox;
@@ -53,7 +31,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
         private TweaksSaveGirl _girlSave;
         private int _initialWardrobeGirlId;
 
-        internal void Start_Prefix()
+        public override void PreStart(UiCellphoneAppWardrobe app)
         {
             // If the initial girl is modded it is not handled properly, so default
             // and repopulate afterwards
@@ -87,7 +65,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
             var dummySlot_go = new GameObject();
             var dummySlot_buttonBehavior = dummySlot_go.AddComponent<ButtonBehavior>();
             var dummySlot_image = dummySlot_go.AddComponent<Image>();
-            f_image.SetValue(dummySlot_buttonBehavior, dummySlot_image);
+            dummySlot_buttonBehavior.SetImage(dummySlot_image);
             _dummyFileIconSlot = dummySlot_go.AddComponent<UiAppFileIconSlot>();
             _dummyFileIconSlot.button = dummySlot_buttonBehavior;
             f_selectedFileIconSlot.SetValue(_core, _dummyFileIconSlot);
@@ -269,7 +247,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
             return checkbox;
         }
 
-        public void OnDestroy()
+        public override void Destroy(UiCellphoneAppWardrobe app)
         {
             if (!_started) return;
 
@@ -286,9 +264,9 @@ namespace Hp2BaseModTweaks.CellphoneApps
 
             _bodySelector.BodyChanged -= On_BodySelector_BodyChanged;
             UnityEngine.Object.Destroy(_bodySelector.gameObject);
-
-            _expansions.Remove(_core);
         }
+
+        public override void Refresh(UiCellphoneAppWardrobe app) => Refresh();
 
         internal void Refresh()
         {

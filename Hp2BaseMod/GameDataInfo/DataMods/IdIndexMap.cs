@@ -7,10 +7,21 @@ using Newtonsoft.Json.Linq;
 namespace Hp2BaseMod.GameDataInfo;
 
 /// <summary>
+/// Read-only view of an <see cref="IdIndexMap"/>.
+/// </summary>
+public interface IReadOnlyIdIndexMap
+{
+    IEnumerable<RelativeId> Ids { get; }
+    IEnumerable<int> Indexes { get; }
+    bool TryGetIndex(RelativeId id, out int index);
+    bool TryGetId(int index, out RelativeId id);
+}
+
+/// <summary>
 /// Manages assigning ids to collection indexes.
 /// </summary>
 [JsonConverter(typeof(IdIndexMap.JsonConverter))]
-public class IdIndexMap
+public class IdIndexMap : IReadOnlyIdIndexMap
 {
     public IEnumerable<RelativeId> Ids => _idToIndex.Keys;
     public IEnumerable<int> Indexes => _indexToId.Keys;

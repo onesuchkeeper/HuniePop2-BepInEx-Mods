@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Hp2BaseMod.Extension;
+using Hp2BaseMod.Utility;
 
 namespace Hp2BaseMod;
 
@@ -19,10 +20,25 @@ public partial class ExpandedItemSlotBehavior
         private static bool ShowTooltip(ItemSlotBehavior __instance)
             => ExpandedItemSlotBehavior.Get(__instance).ShowTooltip();
 
+        [HarmonyPatch("Start")]
+        [HarmonyPostfix]
+        private static void Start_Postfix(ItemSlotBehavior __instance)
+        {
+            if (ModInterface.State.UseSpriteMeshForModdedImages)
+            {
+                SpriteUtility.ConfigureModdedImage(__instance.itemIcon);
+            }
+
+            ModInterface.Ui.ItemSlot.ClaimSession(__instance, h => h.Claim(__instance))?.Start(__instance);
+        }
+
         [HarmonyPatch("OnDestroy")]
         [HarmonyPrefix]
         private static void OnDestroy(ItemSlotBehavior __instance)
-            => ExpandedItemSlotBehavior.Destroy(__instance);
+        {
+            ModInterface.Ui.ItemSlot.ReleaseSession(__instance);
+            ExpandedItemSlotBehavior.Destroy(__instance);
+        }
     }
 
     /// <summary>

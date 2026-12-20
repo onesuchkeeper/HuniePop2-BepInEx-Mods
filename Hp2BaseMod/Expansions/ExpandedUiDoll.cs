@@ -43,6 +43,11 @@ public partial class ExpandedUiDoll
         private static bool ChangeHairstyle(UiDoll __instance, ref int hairstyleIndex)
             => ExpandedUiDoll.Get(__instance).ChangeHairstyle(hairstyleIndex);
 
+        [HarmonyPatch("PurifyDialogText")]
+        [HarmonyPostfix]
+        private static void PurifyDialogText(UiDoll __instance, ref string __result)
+            => ModInterface.Events.NotifyPurifyDialogText(__instance, ref __result);
+
         [HarmonyPatch("OnDestroy")]
         [HarmonyPrefix()]
         private static void OnDestroy(UiDoll __instance)

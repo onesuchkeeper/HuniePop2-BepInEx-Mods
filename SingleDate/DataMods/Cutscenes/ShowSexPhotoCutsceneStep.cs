@@ -1,6 +1,4 @@
 using System.Linq;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo.Interface;
@@ -16,11 +14,6 @@ namespace SingleDate;
 /// </summary>
 public class ShowSexPhotoCutsceneStep : CutsceneStepSubDefinition, IFunctionalCutsceneStep
 {
-    // Private members of the base game's windows: the window manager's current window, the photos window's photo, and its refresh method.
-    private static readonly FieldInfo f_currentWindow = AccessTools.Field(typeof(WindowManager), "_currentWindow");
-    private static readonly FieldInfo f_bigPhotoDefinition = AccessTools.Field(typeof(UiWindowPhotos), "_bigPhotoDefinition");
-    private static readonly MethodInfo m_refreshBigPhoto = AccessTools.Method(typeof(UiWindowPhotos), "RefreshBigPhoto");
-
     /// <summary>Creates the step for the base mod's cutscene data. The step has no data of its own.</summary>
     public class Info : IGameDefinitionInfo<CutsceneStepSubDefinition>
     {
@@ -101,10 +94,11 @@ public class ShowSexPhotoCutsceneStep : CutsceneStepSubDefinition, IFunctionalCu
 
         Game.Manager.Windows.ShowWindow(ModInterface.Assets.PhotosWindow, false);
 
-        var window = f_currentWindow.GetValue(Game.Manager.Windows);
-
-        f_bigPhotoDefinition.SetValue(window, photo);
-        m_refreshBigPhoto.Invoke(window, null);
+        if (Game.Manager.Windows.GetCurrentWindow() is UiWindowPhotos window)
+        {
+            window.SetBigPhotoDefinition(photo);
+            window.RefreshBigPhoto();
+        }
     }
 
     /// <summary>The photo window closed, the step is done.</summary>

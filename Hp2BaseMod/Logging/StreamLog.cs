@@ -22,6 +22,7 @@ namespace Hp2BaseMod
         private int _indent;
 
         private readonly List<string> _errors = new();
+        private readonly List<string> _saveChanges = new();
         private readonly TextWriter _writer;
         private readonly bool _leaveOpen;
 
@@ -127,6 +128,22 @@ namespace Hp2BaseMod
             _writer.Flush();
         }
 
+        public void SaveChange(string message)
+        {
+            message ??= "null";
+
+            _saveChanges.Add(message);
+
+            var tab = new string(' ', _indent * 2);
+
+            foreach (var line in message.Split([Environment.NewLine], StringSplitOptions.None))
+            {
+                _writer.WriteLine($"{tab}SAVE_CHANGE: {line}");
+            }
+
+            _writer.Flush();
+        }
+
         public void LogMissingIdError(string descriptor, RelativeId id) =>
             LogMissingIdError(descriptor, id.LocalId, id.SourceId);
 
@@ -145,6 +162,14 @@ namespace Hp2BaseMod
 
             ErrorPopup.Show(string.Join("\n\n", _errors));
             _errors.Clear();
+        }
+
+        public void DisplaySaveChanges()
+        {
+            if (!_saveChanges.Any()) return;
+
+            SaveChangesPopup.Show(string.Join("\n\n", _saveChanges));
+            _saveChanges.Clear();
         }
 
         public void Dispose()

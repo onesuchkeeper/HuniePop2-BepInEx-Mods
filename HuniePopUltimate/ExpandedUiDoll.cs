@@ -1,45 +1,16 @@
-using System.Collections.Generic;
 using System.Text;
-using HarmonyLib;
 using Hp2BaseMod;
 
-[HarmonyPatch(typeof(UiDoll))]
-internal static class UiDollPatch
+namespace HuniePopUltimate;
+
+internal static class ExpandedUiDoll
 {
-    [HarmonyPatch("PurifyDialogText")]
-    [HarmonyPostfix]
-    public static void PurifyDialogText(UiDoll __instance, string text, ref string __result)
-        => ExpandedUiDoll.Get(__instance).PurifyDialogText(ref __result);
-
-    [HarmonyPatch("OnDestroy")]
-    [HarmonyPostfix]
-    public static void OnDestroy(UiDoll __instance)
-        => ExpandedUiDoll.Get(__instance).OnDestroy();
-}
-
-public class ExpandedUiDoll
-{
-    private static Dictionary<UiDoll, ExpandedUiDoll> _expansions
-            = new Dictionary<UiDoll, ExpandedUiDoll>();
-
-    public static ExpandedUiDoll Get(UiDoll core)
+    public static void OnPurifyDialogText(UiDoll doll, ref string text)
     {
-        if (!_expansions.TryGetValue(core, out var expansion))
-        {
-            expansion = new ExpandedUiDoll(core);
-            _expansions[core] = expansion;
-        }
-
-        return expansion;
+        PurifyDialogText(ref text);
     }
 
-    protected UiDoll _core;
-    private ExpandedUiDoll(UiDoll core)
-    {
-        _core = core;
-    }
-
-    public void PurifyDialogText(ref string __result)
+    public static void PurifyDialogText(ref string __result)
     {
         if (string.IsNullOrWhiteSpace(__result)) return;
 
@@ -87,6 +58,4 @@ public class ExpandedUiDoll
             __result = cleaned.ToString();
         }
     }
-
-    public void OnDestroy() => _expansions.Remove(_core);
 }

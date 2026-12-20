@@ -53,7 +53,7 @@ public class SaveIndexMapsAndUtilityTests
         Assert.Equal(-1, stripped.BaseGamePositionByEntry[0]);
         Assert.Equal(0, stripped.BaseGamePositionByEntry[1]);
         Assert.Equal(1, stripped.BaseGamePositionByEntry[4]);
-        Assert.Contains("WARNING:", writer.ToString());
+        Assert.Contains("SAVE_CHANGE:", writer.ToString());
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class SaveIndexMapsAndUtilityTests
 
         Assert.Equal(new[] { 1, 0, 2 }, merged);
         Assert.Equal(new[] { 0, 2, -1 }, runtimeIndexOfBase);
-        Assert.Contains("WARNING:", writer.ToString());
+        Assert.Contains("SAVE_CHANGE:", writer.ToString());
 
         // Legacy mode: out-of-base-range index 2 is tried as runtime index 2
         var legacyMerged = IndexedIdLists.Merge(

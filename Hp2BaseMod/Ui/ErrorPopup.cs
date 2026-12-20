@@ -3,34 +3,31 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-public class ErrorPopup : MonoBehaviour
+public class LogPopupBehaviour : MonoBehaviour
 {
-    private static ErrorPopup _instance;
     private GameObject _canvasGO;
     private GameObject _windowGO;
     private Text _text;
     private ScrollRect _scrollRect;
     private Image _cornerImage;
     public Texture2D cornerTexture;
-    // Assign this in inspector or via code 
-    public static void Show(string message)
+
+    public void ShowMessage(string message, string title, Color accentColor, int sortingOrder)
     {
-        if (_instance == null)
+        if (_canvasGO == null)
         {
-            var go = new GameObject("ErrorPopup");
-            DontDestroyOnLoad(go);
-            _instance = go.AddComponent<ErrorPopup>();
-            _instance.CreateUI();
+            CreateUI(title, accentColor, sortingOrder);
         }
-        _instance.SetMessage(message);
-        _instance._canvasGO.SetActive(true);
+
+        SetMessage(message);
+        _canvasGO.SetActive(true);
     }
 
-    public static void SetCornerTexture(Texture2D texture)
+    public void ApplyCornerTexture(Texture2D texture)
     {
-        if (_instance != null && _instance._cornerImage != null)
+        if (_cornerImage != null)
         {
-            _instance._cornerImage.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            _cornerImage.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
         }
     }
 
@@ -41,14 +38,15 @@ public class ErrorPopup : MonoBehaviour
             _canvasGO.SetActive(false);
         }
     }
-    private void CreateUI()
-    { 
+
+    private void CreateUI(string title, Color accentColor, int sortingOrder)
+    {
         // Canvas
-        _canvasGO = new GameObject("ErrorCanvas");
+        _canvasGO = new GameObject("PopupCanvas");
         _canvasGO.transform.SetParent(transform);
         var canvas = _canvasGO.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 9999;
+        canvas.sortingOrder = sortingOrder;
         _canvasGO.AddComponent<CanvasScaler>();
         _canvasGO.AddComponent<GraphicRaycaster>();
         // Fullscreen blocker with darker overlay 
@@ -88,8 +86,11 @@ public class ErrorPopup : MonoBehaviour
         var borderGO = new GameObject("Border");
         borderGO.transform.SetParent(_windowGO.transform);
         var borderOutline = borderGO.AddComponent<Outline>();
-        borderOutline.effectColor = new Color(1f, 0.4f, 0.7f, 1f);
-        // Pink accent 
+        borderOutline.effectColor = new Color(
+            Mathf.Min(1f, accentColor.r + 0.1f),
+            Mathf.Min(1f, accentColor.g + 0.1f),
+            Mathf.Min(1f, accentColor.b + 0.1f),
+            1f);
         borderOutline.effectDistance = new Vector2(3, -3);
         var borderImg = borderGO.AddComponent<Image>();
         borderImg.color = Color.clear;
@@ -102,8 +103,7 @@ public class ErrorPopup : MonoBehaviour
         var titleBarGO = new GameObject("TitleBar");
         titleBarGO.transform.SetParent(_windowGO.transform);
         var titleBarImg = titleBarGO.AddComponent<Image>();
-        titleBarImg.color = new Color(0.9f, 0.3f, 0.6f, 1f);
-        // Pink theme 
+        titleBarImg.color = accentColor;
         var titleBarRT = titleBarGO.GetComponent<RectTransform>();
         titleBarRT.anchorMin = new Vector2(0, 1);
         titleBarRT.anchorMax = new Vector2(1, 1);
@@ -114,7 +114,7 @@ public class ErrorPopup : MonoBehaviour
         var titleTextGO = new GameObject("TitleText");
         titleTextGO.transform.SetParent(titleBarGO.transform);
         var titleText = titleTextGO.AddComponent<Text>();
-        titleText.text = "⚠ ERROR";
+        titleText.text = title;
         titleText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
         titleText.fontSize = 24;
         titleText.fontStyle = FontStyle.Bold;
@@ -191,7 +191,7 @@ public class ErrorPopup : MonoBehaviour
         _scrollRect.vertical = true;
         // Buttons
         CreateButton("COPY", new Vector2(-130, 60), new Color(0.35f, 0.35f, 0.55f, 1f), () => GUIUtility.systemCopyBuffer = _text.text);
-        CreateButton("OK", new Vector2(130, 60), new Color(0.9f, 0.3f, 0.6f, 1f), () => _canvasGO.SetActive(false));
+        CreateButton("OK", new Vector2(130, 60), accentColor, () => _canvasGO.SetActive(false));
         // Corner Image (Top Right) Created last so it's in front
         var cornerImageGO = new GameObject("CornerImage");
         cornerImageGO.transform.SetParent(_windowGO.transform);
@@ -208,7 +208,7 @@ public class ErrorPopup : MonoBehaviour
         // Set corner texture if available 
         if (cornerTexture != null)
         {
-            SetCornerTexture(cornerTexture);
+            ApplyCornerTexture(cornerTexture);
         }
     }
     private void CreateButton(string text, Vector2 anchoredPos, Color color, UnityEngine.Events.UnityAction onClick)
@@ -263,5 +263,47 @@ public class ErrorPopup : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         _scrollRect.verticalNormalizedPosition = 1f;
         // scroll to top 
+    }
+}
+
+public static class ErrorPopup
+{
+    private static LogPopupBehaviour _instance;
+
+    public static void Show(string message)
+    {
+        if (_instance == null)
+        {
+            var go = new GameObject("ErrorPopup");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            _instance = go.AddComponent<LogPopupBehaviour>();
+        }
+
+        _instance.ShowMessage(message, "⚠ ERROR", new Color(0.9f, 0.3f, 0.6f, 1f), 9999);
+    }
+
+    public static void SetCornerTexture(Texture2D texture)
+    {
+        if (_instance != null)
+        {
+            _instance.ApplyCornerTexture(texture);
+        }
+    }
+}
+
+public static class SaveChangesPopup
+{
+    private static LogPopupBehaviour _instance;
+
+    public static void Show(string message)
+    {
+        if (_instance == null)
+        {
+            var go = new GameObject("SaveChangesPopup");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            _instance = go.AddComponent<LogPopupBehaviour>();
+        }
+
+        _instance.ShowMessage(message, "SAVE FILE CHANGES", new Color(0.3f, 0.55f, 0.9f, 1f), 9998);
     }
 }

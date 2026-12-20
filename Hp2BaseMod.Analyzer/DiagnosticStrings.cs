@@ -40,5 +40,14 @@ namespace Hp2BaseMod.Analyzer
 
         public const string ID_EXPANSION_MEMBER_KIND_MISMATCH = "HP015";
         public const string MESSAGE_EXPANSION_MEMBER_KIND_MISMATCH = "'{0}' on '{1}' exists, but is a {2}, not the kind of member this list expects. Fields expects a field; Methods expects an ordinary method (not a property/event accessor or explicit interface implementation).";
+
+        public const string ID_UI_HANDLER_CLASS_NOT_PARTIAL = "HP017";
+        public const string MESSAGE_UI_HANDLER_CLASS_NOT_PARTIAL = "UiHandler class '{0}' must be declared 'partial' so the analyzer can generate its backing member wrappers and session factory.";
+
+        public const string ID_UI_HANDLER_INVALID_BASE = "HP018";
+        public const string MESSAGE_UI_HANDLER_INVALID_BASE = "UiHandler class '{0}' must inherit from a handler base class with a matching UiHandlerPool<> property on Hp2BaseMod.UiHandlerRegistry.";
+
+        public const string ID_CLASS_NOT_PARTIAL_UI_HANDLER = "HP019";
+        public const string MESSAGE_CLASS_NOT_PARTIAL_UI_HANDLER = "Class '{0}' exists in an assembly with [UiHandler] classes but is not declared as partial. Add the 'partial' keyword so RegisterUiHandlers() can be generated.";
     }
 }

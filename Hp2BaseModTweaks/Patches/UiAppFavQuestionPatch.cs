@@ -1,21 +1,17 @@
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 
 namespace Hp2BaseModTweaks;
 
-[HarmonyPatch(typeof(UiAppFavAnswer))]
-internal static class UiAppFavAnswerPatch
+[UiHandler(typeof(UiAppFavAnswer))]
+internal sealed partial class UiAppFavAnswerHandler : FavAnswerUiHandler
 {
-    private static readonly FieldInfo f_favQuestionDefinition = AccessTools.Field(typeof(UiAppFavAnswer), "_favQuestionDefinition");
-
-    [HarmonyPatch(nameof(UiAppFavAnswer.Populate))]
-    [HarmonyPrefix]
-    public static bool Populate(UiAppFavAnswer __instance, PlayerFileGirl playerFileGirl, PlayerFileGirl otherFileGirl)
+    public override void PrePopulate(FavAnswerPopulateArgs args)
     {
-        // manually populate them, since the original works all dumb and gross
-        var questionDef = f_favQuestionDefinition.GetValue<QuestionDefinition>(__instance);
+        var __instance = args.Instance;
+        var playerFileGirl = args.PlayerFileGirl;
+        var otherFileGirl = args.OtherFileGirl;
+        var questionDef = __instance.GetFavQuestionDefinition();
         var questionId = ModInterface.Data.GetDataId(GameDataType.Question, questionDef.id);
         var questionDefExp = questionDef.GetExpansion();
         var girlDef = playerFileGirl.girlDefinition;
@@ -26,19 +22,17 @@ internal static class UiAppFavAnswerPatch
         if (!girlDefExp.FavQuestionIdToAnswerId.TryGetValue(questionId, out var girlFavoriteAnswer))
         {
             __instance.textLabel.text = $"<color=#FF0000FF>{questionId} - {questionDef.questionName}</color>";
-            return false;
+            args.Cancel = true;
+            return;
         }
 
         bool isCommonAnswer = learnedAnswer
             && otherFileGirl != null
-            && otherFileGirl.learnedFavs.Contains(questionDef.id)
-            ;//&& girlFavoriteAnswer == otherFileGirl.girlDefinition.GetExpansion().FavQuestionIdToAnswerId[questionId];
+            && otherFileGirl.learnedFavs.Contains(questionDef.id);
 
         if (isCommonAnswer)
         {
             var otherExp = otherFileGirl.girlDefinition.GetExpansion();
-            //in theory this should always be present since the learned faves contains it
-            //need to validate
             if (otherExp.FavQuestionIdToAnswerId.TryGetValue(questionId, out var otherFavAnswer))
             {
                 isCommonAnswer = girlFavoriteAnswer == otherFavAnswer;
@@ -77,6 +71,6 @@ internal static class UiAppFavAnswerPatch
         }
         __instance.textLabel.text = text;
 
-        return false;
+        args.Cancel = true;
     }
 }

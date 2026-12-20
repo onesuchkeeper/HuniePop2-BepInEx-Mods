@@ -1,41 +1,24 @@
-using HarmonyLib;
 using Hp2BaseMod;
 using UnityEngine;
 using UnityEngine.UI;
 
-[HarmonyPatch(typeof(UiBackgroundArt))]
-internal static class UiBackgroundArtPatch
+[UiHandler(typeof(UiBackgroundBlur))]
+public partial class UiBackgroundBlurUiHandler : BackgroundBlurUiHandler
 {
-    [HarmonyPatch("Start")]
-    [HarmonyPostfix]
-    public static void Start(UiBackgroundArt __instance)
-        => ExpandedUiBackgroundArt.Get(__instance).Start_Postfix();
-
-    [HarmonyPatch(nameof(UiBackgroundArt.Refresh))]
-    [HarmonyPostfix]
-    public static void Refresh(UiBackgroundArt __instance)
-    => ExpandedUiBackgroundArt.Get(__instance).Refresh_Postfix();
-}
-
-[HarmonyPatch(typeof(UiBackgroundBlur))]
-internal static class UiBackgroundBlurPatch
-{
-    [HarmonyPatch("Start")]
-    [HarmonyPostfix]
-    public static void Start(UiBackgroundBlur __instance)
+    public override void Start(UiBackgroundBlur blur)
     {
-        __instance.image.type = Image.Type.Simple;
-        __instance.image.useSpriteMesh = true;
-        __instance.image.preserveAspect = false;
+        blur.image.type = Image.Type.Simple;
+        blur.image.useSpriteMesh = true;
+        blur.image.preserveAspect = false;
     }
 }
 
-[Expansion(typeof(UiBackgroundArt))]
-public partial class ExpandedUiBackgroundArt
+[UiHandler(typeof(UiBackgroundArt))]
+public partial class UiBackgroundArtUiHandler : BackgroundArtUiHandler
 {
     private Vector2 _bgRectSizeDelta;
 
-    internal void Start_Postfix()
+    public override void Start(UiBackgroundArt bg)
     {
         _core.image.type = Image.Type.Simple;
         _core.image.useSpriteMesh = true;
@@ -43,7 +26,7 @@ public partial class ExpandedUiBackgroundArt
         _bgRectSizeDelta = _core.image.rectTransform.sizeDelta;
     }
 
-    internal void Refresh_Postfix()
+    public override void Refresh(UiBackgroundArt bg)
     {
         var image = _core.image;
         var sprite = image.sprite;

@@ -1,13 +1,14 @@
-using HarmonyLib;
+using Hp2BaseMod;
+using Hp2BaseMod.Utility;
 
 namespace Hp2BaseModTweaks;
 
-[HarmonyPatch(typeof(UiAppPairSlot), "Start")]
-internal static class UiAppPairSlotPatch_Start
+[UiHandler(typeof(UiAppPairSlot))]
+internal sealed partial class UiAppPairSlotHandler : PairSlotUiHandler
 {
-    public static void Postfix(UiAppPairSlot __instance)
+    public override void Start(UiAppPairSlot slot)
     {
-        __instance.girlHeadOne.preserveAspect = true;
-        __instance.girlHeadTwo.preserveAspect = true;
+        SpriteUtility.ConfigureModdedImage(slot.girlHeadOne, preserveAspect: true);
+        SpriteUtility.ConfigureModdedImage(slot.girlHeadTwo, preserveAspect: true);
     }
 }

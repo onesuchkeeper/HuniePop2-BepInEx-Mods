@@ -46,6 +46,12 @@ public partial class ExpandedItemDefinition
             return false;
         }
 
+        if (!string.IsNullOrWhiteSpace(CategoryPrefix))
+        {
+            __result = CategoryPrefix;
+            return false;
+        }
+
         return true;
     }
 }

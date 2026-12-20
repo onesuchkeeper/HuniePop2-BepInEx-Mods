@@ -1,27 +1,13 @@
 ﻿using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
+using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
 using UnityEngine;
 
 namespace Hp2BaseModTweaks.CellphoneApps
 {
-    [HarmonyPatch(typeof(UiCellphoneAppFinder))]
-    internal static class UiCellphoneAppFinderPatch
-    {
-        [HarmonyPatch("Start")]
-        [HarmonyPostfix]
-        public static void PostStart(UiCellphoneAppFinder __instance)
-            => ExpandedUiCellphoneAppFinder.Get(__instance).Start_Postfix();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppFinder __instance)
-            => ExpandedUiCellphoneAppFinder.Destroy(__instance);
-    }
-
-    [Expansion(typeof(UiCellphoneAppFinder))]
-    public partial class ExpandedUiCellphoneAppFinder
+    [UiHandler(typeof(UiCellphoneAppFinder))]
+    public partial class UiCellphoneAppFinderUiHandler : FinderAppUiHandler
     {
         private static readonly int FINDER_LOCATIONS_PER_PAGE = 8;
 
@@ -32,7 +18,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
         private int _pageMax;
         private LocationDefinition[] _simLocations;
 
-        internal void Start_Postfix()
+        public override void Start(UiCellphoneAppFinder app)
         {
             _simLocations = Game.Data.Locations.GetAll().Where(x => x.GetExpansion().AllowSim).ToArray();
 
@@ -78,7 +64,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
             Refresh();
         }
 
-        private void OnDestroy()
+        public override void Destroy(UiCellphoneAppFinder app)
         {
             _previousPage?.Destroy();
             _nextPage?.Destroy();
@@ -121,12 +107,15 @@ namespace Hp2BaseModTweaks.CellphoneApps
                     //otherwise
                     else
                     {
-                        slot.headSlotLeft.canvasGroup.alpha = 1f;
-                        slot.headSlotRight.canvasGroup.alpha = 1f;
+                        var hasLeftGirl = slot.headSlotLeft.GetGirlDefinition() != null;
+                        var hasRightGirl = slot.headSlotRight.GetGirlDefinition() != null;
+
+                        slot.headSlotLeft.canvasGroup.alpha = hasLeftGirl ? 1f : 0f;
+                        slot.headSlotRight.canvasGroup.alpha = hasRightGirl ? 1f : 0f;
                         slot.relationshipSlot.canvasGroup.alpha = 1f;
 
-                        slot.headSlotLeft.canvasGroup.blocksRaycasts = true;
-                        slot.headSlotRight.canvasGroup.blocksRaycasts = true;
+                        slot.headSlotLeft.canvasGroup.blocksRaycasts = hasLeftGirl;
+                        slot.headSlotRight.canvasGroup.blocksRaycasts = hasRightGirl;
                         slot.relationshipSlot.canvasGroup.blocksRaycasts = true;
 
                         slot.locationIcon.color = ColorUtils.ColorAlpha(slot.locationIcon.color, 1f);

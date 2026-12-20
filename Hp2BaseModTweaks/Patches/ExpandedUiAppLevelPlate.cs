@@ -1,5 +1,3 @@
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo.Interface;
@@ -7,43 +5,15 @@ using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks;
 
-[HarmonyPatch(typeof(UiAppLevelPlate))]
-internal static class UiAppLevelPlatePatch
+[UiHandler(typeof(UiAppLevelPlate))]
+public partial class UiAppLevelPlateUiHandler : LevelPlateUiHandler
 {
-    [HarmonyPatch("Populate", [])]
-    [HarmonyPostfix]
-    public static void Populate(UiAppLevelPlate __instance)
-        => ExpandedUiAppLevelPlate.Get(__instance).Populate();
-
-    [HarmonyPatch("Populate", [typeof(PlayerFileGirl)])]
-    [HarmonyPostfix]
-    public static void PopulateOverload(UiAppLevelPlate __instance)
-        => ExpandedUiAppLevelPlate.Get(__instance).Populate();
-
-    [HarmonyPatch("ShowFavArrow")]
-    [HarmonyPrefix]
-    public static bool ShowFavArrow(UiAppLevelPlate __instance, GirlDefinition girlDef)
-        => ExpandedUiAppLevelPlate.Get(__instance).ShowFavArrow();
-
-    [HarmonyPatch("OnDestroy")]
-    [HarmonyPrefix]
-    public static void OnDestroy(UiAppLevelPlate __instance)
-        => ExpandedUiAppLevelPlate.Destroy(__instance);
-
-    [HarmonyPatch("OnButtonEnter")]
-    [HarmonyPostfix]
-    public static void OnButtonEnter(UiAppLevelPlate __instance, ButtonBehavior buttonBehavior)
-        => ExpandedUiAppLevelPlate.Get(__instance).OnButtonEnter();
-}
-
-[Expansion(typeof(UiAppLevelPlate))]
-public partial class ExpandedUiAppLevelPlate
-{
-    private static readonly MethodInfo m_Resize = AccessTools.Method(typeof(UiTooltipItem), "Resize");
-
     public IExpInfo ExpDisplay;
 
-    internal void Populate()
+    public override void PopulateGirl(UiAppLevelPlate plate, PlayerFileGirl playerFileGirl)
+        => Populate(plate);
+
+    public override void Populate(UiAppLevelPlate plate)
     {
         if (ExpDisplay == null) return;
 
@@ -64,22 +34,21 @@ public partial class ExpandedUiAppLevelPlate
         }
     }
 
-    internal bool ShowFavArrow()
-    {
-        if (ExpDisplay == null) return true;
-
-        return false;
-        //todo
-    }
-
-    internal void OnButtonEnter()
+    public override void PreShowFavArrow(LevelPlateFavArrowArgs args)
     {
         if (ExpDisplay == null) return;
 
-        var tooltip = f_tooltip.GetValue<UiTooltipItem>(_core);
+        args.Cancel = true;
+    }
+
+    public override void ButtonEnter(UiAppLevelPlate plate, ButtonBehavior button)
+    {
+        if (ExpDisplay == null) return;
+
+        var tooltip = _core.GetTooltip();
 
         tooltip.descriptionLabel.text = ExpDisplay.PlateDesc;
         tooltip.nameLabel.text = ExpDisplay.ExpTitle;
-        m_Resize.Invoke(tooltip, null);
+        tooltip.InvokeResize();
     }
 }

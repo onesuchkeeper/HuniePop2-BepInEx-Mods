@@ -1,5 +1,6 @@
 ﻿// Hp2BaseMod 2021, By OneSuchKeeper
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hp2BaseMod.Extension;
@@ -102,7 +103,34 @@ namespace Hp2BaseMod.GameDataInfo
 
         #endregion
 
+        public IGirlBodyDataMod DefaultBody
+        {
+            get => _defaultBody;
+            set
+            {
+                if (value is GirlBodyDataMod bodyMod && bodyMod.Id.SourceId == 0 && bodyMod.Id.LocalId == 0)
+                {
+                    bodyMod.Id = RelativeId.Zero;
+                }
+                _defaultBody = value;
+            }
+        }
+        private IGirlBodyDataMod _defaultBody;
+
         public List<IGirlBodyDataMod> bodies;
+
+        /// <summary>
+        /// Configures and attaches a default body (<c>-1.0</c>) mod fluently.
+        /// </summary>
+        public GirlDataMod WithDefaultBody(Action<GirlBodyDataMod> configure, InsertStyle insertStyle = InsertStyle.append, int loadPriority = 0)
+        {
+            if (configure == null) throw new ArgumentNullException(nameof(configure));
+
+            var bodyMod = GirlBodyDataMod.ForDefaultBody(insertStyle, loadPriority);
+            configure(bodyMod);
+            DefaultBody = bodyMod;
+            return this;
+        }
 
         /// <inheritdoc/>
         public GirlDataMod() { }
@@ -258,7 +286,21 @@ namespace Hp2BaseMod.GameDataInfo
         }
 
         /// <inheritdoc/>
-        public IEnumerable<IGirlBodyDataMod> GetBodyMods() => bodies;
+        public IEnumerable<IGirlBodyDataMod> GetBodyMods()
+        {
+            if (_defaultBody != null)
+            {
+                yield return _defaultBody;
+            }
+
+            if (bodies != null)
+            {
+                foreach (var body in bodies)
+                {
+                    yield return body;
+                }
+            }
+        }
 
         /// <inheritdoc/>
         public void RequestInternals(AssetProvider assetProvider)
@@ -272,7 +314,8 @@ namespace Hp2BaseMod.GameDataInfo
 
             LinesByDialogTriggerId?.SelectManyNN(x => x.Value).ForEach(x => x.RequestInternals(assetProvider));
 
-            bodies?.ForEach(x => x.RequestInternals(assetProvider));
+            _defaultBody?.RequestInternals(assetProvider);
+            bodies?.ForEach(x => x?.RequestInternals(assetProvider));
         }
     }
 }

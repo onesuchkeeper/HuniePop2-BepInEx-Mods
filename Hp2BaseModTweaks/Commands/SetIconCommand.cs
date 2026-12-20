@@ -1,5 +1,3 @@
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 
@@ -7,15 +5,13 @@ namespace Hp2BaseModTweaks;
 
 public class SetIconCommand : ICommand
 {
-    private static readonly FieldInfo f_saveDataAccess = AccessTools.Field(typeof(GamePersistence), "_saveData");
-
     public string Name => "seticon";
 
     public string Help => "Accepts the index of a file, the GUID of a source, then the local id of a girl from that source as an int. Sets the icon of the file to the girl. \"/SETICON 0 HP2 13\" will set the first profile's icon to Kyu";
 
     public bool Invoke(string[] inputs, out string result)
     {
-        var saveData = f_saveDataAccess.GetValue<SaveData>(Game.Persistence);
+        var saveData = Game.Persistence.GetSaveData();
 
         if (inputs.Length != 3)
         {

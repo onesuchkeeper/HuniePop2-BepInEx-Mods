@@ -11,6 +11,7 @@ internal static class UiCellphoneAppPairStatePatch
     [HarmonyPrefix]
     private static bool Start(UiCellphoneAppPair __instance)
     {
+        ModInterface.Ui.PairApp.ClaimSession(__instance, h => h.Claim(__instance))?.PreStart(__instance);
         var app = __instance;
         var state = ModInterface.GameState.CurrentState;
 
@@ -60,4 +61,9 @@ internal static class UiCellphoneAppPairStatePatch
 
         return false;
     }
+
+    [HarmonyPatch("OnDestroy")]
+    [HarmonyPostfix]
+    private static void OnDestroy(UiCellphoneAppPair __instance)
+        => ModInterface.Ui.PairApp.ReleaseSession(__instance);
 }

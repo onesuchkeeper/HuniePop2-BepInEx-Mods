@@ -32,18 +32,42 @@ internal static class UiAppRelationshipSlotStatePatch
                 || !(ModInterface.GameState.CurrentState is IPuzzleState)
                 || Game.Session.Puzzle.isPuzzleActive);
 
+    private static RelationshipSlotUiHandler EnsureHandler(UiAppRelationshipSlot slot)
+        => ModInterface.Ui.RelationshipSlot.GetOrClaimSession(slot, h => h.Claim(slot));
+
     [HarmonyPatch(nameof(UiAppRelationshipSlot.Refresh))]
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Low)]
     private static bool Refresh(UiAppRelationshipSlot __instance, bool __runOriginal)
     {
-        if (!__runOriginal) return false;
+        var handler = EnsureHandler(__instance);
+
+        if (!__runOriginal)
+        {
+            handler?.Refresh(__instance);
+            return false;
+        }
+
+        var preArgs = new CancelableUiArgs<UiAppRelationshipSlot>(__instance);
+        handler?.PreRefresh(preArgs);
+        if (preArgs.Cancel)
+        {
+            handler?.Refresh(__instance);
+            return false;
+        }
 
         var slot = __instance;
         var pair = PairFileOf(slot);
 
         Game.Manager.Time.KillTween(HornySequence(slot), false, true);
         slot.itemIcon.rectTransform.localScale = Vector3.one;
+
+        if (pair != null && pair.girlPairDefinition?.GetExpansion()?.UiProvider is { } uiProvider
+            && uiProvider.RefreshRelationshipSlot(slot, pair))
+        {
+            handler?.Refresh(slot);
+            return false;
+        }
 
         if (pair != null)
         {
@@ -70,9 +94,13 @@ internal static class UiAppRelationshipSlotStatePatch
 
             if (slot.headIcon != null)
             {
-                if (MainGirlDefinition(slot) != null)
+                var otherGirl = MainGirlDefinition(slot) != null
+                    ? pair.girlPairDefinition.GetOtherGirlDef(MainGirlDefinition(slot))
+                    : null;
+
+                if (otherGirl != null)
                 {
-                    slot.headIcon.sprite = pair.girlPairDefinition.GetOtherGirlDef(MainGirlDefinition(slot)).GetHead(false);
+                    slot.headIcon.sprite = otherGirl.GetHead(false);
                     slot.headIcon.SetNativeSize();
                 }
                 else
@@ -84,6 +112,7 @@ internal static class UiAppRelationshipSlotStatePatch
 
             slot.canvasGroup.alpha = 1f;
             slot.canvasGroup.blocksRaycasts = true;
+            handler?.Refresh(slot);
             return false;
         }
 
@@ -98,6 +127,7 @@ internal static class UiAppRelationshipSlotStatePatch
 
         slot.canvasGroup.alpha = slot.multiSlot ? 0.4f : 0f;
         slot.canvasGroup.blocksRaycasts = false;
+        handler?.Refresh(slot);
         return false;
     }
 
@@ -106,18 +136,34 @@ internal static class UiAppRelationshipSlotStatePatch
     [HarmonyPriority(Priority.Low)]
     private static bool ShowTooltip(UiAppRelationshipSlot __instance, bool __runOriginal)
     {
-        if (!__runOriginal) return false;
+        var handler = EnsureHandler(__instance);
+
+        if (!__runOriginal)
+        {
+            handler?.ShowTooltip(__instance);
+            return false;
+        }
 
         var slot = __instance;
         var pair = PairFileOf(slot);
 
         if (pair == null) return false;
 
+        if (pair.girlPairDefinition?.GetExpansion()?.UiProvider is { } uiProvider
+            && uiProvider.ShowRelationshipSlotTooltip(slot, pair))
+        {
+            handler?.ShowTooltip(slot);
+            return false;
+        }
+
         var text = "Relationship";
 
-        if (MainGirlDefinition(slot) != null)
+        var otherGirl = MainGirlDefinition(slot) != null
+            ? pair.girlPairDefinition.GetOtherGirlDef(MainGirlDefinition(slot))
+            : null;
+        if (otherGirl != null)
         {
-            text += " w/ " + pair.girlPairDefinition.GetOtherGirlDef(MainGirlDefinition(slot)).girlName;
+            text += " w/ " + otherGirl.girlName;
         }
         else
         {
@@ -133,6 +179,7 @@ internal static class UiAppRelationshipSlotStatePatch
 
         Tooltip(slot).Populate(text, 0, 1f, 1920f);
         Tooltip(slot).Show(Vector2.up * 75f, false);
+        handler?.ShowTooltip(slot);
         return false;
     }
 }

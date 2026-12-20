@@ -5,7 +5,6 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using DG.Tweening;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
@@ -105,18 +104,13 @@ internal partial class Plugin : Hp2BaseModPlugin
 
         _assetBundle = AssetBundle.LoadFromFile(Path.Combine(ROOT_DIR, "singledate_assetbundle")); 
 
-        // Add the mod's credits button if the (soft dependency) Tweaks mod is installed.
-        if (ModInterface.TryGetInterModValue("OSK.BepInEx.Hp2BaseModTweaks", "AddModCredit",
-            out Action<Sprite, IEnumerable<(Sprite creditButtonPath, Sprite creditButtonOverPath, string redirectLink)>> m_addModConfig))
-        {
-            m_addModConfig(_assetBundle.LoadAsset<Sprite>("CreditsLogo"), [
-                (
-                    _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art"),
-                    _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art_over"),
-                    "https://linktr.ee/onesuchkeeper"
-                ),
-            ]);
-        }
+        ModInterface.RegisterCredits(_assetBundle.LoadAsset<Sprite>("CreditsLogo"), [
+            (
+                _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art"),
+                _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art_over"),
+                "https://linktr.ee/onesuchkeeper"
+            ),
+        ]);
 
         // config
         _showSingleUpsetHint = Config.Bind(GENERAL_CONFIG_CAT, nameof(ShowSingleUpsetHint), false, "If upset hints are shown on single dates.");
@@ -170,6 +164,7 @@ internal partial class Plugin : Hp2BaseModPlugin
 
         // Adds the single pairs when data mods are about to be applied.
         ModInterface.Events.PreDataMods += On_PreDataMods;
+        ModInterface.Events.PostDataMods += On_PostDataMods;
 
         // Save/load, the mod's data is stored in the base mod's per-source save string.
         ModInterface.Events.PreGameSave += State.On_PreGameSave;
@@ -183,8 +178,11 @@ internal partial class Plugin : Hp2BaseModPlugin
         ModInterface.Events.RequestUnlockedPhotos += ModEventHandles.On_RequestUnlockedPhotos;
         ModInterface.Events.PreDateDollReset += ModEventHandles.On_PreDateDollsRefresh;
         ModInterface.Events.ResolveStatePayload += ModEventHandles.On_ResolveStatePayload;
-
-        new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll();
+        ModInterface.Events.LocationManagerReady += static loc =>
+        {
+            UiPrefabs.InitActionBubbles(loc.actionBubblesWindow);
+            UiPrefabs.InitCutsceneMeeting(loc.cutsceneMeeting);
+        };
     }
 
     /// <summary>
@@ -302,7 +300,7 @@ internal partial class Plugin : Hp2BaseModPlugin
     /// </summary>
     /// <param name="weight">How likely the animation is picked relative to the others in the pool.</param>
     /// <param name="cost">How much of the sequence's time budget (10 seconds, see
-    /// <c>ExpandedUiCellphoneAppStatus.MakeCharmSequence</c>) the animation uses. This is an arbitrary value that is
+    /// <c>UiCellphoneAppStatusUiHandler.MakeCharmSequence</c>) the animation uses. This is an arbitrary value that is
     /// tuned by feel against the animation's actual duration.</param>
     /// <param name="build">Appends the animation to the sequence. Receives the charm's transform, whether it currently faces
     /// the positive direction, and the girl's id. Return true to flip the direction for the animations after it.</param>
@@ -373,7 +371,8 @@ internal partial class Plugin : Hp2BaseModPlugin
                 SuccessCutsceneDefinitionID = CutsceneIds.Success,
                 BonusSuccessCutsceneDefinitionID = CutsceneIds.BonusSuccess,
                 // Pairs use the default outfit and hairstyle in every situation unless another mod changes them.
-                Styles = defaultPairStyle
+                Styles = defaultPairStyle,
+                UiProvider = SinglePairUiProvider.Instance
             };
 
             ModInterface.DataMod.AddDataMod(mod);
@@ -388,6 +387,19 @@ internal partial class Plugin : Hp2BaseModPlugin
         // states
         ModInterface.DataMod.AddData(PuzzleStateIds.SingleDatePuzzle, new SingleDatePuzzleState.Factory());
         ModInterface.DataMod.AddData(GameStateIds.SingleDateSim, new SingleDateSim.Factory());
+    }
+
+    private void On_PostDataMods()
+    {
+        ModInterface.Events.PostDataMods -= On_PostDataMods;
+
+        foreach (var pair in Game.Data.GirlPairs.GetAll())
+        {
+            if (State.IsSingle(pair))
+            {
+                pair.GetExpansion().UiProvider ??= SinglePairUiProvider.Instance;
+            }
+        }
     }
 
     /// <summary>

@@ -1,27 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks;
 
-[HarmonyPatch(typeof(UiCellphoneAppPair))]
-internal static class UiCellphoneAppPairPatch
-{
-    [HarmonyPatch("Start")]
-    [HarmonyPrefix]
-    public static void Start(UiCellphoneAppPair __instance)
-        => ExpandedUiCellphoneAppPair.Get(__instance).Start_Prefix();
-}
-
-[Expansion(typeof(UiCellphoneAppPair))]
-public partial class ExpandedUiCellphoneAppPair
+[UiHandler(typeof(UiCellphoneAppPair))]
+public partial class UiCellphoneAppPairUiHandler : PairAppUiHandler
 {
     private static readonly Vector3 METER_VERT_OFFSET = new Vector3(0, 96, 0);
 
-    internal void Start_Prefix()
+    public override void PreStart(UiCellphoneAppPair app)
     {
         if (!ModInterface.GameData.ExpDisplays.Any()) return;
 
@@ -92,15 +82,15 @@ public partial class ExpandedUiCellphoneAppPair
             var meter = UnityEngine.Object.Instantiate(templateLevelMeter);
             meter.meterFront.sprite = expDisplay.MeterFront;
             meter.meterBack.sprite = expDisplay.MeterFront;
-            var meterExpansion = ExpandedUiAppLevelMeter.Get(meter);
-            meterExpansion.ExpDisplay = expDisplay;
+            var meterHandler = UiAppLevelMeterUiHandler.Get(meter);
+            if (meterHandler != null) meterHandler.ExpDisplay = expDisplay;
 
             meters.Add(meter);
             var localOffset = new Vector3(0, -96 * ((meters.Count + 1) / 2));
 
             var levelPlate = UnityEngine.Object.Instantiate(meter.levelPlate);
-            var plateExpansion = ExpandedUiAppLevelPlate.Get(levelPlate);
-            plateExpansion.ExpDisplay = expDisplay;
+            var plateHandler = UiAppLevelPlateUiHandler.Get(levelPlate);
+            if (plateHandler != null) plateHandler.ExpDisplay = expDisplay;
 
             levelPlate.transform.SetParent(meter.levelPlate.transform.parent);
             levelPlate.transform.localPosition = meter.levelPlate.transform.localPosition + localOffset;

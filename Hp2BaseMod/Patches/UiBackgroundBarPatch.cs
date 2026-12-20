@@ -6,10 +6,23 @@ namespace Hp2BaseMod;
 [HarmonyPatch(typeof(UiBackgroundBar))]
 internal static class UiBackgroundBarStatePatch
 {
+    private static void NotifyRefreshed(UiBackgroundBar instance, LocationDefinition locationDef, int daytimeElapsed, GirlPairDefinition girlPairDef, bool sidesFlipped)
+    {
+        var args = new BackgroundBarRefreshArgs(instance, locationDef, daytimeElapsed, girlPairDef, sidesFlipped);
+        ModInterface.Ui.BackgroundBar.GetOrClaimSession(instance, h => h.Claim(args))?.Refresh(args);
+    }
+
     [HarmonyPatch(nameof(UiBackgroundBar.Refresh))]
     [HarmonyPrefix]
     private static bool Refresh(UiBackgroundBar __instance, LocationDefinition locationDef, int daytimeElapsed, GirlPairDefinition girlPairDef, bool sidesFlipped)
     {
+        if (girlPairDef?.GetExpansion()?.UiProvider is { } uiProvider
+            && uiProvider.RefreshBackgroundBar(__instance, locationDef, daytimeElapsed, girlPairDef, sidesFlipped))
+        {
+            NotifyRefreshed(__instance, locationDef, daytimeElapsed, girlPairDef, sidesFlipped);
+            return false;
+        }
+
         var locationText = "- " + locationDef.locationName.ToUpper() + " -";
         var daytimeText = ((ClockDaytimeType)(daytimeElapsed % 4)).ToString().ToUpper();
         var hasSpecialLabel = false;
@@ -39,23 +52,32 @@ internal static class UiBackgroundBarStatePatch
             }
             else if (girlPairDef != null && !girlPairDef.specialPair)
             {
-                var nameOne = girlPairDef.girlDefinitionOne.specialCharacter || Game.Persistence.playerFile.GetPlayerFileGirl(girlPairDef.girlDefinitionOne).playerMet
-                    ? girlPairDef.girlDefinitionOne.girlName.ToUpper()
-                    : null;
-
-                var nameTwo = girlPairDef.girlDefinitionTwo.specialCharacter || Game.Persistence.playerFile.GetPlayerFileGirl(girlPairDef.girlDefinitionTwo).playerMet
-                    ? girlPairDef.girlDefinitionTwo.girlName.ToUpper()
-                    : null;
-
-                if (!StringUtils.IsEmpty(nameOne) && !StringUtils.IsEmpty(nameTwo))
+                var girls = girlPairDef.GetExpansion().GetGirls(sidesFlipped);
+                var names = "";
+                var allMet = girls.Count > 0;
+                for (var i = 0; i < girls.Count; i++)
                 {
-                    daytimeText += "  |  " + (!sidesFlipped ? nameOne + " & " + nameTwo : nameTwo + " & " + nameOne);
+                    var g = girls[i];
+                    if (g == null || (!g.specialCharacter && !(Game.Persistence.playerFile.GetPlayerFileGirl(g)?.playerMet ?? false)))
+                    {
+                        allMet = false;
+                        break;
+                    }
+
+                    if (i > 0) names += " & ";
+                    names += g.girlName.ToUpper();
+                }
+
+                if (allMet && names.Length > 0)
+                {
+                    daytimeText += "  |  " + names;
                 }
             }
         }
 
         __instance.locationLabel.text = locationText;
         __instance.daytimeLabel.text = daytimeText;
+        NotifyRefreshed(__instance, locationDef, daytimeElapsed, girlPairDef, sidesFlipped);
         return false;
     }
 }

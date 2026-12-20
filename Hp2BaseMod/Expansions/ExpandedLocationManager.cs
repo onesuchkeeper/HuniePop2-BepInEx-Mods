@@ -218,7 +218,7 @@ public partial class ExpandedLocationManager
 
         var strBuilder = new StringBuilder($"Arriving at {args.locationDef.locationName}");
         if (args.girlPairDef == null) strBuilder.Append(" with no pair.");
-        else strBuilder.Append($" with {args.girlPairDef.girlDefinitionOne.girlName} and {args.girlPairDef.girlDefinitionTwo.girlName}.");
+        else strBuilder.Append($" with {args.girlPairDef.GetExpansion().GetNames(args.sidesFlipped)}.");
         strBuilder.Append($" SidesFlipped: {args.sidesFlipped}, InitialArrive: {args.initialArrive}, CellphoneOnLeft: {ModInterface.State.CellphoneOnLeft}");
         ModInterface.Log.Message(strBuilder.ToString());
 

@@ -1,32 +1,12 @@
 ﻿using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Ui;
 using UnityEngine;
 
 namespace Hp2BaseModTweaks.CellphoneApps
 {
-    [HarmonyPatch(typeof(UiCellphoneAppGirls))]
-    internal static class UiCellphoneGirlsAppPatch
-    {
-        [HarmonyPatch("Start")]
-        [HarmonyPrefix]
-        public static void PreStart(UiCellphoneAppGirls __instance)
-            => ExpandedUiCellphoneAppGirls.Get(__instance).PreStart();
-
-        [HarmonyPatch("Start")]
-        [HarmonyPostfix]
-        public static void PostStart(UiCellphoneAppGirls __instance)
-            => ExpandedUiCellphoneAppGirls.Get(__instance).PostStart();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppGirls __instance)
-            => ExpandedUiCellphoneAppGirls.Destroy(__instance);
-    }
-
-    [Expansion(typeof(UiCellphoneAppGirls))]
-    public partial class ExpandedUiCellphoneAppGirls
+    [UiHandler(typeof(UiCellphoneAppGirls))]
+    public partial class UiCellphoneAppGirlsUiHandler : GirlsAppUiHandler
     {
         private const int GIRLS_PER_PAGE = 12;
 
@@ -38,12 +18,12 @@ namespace Hp2BaseModTweaks.CellphoneApps
         private int _pageMax;
         private PlayerFileGirl[] _playerFileGirls;
 
-        internal void PreStart()
+        public override void PreStart(UiCellphoneAppGirls app)
         {
             _defaultSlotContainerPos = _core.girlSlotsContainer.anchoredPosition;
         }
 
-        internal void PostStart()
+        public override void Start(UiCellphoneAppGirls app)
         {
             _playerFileGirls = Game.Persistence.playerFile.girls
                 .Where(x => x.playerMet && !x.girlDefinition.specialCharacter)
@@ -93,7 +73,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
             Refresh();
         }
 
-        private void OnDestroy()
+        public override void Destroy(UiCellphoneAppGirls app)
         {
             _previousPage?.Destroy();
             _nextPage?.Destroy();

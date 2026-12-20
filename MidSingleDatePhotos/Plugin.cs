@@ -30,22 +30,18 @@ internal class Plugin : BaseUnityPlugin
         _modId = ModInterface.GetSourceId(MyPluginInfo.PLUGIN_GUID);
         _unlockPhotos = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, "Unlock All Photos", false, "If all photos should be automatically unlocked.");
 
-        if (ModInterface.TryGetInterModValue("OSK.BepInEx.Hp2BaseModTweaks", "AddModCredit",
-            out Action<Sprite, IEnumerable<(Sprite creditButtonPath, Sprite creditButtonOverPath, string redirectLink)>> m_addModConfig))
-        {
-            m_addModConfig(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
-                (
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits.png"), true),
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits_over.png"), true),
-                    "https://www.reddit.com/user/scallycapfan/"
-                ),
-                (
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev.png"), true),
-                    TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev_over.png"), true),
-                    "https://linktr.ee/onesuchkeeper"
-                ),
-            ]);
-        }
+        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits_over.png"), true),
+                "https://www.reddit.com/user/scallycapfan/"
+            ),
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev_over.png"), true),
+                "https://linktr.ee/onesuchkeeper"
+            ),
+        ]);
 
         ModInterface.TryGetInterModValue("OSK.BepInEx.SingleDate", "AddGirlDatePhotos",
             out Action<RelativeId, IEnumerable<(RelativeId, float)>> m_AddGirlDatePhotos);

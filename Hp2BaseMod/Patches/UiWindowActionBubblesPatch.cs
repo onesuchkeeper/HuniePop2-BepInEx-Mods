@@ -40,7 +40,7 @@ internal static class UiWindowActionBubblesPatch
         if (playerFileGirlPair != null && playerFileGirlPair.relationshipType == GirlPairRelationshipType.ATTRACTED
             && Game.Persistence.playerFile.daytimeElapsed % 4 == (int)playerFileGirlPair.girlPairDefinition.sexDaytime)
         {
-            args.Location = playerFileGirlPair.girlPairDefinition.sexLocationDefinition;
+            args.Location = playerFileGirlPair.girlPairDefinition.GetExpansion().GetSexLocation();
             ModInterface.Log.Message($"Pair is targeting sex location - {args.Location?.locationName ?? "random"}");
         }
 
@@ -86,7 +86,8 @@ internal static class UiWindowActionBubblesPatch
 
         void UpdateStamina(int staminaGain, PuzzleStatusGirl puzzleStatusGirl, bool altOrientation)
         {
-            if (staminaGain != 0
+            if (puzzleStatusGirl != null
+                && staminaGain != 0
                 && puzzleStatusGirl.stamina < 6)
             {
                 var value = Mathf.Min(6 - puzzleStatusGirl.stamina, staminaGain);
@@ -110,8 +111,15 @@ internal static class UiWindowActionBubblesPatch
         Game.Session.Puzzle.puzzleStatus.CheckChanges();
         Game.Persistence.playerFile.staminaFoodLimit++;
         Game.Persistence.playerFile.relationshipPoints += args.PlayerPoints;
-        Game.Session.Puzzle.puzzleStatus.girlStatusLeft.playerFileGirl.relationshipPoints += args.LeftPoints;
-        Game.Session.Puzzle.puzzleStatus.girlStatusRight.playerFileGirl.relationshipPoints += args.RightPoints;
+        if (Game.Session.Puzzle.puzzleStatus.girlStatusLeft != null)
+        {
+            Game.Session.Puzzle.puzzleStatus.girlStatusLeft.playerFileGirl.relationshipPoints += args.LeftPoints;
+        }
+
+        if (Game.Session.Puzzle.puzzleStatus.girlStatusRight != null)
+        {
+            Game.Session.Puzzle.puzzleStatus.girlStatusRight.playerFileGirl.relationshipPoints += args.RightPoints;
+        }
 
         Game.Session.Location.Depart(args.Location, Game.Session.Location.currentGirlPair, Game.Session.Location.currentSidesFlipped);
 
@@ -122,4 +130,21 @@ internal static class UiWindowActionBubblesPatch
 
         return false;
     }
+
+    private static ActionBubblesUiHandler EnsureHandler(UiWindowActionBubbles window)
+        => ModInterface.Ui.ActionBubbles.GetOrClaimSession(window, h => h.Claim(window));
+
+    [HarmonyPatch("OnActionBubbleEnter")]
+    [HarmonyPrefix]
+    private static bool OnActionBubbleEnter_Prefix(UiWindowActionBubbles __instance, UiActionBubble actionBubble)
+    {
+        var args = new ActionBubbleEventArgs(__instance, actionBubble);
+        EnsureHandler(__instance)?.ActionBubbleEnter(args);
+        return !args.Cancel;
+    }
+
+    [HarmonyPatch("OnActionBubbleExit")]
+    [HarmonyPostfix]
+    private static void OnActionBubbleExit_Postfix(UiWindowActionBubbles __instance, UiActionBubble actionBubble)
+        => EnsureHandler(__instance)?.ActionBubbleExit(__instance, actionBubble);
 }

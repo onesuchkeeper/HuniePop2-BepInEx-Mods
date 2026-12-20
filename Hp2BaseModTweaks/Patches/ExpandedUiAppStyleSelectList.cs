@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using UnityEngine;
@@ -10,32 +9,8 @@ using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks
 {
-    [HarmonyPatch(typeof(UiAppStyleSelectList))]
-    internal static class UiAppStyleSelectListPatch
-    {
-        [HarmonyPatch("Awake")]
-        [HarmonyPostfix]
-        public static void Awake(UiAppStyleSelectList __instance)
-            => ExpandedUiAppStyleSelectList.Get(__instance).Awake_Postfix();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiAppStyleSelectList __instance)
-            => ExpandedUiAppStyleSelectList.Destroy(__instance);
-
-        [HarmonyPatch("Refresh")]
-        [HarmonyPrefix]
-        public static bool Refresh(UiAppStyleSelectList __instance)
-            => ExpandedUiAppStyleSelectList.Get(__instance).Refresh_Prefix();
-
-        [HarmonyPatch("OnBuyButtonPressed")]
-        [HarmonyPrefix]
-        public static bool OnBuyButtonPressed(UiAppStyleSelectList __instance, ButtonBehavior buttonBehavior)
-            => ExpandedUiAppStyleSelectList.Get(__instance).OnBuyButtonPressed_Prefix(buttonBehavior);
-    }
-
-    [Expansion(typeof(UiAppStyleSelectList))]
-    public partial class ExpandedUiAppStyleSelectList
+    [UiHandler(typeof(UiAppStyleSelectList))]
+    public partial class UiAppStyleSelectListUiHandler : StyleSelectListUiHandler
     {
         private static readonly Vector3 ITEM_SPACING = new Vector3(0, -33.3333f, 0);
 
@@ -50,7 +25,7 @@ namespace Hp2BaseModTweaks
 
         private LayoutElement _layoutElement;
 
-        internal void Awake_Postfix()
+        public override void Awake(UiAppStyleSelectList list)
         {
             if (_initialized) return;
 
@@ -109,7 +84,7 @@ namespace Hp2BaseModTweaks
             _initialized = true;
         }
 
-        private void OnDestroy()
+        public override void Destroy(UiAppStyleSelectList list)
         {
             UnityEngine.Object.Destroy(_listItemTemplate);
 
@@ -125,6 +100,11 @@ namespace Hp2BaseModTweaks
         /// Original cannot handle gaps in collections made nesisary by the indexing of parts
         /// </summary>
         /// <returns></returns>
+        public override void PreRefresh(CancelableUiArgs<UiAppStyleSelectList> args)
+        {
+            if (!Refresh_Prefix()) args.Cancel = true;
+        }
+
         internal bool Refresh_Prefix()
         {
             if (!_initialized
@@ -360,6 +340,11 @@ namespace Hp2BaseModTweaks
         }
 
         private void On_ListItemSelected(UiAppSelectListItem listItem) => m_OnListItemSelected.Invoke(_core, [listItem]);
+
+        public override void PreBuyButtonPressed(CancelableButtonArgs<UiAppStyleSelectList> args)
+        {
+            if (!OnBuyButtonPressed_Prefix(args.Button)) args.Cancel = true;
+        }
 
         internal bool OnBuyButtonPressed_Prefix(ButtonBehavior buttonBehavior)
         {

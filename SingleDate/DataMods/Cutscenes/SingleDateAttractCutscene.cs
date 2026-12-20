@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
@@ -13,11 +11,6 @@ namespace SingleDate;
 /// </summary>
 public static class SingleDateAttractCutscene
 {
-    // NOTE: these three reflection fields aren't used here, the photo window is handled by ShowDatePhotoCutsceneStep.
-    private static readonly FieldInfo f_currentWindow = AccessTools.Field(typeof(WindowManager), "_currentWindow");
-    private static readonly FieldInfo f_bigPhotoDefinition = AccessTools.Field(typeof(UiWindowPhotos), "_bigPhotoDefinition");
-    private static readonly MethodInfo m_refreshBigPhoto = AccessTools.Method(typeof(UiWindowPhotos), "RefreshBigPhoto");
-
     /// <summary>Adds the cutscene, replacing the pair's attract cutscene.</summary>
     internal static void AddDataMods()
     {

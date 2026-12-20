@@ -73,9 +73,19 @@ public interface ILogger
 
     public void Warning(string line);
 
+    /// <summary>
+    /// Logs a change made to a save file on load due to installation or configuration changes.
+    /// </summary>
+    public void SaveChange(string message);
+
     public void LogMissingIdError(string descriptor, RelativeId id);
 
     public void LogMissingIdError(string descriptor, int localId, int SourceId);
 
     public void DisplayErrors();
+
+    /// <summary>
+    /// Displays any pending save-file change messages in a popup and clears them.
+    /// </summary>
+    public void DisplaySaveChanges();
 }

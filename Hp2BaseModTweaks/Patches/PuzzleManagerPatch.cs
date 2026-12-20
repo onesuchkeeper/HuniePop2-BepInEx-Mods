@@ -1,29 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
-using Hp2BaseMod.Extension;
 using Hp2BaseMod.Utility;
 
 namespace Hp2BaseModTweaks;
 
-[HarmonyPatch(typeof(PuzzleManager), "OnRoundOver")]
-internal static class PuzzleManager_OnRoundOver
+internal static class PuzzleManagerHandler
 {
-    private static PuzzleStatus GetPuzzleStatus(this PuzzleManager puzzleManager) => (PuzzleStatus)x_puzzleStatus.GetValue(puzzleManager);
-    private static readonly FieldInfo x_puzzleStatus = AccessTools.Field(typeof(PuzzleManager), "_puzzleStatus");
-
-    private static SaveFile GetSaveDataFile(this GamePersistence gamePersistence) => ((SaveData)x_saveData.GetValue(gamePersistence)).files[(int)x_loadedFileIndex.GetValue(gamePersistence)];
-    private static readonly FieldInfo x_saveData = AccessTools.Field(typeof(GamePersistence), "_saveData");
-    private static readonly FieldInfo x_loadedFileIndex = AccessTools.Field(typeof(GamePersistence), "_loadedFileIndex");
-
-    public static void Postfix(PuzzleManager __instance)
+    public static void OnPostPuzzleRoundOver(PostPuzzleRoundOverArgs args)
     {
-        var status = __instance.GetPuzzleStatus();
-
-        if (status.statusType == PuzzleStatusType.BOSS
-            && status.bonusRound
+        if (args.PuzzleState is PuzzleStateBoss
+            && args.IsBonusRound
             && Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING)
         {
             var moxieFile = GetPlayerFileGirl(Game.Persistence.playerFile, ModInterface.GameData.GetGirl(GirlId.Moxie));

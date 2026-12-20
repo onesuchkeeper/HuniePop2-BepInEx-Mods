@@ -4,12 +4,12 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
+using Hp2BaseModTweaks.CellphoneApps;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -31,14 +31,11 @@ public partial class Plugin : Hp2BaseModPlugin
     public static ConfigEntry<float> RewardSpeedMult => _rewardSpeedMult;
     private static ConfigEntry<float> _rewardSpeedMult;
 
+    public static ConfigEntry<int> InventorySlotCount => _inventorySlotCount;
+    private static ConfigEntry<int> _inventorySlotCount;
+
     internal static TweaksSaveData Save => _instance._save;
     private TweaksSaveData _save;
-
-    internal static List<CreditEntry> ModCredits => _instance._modCredits;
-    private List<CreditEntry> _modCredits;
-
-    internal static List<Sprite> LogoSprites => _instance._logoSprites;
-    private List<Sprite> _logoSprites;
 
     public static new int ModId => ((Hp2BaseModPlugin)_instance).ModId;
 
@@ -56,22 +53,24 @@ public partial class Plugin : Hp2BaseModPlugin
         _useModLogo = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(UseModLogo), true, "If the \"HuneiePop 2: Modded\" logo should be included in logo rotation. You may want to disable this if you've installed a mod with another custom logo.");
         _digitalArtCollectionDir = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(DigitalArtCollectionDir), Path.Combine(Paths.PluginPath, "..", "..", "Digital Art Collection"), "Directory containing the HuniePop 2 Digital Art Collection Dlc");
         _rewardSpeedMult = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(RewardSpeedMult), 1f, "Multiplies the speed at which you get rewards after a date (the fruit).");
+        _inventorySlotCount = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(InventorySlotCount), PlayerFile.INVENTORY_SLOT_COUNT, "Number of player inventory slots.");
         
         ModInterface.State.RewardSpeedMult = _rewardSpeedMult.Value;
+        ModInterface.State.InventorySlotCount = Math.Max(1, _inventorySlotCount.Value);
+        ModInterface.State.UseSpriteMeshForModdedImages = true;
 
-        _modCredits = new List<CreditEntry>()
+        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "CreditsLogo.png"), true), [
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "onesuchkeeper_credits_art.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "onesuchkeeper_credits_art_over.png"), true),
+                "https://linktr.ee/onesuchkeeper"
+            )
+        ]);
+
+        if (_useModLogo.Value)
         {
-            new CreditEntry(TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "CreditsLogo.png"), true),
-            [
-                new CreditMember(TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "onesuchkeeper_credits_art.png"), true),
-                    TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "onesuchkeeper_credits_art_over.png"), true),
-                    "https://linktr.ee/onesuchkeeper")
-            ])
-        };
-
-        _logoSprites = _useModLogo.Value
-            ? new List<Sprite> { TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "logo.png"), true) }
-            : new();
+            ModInterface.RegisterTitleLogo(TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "logo.png"), true));
+        }
 
         UiPrefabs.Init();
         ToggleCodeMods.AddMods(ModId);
@@ -102,27 +101,30 @@ public partial class Plugin : Hp2BaseModPlugin
         ModInterface.Events.PostPersistenceReset += On_PostPersistenceReset;
         ModInterface.Events.RequestUnlockedPhotos += On_RequestUnlockedPhotos;
 
-        new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll();
+        RegisterUiEvents();
 
         ModInterface.AddCommand(new ArtCommand());
         ModInterface.Log.Message(Art.Random());
     }
 
+    private static void RegisterUiEvents()
+    {
+        ModInterface.Events.TitleInitialAnimationComplete += TitleCanvasHandler.OnTitleInitialAnimationComplete;
+        ModInterface.Events.PostPuzzleRoundOver += PuzzleManagerHandler.OnPostPuzzleRoundOver;
+    }
+
     /// <summary>
     /// Adds a logo to the title logo pool.
     /// </summary>
-    /// <param name="value"></param>
     [InteropMethod]
-    public void AddLogoSprite(Sprite value) => LogoSprites.Add(value);
+    public void AddLogoSprite(Sprite value) => ModInterface.RegisterTitleLogo(value);
 
     /// <summary>
     /// Adds a credit entry.
     /// </summary>
-    /// <param name="logoPath"></param>
-    /// <param name="creditEntries"></param>
     [InteropMethod]
     public void AddModCredit(Sprite logoSprite, IEnumerable<(Sprite creditButtonSprite, Sprite creditButtonOverSprite, string redirectLink)> creditEntries)
-        => ModCredits.Add(new CreditEntry(logoSprite, creditEntries.Select(x => new CreditMember(x.creditButtonSprite, x.creditButtonOverSprite, x.redirectLink))));
+        => ModInterface.RegisterCredits(logoSprite, creditEntries);
 
     private void On_PrePersistenceReset(SaveData data)
     {

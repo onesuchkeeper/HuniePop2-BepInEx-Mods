@@ -55,20 +55,38 @@ namespace Hp2BaseMod.GameDataInfo
                 {
                     if (File.Exists(Path))
                     {
-                        using (var request = UnityWebRequestMultimedia.GetAudioClip("file://" + System.IO.Path.GetFullPath(Path), AudioType.WAV))
+                        var ext = System.IO.Path.GetExtension(Path)?.ToLowerInvariant();
+                        if (ext == ".wav")
                         {
-                            request.SendWebRequest();
-
-                            // with the way the resource pipeline works atm there's no great way to await this
-                            while (!request.isDone);
-
-                            if (request.isNetworkError)
+                            var loaded = AudioUtility.LoadWav(Path);
+                            if (loaded != null)
                             {
-                                ModInterface.Log.Error($"Error while loading external {nameof(AudioClip)}: {request.error}");
+                                def = loaded;
                             }
-                            else
+                        }
+                        else
+                        {
+                            var audioType = ext switch
                             {
-                                def = DownloadHandlerAudioClip.GetContent(request);
+                                ".ogg" => AudioType.OGGVORBIS,
+                                ".mp3" => AudioType.MPEG,
+                                _ => AudioType.UNKNOWN
+                            };
+
+                            using (var request = UnityWebRequestMultimedia.GetAudioClip("file://" + System.IO.Path.GetFullPath(Path), audioType))
+                            {
+                                request.SendWebRequest();
+
+                                while (!request.isDone) ;
+
+                                if (request.isNetworkError || request.isHttpError)
+                                {
+                                    ModInterface.Log.Error($"Error while loading external {nameof(AudioClip)}: {request.error}");
+                                }
+                                else
+                                {
+                                    def = DownloadHandlerAudioClip.GetContent(request);
+                                }
                             }
                         }
                     }

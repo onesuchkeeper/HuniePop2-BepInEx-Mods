@@ -183,15 +183,40 @@ public partial class ExpandedGirlDefinition
         => _questionAnswerIndexes.GetOrNew(questionId, () => new(1));//start at 1, 0 is hard coded correct answer
     private Dictionary<RelativeId, IdIndexMap> _questionAnswerIndexes = new();
 
+    public IReadOnlyIdIndexMap HerQuestionIdToIndexReadOnly => _herQuestionIdToIndex;
     public IdIndexMap HerQuestionIdToIndex => _herQuestionIdToIndex;
     private IdIndexMap _herQuestionIdToIndex = new();
 
+    public IReadOnlyIdIndexMap HerQuestionGoodResponseIdToDtIndexReadOnly => _herQuestionGoodResponseIdToIndex;
     public IdIndexMap HerQuestionGoodResponseIdToDtIndex => _herQuestionGoodResponseIdToIndex;
     private IdIndexMap _herQuestionGoodResponseIdToIndex = new();
 
+    public IReadOnlyIdIndexMap HerQuestionBadResponseIdToDtIndexReadOnly => _herQuestionBadResponseIdToIndex;
     public IdIndexMap HerQuestionBadResponseIdToDtIndex => _herQuestionBadResponseIdToIndex;
     private IdIndexMap _herQuestionBadResponseIdToIndex = new();
 
     public IdIndexMap DateGreetingLocIdToDtIndex => _dateGreetingLocIdToDtIndex;
     private IdIndexMap _dateGreetingLocIdToDtIndex = new();
+
+    /// <summary>
+    /// Swaps her-questions and their id-to-index maps between this girl and <paramref name="other"/>.
+    /// If one side's map or list is null, copies from the non-null side.
+    /// </summary>
+    public void SwapHerQuestions(ExpandedGirlDefinition other)
+    {
+        if (other == null) throw new System.ArgumentNullException(nameof(other));
+
+        SwapOrCopyRef(ref _herQuestionIdToIndex, ref other._herQuestionIdToIndex);
+        SwapOrCopyRef(ref _herQuestionGoodResponseIdToIndex, ref other._herQuestionGoodResponseIdToIndex);
+        SwapOrCopyRef(ref _herQuestionBadResponseIdToIndex, ref other._herQuestionBadResponseIdToIndex);
+        SwapOrCopyRef(ref _core.herQuestions, ref other._core.herQuestions);
+    }
+
+    private static void SwapOrCopyRef<T>(ref T a, ref T b)
+        where T : class
+    {
+        var hold = a;
+        if (b != null) a = b;
+        if (hold != null) b = hold;
+    }
 }

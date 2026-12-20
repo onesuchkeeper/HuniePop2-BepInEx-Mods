@@ -52,7 +52,15 @@ public class FinderSlotPopulateEventArgs : EventArgs
     {
         var runtimeId = ModInterface.Data.GetRuntimeDataId(GameDataType.Girl, girlId);
 
-        bool PairHasGirl(PlayerFileGirlPair pair) => pair.girlPairDefinition.girlDefinitionOne.id == runtimeId || pair.girlPairDefinition.girlDefinitionTwo.id == runtimeId;
+        bool PairHasGirl(PlayerFileGirlPair pair)
+        {
+            var girls = pair.girlPairDefinition.GetExpansion().GetGirls();
+            for (var i = 0; i < girls.Count; i++)
+            {
+                if (girls[i]?.id == runtimeId) return true;
+            }
+            return false;
+        }
 
         SexPool.RemoveAll(PairHasGirl);
         IntroPool.RemoveAll(PairHasGirl);

@@ -2,6 +2,8 @@
 
 using System.IO;
 using System.Linq;
+using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.GameDataInfo.Interface;
 using UnityEngine;
 
 namespace Hp2BaseMod.Utility
@@ -114,6 +116,151 @@ namespace Hp2BaseMod.Utility
             dupe.filterMode = source.filterMode;
             dupe.Apply();
             return dupe;
+        }
+
+        /// <summary>
+        /// Computes a uniform scale vector that fits <paramref name="sourceSize"/> inside <paramref name="bounds"/> while preserving aspect ratio.
+        /// </summary>
+        public static Vector2 KeepRatioScale(Vector2 sourceSize, Vector2 bounds)
+        {
+            var ratio = bounds / sourceSize;
+            var min = Mathf.Min(ratio.x, ratio.y);
+            return new Vector2(min, min);
+        }
+
+        /// <summary>
+        /// Wraps an <see cref="ITextureInfo"/> with a <see cref="TextureInfoRender"/> (when steps are provided) and <see cref="TextureInfoCache"/>, returning a <see cref="SpriteInfoTexture"/>.
+        /// </summary>
+        public static SpriteInfoTexture CreateCachedSpriteInfo(
+            string cachePath,
+            ITextureInfo source,
+            bool readOnly = true,
+            params ITextureRenderStep[] steps)
+        {
+            var textureInfo = steps != null && steps.Length > 0
+                ? new TextureInfoRender(source, false, steps)
+                : source;
+
+            return new SpriteInfoTexture(new TextureInfoCache(cachePath, textureInfo, readOnly));
+        }
+
+        /// <summary>
+        /// Builds a standard cellphone head sprite info (138x126 bounds with cellphone outline) cached to <paramref name="cachePath"/>.
+        /// </summary>
+        public static SpriteInfoTexture CreateCellphoneHeadSpriteInfo(
+            ITextureInfo source,
+            string cachePath,
+            Vector2 sourceSize,
+            int extraPadding = 10,
+            Vector2? targetBounds = null)
+        {
+            var bounds = targetBounds ?? new Vector2(138f, 126f);
+            var diff = (int)(Mathf.Abs(sourceSize.x - sourceSize.y) / 2f);
+            var padding = sourceSize.x > sourceSize.y
+                ? new Vector2(0f, diff + extraPadding)
+                : new Vector2(diff + extraPadding, 0f);
+
+            var scale = KeepRatioScale(sourceSize, bounds);
+
+            return CreateCachedSpriteInfo(
+                cachePath,
+                source,
+                true,
+                new TextureRsScale(scale),
+                new TextureRsPad((int)(padding.x * scale.x) + 5, (int)(padding.y * scale.y) + 5),
+                new TextureRsCellphoneOutline());
+        }
+
+        /// <summary>
+        /// Builds a standard cellphone mini-head sprite info (80x80 bounds with cellphone outline) cached to <paramref name="cachePath"/>.
+        /// </summary>
+        public static SpriteInfoTexture CreateCellphoneMiniHeadSpriteInfo(
+            ITextureInfo source,
+            string cachePath,
+            Vector2 sourceSize,
+            int extraPadding = 10,
+            Vector2? targetBounds = null)
+        {
+            var bounds = targetBounds ?? new Vector2(80f, 80f);
+            var diff = (int)(Mathf.Abs(sourceSize.x - sourceSize.y) / 2f);
+            var padding = sourceSize.x > sourceSize.y
+                ? new Vector2(0f, diff + extraPadding)
+                : new Vector2(diff + extraPadding, 0f);
+
+            var scale = KeepRatioScale(sourceSize, bounds);
+
+            return CreateCachedSpriteInfo(
+                cachePath,
+                source,
+                true,
+                new TextureRsScale(scale),
+                new TextureRsPad((int)(padding.x * scale.x) + 4, (int)(padding.y * scale.y) + 4),
+                new TextureRsCellphoneOutline(3f, 0f, 1f));
+        }
+
+        /// <summary>
+        /// Builds a standard cellphone portrait sprite info (214x270 bounds with bottom trim and cellphone outline) cached to <paramref name="cachePath"/>.
+        /// </summary>
+        public static SpriteInfoTexture CreateCellphonePortraitSpriteInfo(
+            ITextureInfo source,
+            string cachePath,
+            Vector2 sourceSize,
+            float bottomTrimRatio = 0.1f,
+            Vector2? targetBounds = null)
+        {
+            var bounds = targetBounds ?? new Vector2(214f, 270f);
+            var trimAmount = sourceSize.y * bottomTrimRatio;
+            var scale = KeepRatioScale(new Vector2(sourceSize.x, sourceSize.y - trimAmount), bounds);
+            trimAmount *= scale.y;
+
+            return CreateCachedSpriteInfo(
+                cachePath,
+                source,
+                true,
+                new TextureRsScale(scale),
+                new TextureRsPad(0, 0, 0, (int)-trimAmount),
+                new TextureRsPad(8),
+                new TextureRsCellphoneOutline());
+        }
+
+        /// <summary>
+        /// Creates standard render steps for a photo gallery thumbnail (scaled to fit, white border, transparent outer padding).
+        /// </summary>
+        public static ITextureRenderStep[] CreatePhotoThumbnailSteps(
+            float nativeWidth,
+            float nativeHeight,
+            int thumbWidth = 301,
+            int thumbHeight = 171,
+            int borderSize = 3,
+            int outerPadding = 7)
+        {
+            var ratio = Mathf.Min(thumbWidth / nativeWidth, thumbHeight / nativeHeight);
+            return
+            [
+                new TextureRsScale(new Vector2(ratio, ratio)),
+                new TextureRsPad(borderSize, Color.white),
+                new TextureRsPad(outerPadding),
+            ];
+        }
+
+        /// <summary>
+        /// Builds a cached photo thumbnail <see cref="SpriteInfoTexture"/> using <see cref="CreatePhotoThumbnailSteps"/>.
+        /// </summary>
+        public static SpriteInfoTexture CreatePhotoThumbnailSpriteInfo(
+            ITextureInfo source,
+            string cachePath,
+            float nativeWidth,
+            float nativeHeight,
+            int thumbWidth = 301,
+            int thumbHeight = 171,
+            int borderSize = 3,
+            int outerPadding = 7)
+        {
+            return CreateCachedSpriteInfo(
+                cachePath,
+                source,
+                true,
+                CreatePhotoThumbnailSteps(nativeWidth, nativeHeight, thumbWidth, thumbHeight, borderSize, outerPadding));
         }
     }
 }

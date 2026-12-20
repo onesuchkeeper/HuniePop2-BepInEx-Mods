@@ -38,7 +38,7 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
 
     /// <summary>
     /// Called by Unity when the plugin is loaded.
-    /// Registers interop methods on first call.
+    /// Registers interop methods and UI handlers on first call.
     /// Override this method to add your own initialization, but make sure to call base.Awake()!
     /// </summary>
     protected virtual void Awake()
@@ -49,8 +49,9 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
 
             using (ModInterface.Log.MakeIndent())
             {
-                // Register interop methods (ModInterface.Log is available now)
+                // Register interop methods and UI handlers (ModInterface.Log is available now)
                 RegisterInteropMethods();
+                RegisterUiHandlers();
             }
         }
     }
@@ -60,6 +61,15 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
     /// The source generator provides an override if [InteropMethod] methods exist.
     /// </summary>
     protected virtual void RegisterInteropMethods()
+    {
+        // No-op by default
+    }
+
+    /// <summary>
+    /// Registers UI handlers. Override this if you need custom registration logic.
+    /// The source generator provides an override if [UiHandler] classes exist.
+    /// </summary>
+    protected virtual void RegisterUiHandlers()
     {
         // No-op by default
     }

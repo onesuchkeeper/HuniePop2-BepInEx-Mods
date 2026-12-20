@@ -20,6 +20,21 @@ internal static class UiCellphoneAppStatusStatePatch
     /// <summary>The status app has two layouts: the one for a puzzle being played, and the one with the pair and baggage slots.</summary>
     private static bool IsPuzzleLayout => ModInterface.GameState.CurrentState is IPuzzleState;
 
+    [HarmonyPatch("Start")]
+    [HarmonyPrefix]
+    private static void Start_Prefix(UiCellphoneAppStatus __instance)
+        => ModInterface.Ui.StatusApp.ClaimSession(__instance, h => h.Claim(__instance))?.PreStart(__instance);
+
+    [HarmonyPatch("Start")]
+    [HarmonyPostfix]
+    private static void Start_Postfix(UiCellphoneAppStatus __instance)
+        => ModInterface.Ui.StatusApp.GetSession(__instance)?.Start(__instance);
+
+    [HarmonyPatch("OnDestroy")]
+    [HarmonyPostfix]
+    private static void OnDestroy_Postfix(UiCellphoneAppStatus __instance)
+        => ModInterface.Ui.StatusApp.ReleaseSession(__instance)?.Destroy(__instance);
+
     [HarmonyPatch(nameof(UiCellphoneAppStatus.Refresh))]
     [HarmonyPrefix]
     private static bool Refresh(UiCellphoneAppStatus __instance)
@@ -69,19 +84,19 @@ internal static class UiCellphoneAppStatusStatePatch
             app.affectionCanvasGroup.blocksRaycasts = true;
         }
 
-        app.statusPortraitLeft.Populate(status.girlStatusLeft.girlDefinition, !status.bonusRound);
-        app.statusPortraitRight.Populate(status.girlStatusRight.girlDefinition, !status.bonusRound);
+        app.statusPortraitLeft.Populate(status.girlStatusLeft?.girlDefinition, !status.bonusRound);
+        app.statusPortraitRight.Populate(status.girlStatusRight?.girlDefinition, !status.bonusRound);
         app.affectionMeter.Reset(status.affection, status.affectionGoal);
-        app.staminaMeterLeft.Reset(status.girlStatusLeft.stamina, 6);
-        app.staminaMeterRight.Reset(status.girlStatusRight.stamina, 6);
+        app.staminaMeterLeft.Reset(status.girlStatusLeft?.stamina ?? 0, 6);
+        app.staminaMeterRight.Reset(status.girlStatusRight?.stamina ?? 0, 6);
 
         if (!status.bonusRound)
         {
             app.movesRoller.Reset(status.movesRemaining, status.maxMovesRemaining);
-            app.passionRollerLeft.Reset(status.girlStatusLeft.passion, 100);
-            app.passionRollerRight.Reset(status.girlStatusRight.passion, 100);
-            app.sentimentRollerLeft.Reset(status.girlStatusLeft.sentiment, 40);
-            app.sentimentRollerRight.Reset(status.girlStatusRight.sentiment, 40);
+            app.passionRollerLeft.Reset(status.girlStatusLeft?.passion ?? 0, 100);
+            app.passionRollerRight.Reset(status.girlStatusRight?.passion ?? 0, 100);
+            app.sentimentRollerLeft.Reset(status.girlStatusLeft?.sentiment ?? 0, 40);
+            app.sentimentRollerRight.Reset(status.girlStatusRight?.sentiment ?? 0, 40);
         }
         else
         {
@@ -121,12 +136,12 @@ internal static class UiCellphoneAppStatusStatePatch
 
         for (var i = 0; i < __instance.baggageSlotsLeft.Length; i++)
         {
-            __instance.baggageSlotsLeft[i].Populate(status.girlStatusLeft.playerFileGirl);
+            __instance.baggageSlotsLeft[i].Populate(status.girlStatusLeft?.playerFileGirl);
         }
 
         for (var j = 0; j < __instance.baggageSlotsRight.Length; j++)
         {
-            __instance.baggageSlotsRight[j].Populate(status.girlStatusRight.playerFileGirl);
+            __instance.baggageSlotsRight[j].Populate(status.girlStatusRight?.playerFileGirl);
         }
 
         return false;

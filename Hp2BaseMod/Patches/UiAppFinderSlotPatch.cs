@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Hp2BaseMod.Utility;
 using UnityEngine;
 
 namespace Hp2BaseMod;
@@ -18,6 +19,13 @@ internal static class UiAppFinderSlotStatePatch
     private static bool Populate(UiAppFinderSlot __instance, bool settled)
     {
         var slot = __instance;
+        var slotExp = slot.GetExpansion();
+        if (slotExp.ActiveUiProvider != null)
+        {
+            slotExp.ActiveUiProvider.ResetFinderSlot(slot);
+            slotExp.ActiveUiProvider = null;
+        }
+
         var location = slot.locationDefinition;
         var locationManager = Game.Session.Location;
         var isFinderLocation = location.GetExpansion().AllowSim;
@@ -27,13 +35,16 @@ internal static class UiAppFinderSlotStatePatch
 
         var enabled = true;
         bool dimmed;
+        GirlPairDefinition activePair = null;
 
         if (isFinderLocation && location == locationManager.currentLocation)
         {
-            if (locationManager.currentGirlPair)
+            if (locationManager.currentGirlPair != null)
             {
-                slot.headSlotLeft.Populate(locationManager.currentGirlLeft);
-                slot.headSlotRight.Populate(locationManager.currentGirlRight);
+                activePair = locationManager.currentGirlPair;
+                var girls = activePair.GetExpansion().GetGirls(locationManager.currentSidesFlipped);
+                slot.headSlotLeft.Populate(girls.Count > 0 ? girls[0] : locationManager.currentGirlLeft);
+                slot.headSlotRight.Populate(girls.Count > 1 ? girls[1] : locationManager.currentGirlRight);
                 slot.relationshipSlot.Populate(locationManager.currentGirlPair, 0, null, false);
             }
 
@@ -41,16 +52,10 @@ internal static class UiAppFinderSlotStatePatch
         }
         else if (isFinderLocation && playerFileFinderSlot != null && playerFileFinderSlot.girlPairDefinition != null)
         {
-            if (!playerFileFinderSlot.sidesFlipped)
-            {
-                slot.headSlotLeft.Populate(playerFileFinderSlot.girlPairDefinition.girlDefinitionOne);
-                slot.headSlotRight.Populate(playerFileFinderSlot.girlPairDefinition.girlDefinitionTwo);
-            }
-            else
-            {
-                slot.headSlotLeft.Populate(playerFileFinderSlot.girlPairDefinition.girlDefinitionTwo);
-                slot.headSlotRight.Populate(playerFileFinderSlot.girlPairDefinition.girlDefinitionOne);
-            }
+            activePair = playerFileFinderSlot.girlPairDefinition;
+            var girls = activePair.GetExpansion().GetGirls(playerFileFinderSlot.sidesFlipped);
+            slot.headSlotLeft.Populate(girls.Count > 0 ? girls[0] : null);
+            slot.headSlotRight.Populate(girls.Count > 1 ? girls[1] : null);
 
             slot.relationshipSlot.Populate(playerFileFinderSlot.girlPairDefinition, 1, null, false);
             dimmed = !settled;
@@ -120,6 +125,21 @@ internal static class UiAppFinderSlotStatePatch
         }
 
         slot.locationRectTransform.sizeDelta = new Vector2(90 + width, slot.locationRectTransform.sizeDelta.y);
+
+        var finderHandler = ModInterface.Ui.FinderSlot.ClaimSession(slot, h => h.Claim(slot, settled));
+
+        if (activePair?.GetExpansion()?.UiProvider is { } uiProvider)
+        {
+            slotExp.ActiveUiProvider = uiProvider;
+            uiProvider.PopulateFinderSlot(slot, activePair, settled);
+        }
+
+        if (ModInterface.State.UseSpriteMeshForModdedImages)
+        {
+            SpriteUtility.ConfigureModdedImage(slot.locationIcon);
+        }
+
+        finderHandler?.Populated(slot, settled);
         return false;
     }
 }

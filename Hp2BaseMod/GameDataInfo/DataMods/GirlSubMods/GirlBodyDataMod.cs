@@ -62,6 +62,12 @@ namespace Hp2BaseMod.GameDataInfo
         {
         }
 
+        /// <summary>
+        /// Creates a <see cref="GirlBodyDataMod"/> targeting the girl's default body (<c>-1.0</c>).
+        /// </summary>
+        public static GirlBodyDataMod ForDefaultBody(InsertStyle insertStyle = InsertStyle.append, int loadPriority = 0)
+            => new GirlBodyDataMod(RelativeId.Zero, insertStyle, loadPriority);
+
         /// <inheritdoc/>
         public void SetData(GirlBodySubDefinition def,
                             GameDefinitionProvider gameData,

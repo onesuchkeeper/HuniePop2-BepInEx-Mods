@@ -1,8 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using DG.Tweening;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using UnityEngine;
@@ -10,33 +9,23 @@ using UnityEngine.UI;
 
 namespace SingleDate;
 
-/// <summary>Hooks the cellphone's status app so it can be rebuilt for single dates when it starts.</summary>
-[HarmonyPatch(typeof(UiCellphoneAppStatus))]
-internal static class UiCellphoneAppStatusPatch
-{
-    [HarmonyPatch("Start")]
-    [HarmonyPrefix]
-    public static void Start(UiCellphoneAppStatus __instance)
-    {
-        ExpandedUiCellphoneAppStatus.Get(__instance).Start();
-    }
-
-    [HarmonyPatch("OnDestroy")]
-    [HarmonyPrefix]
-    public static void OnDestroy(UiCellphoneAppStatus __instance)
-    {
-        ExpandedUiCellphoneAppStatus.Get(__instance).OnDestroy();
-    }
-}
-
 /// <summary>
 /// Rebuilds the cellphone's status app (the two portraits with their stamina, baggage and relationship) for a single
 /// date. The left portrait, relationship slot and left side are removed. In their place go a ring of hearts showing
 /// the girl's single date level (a row of hearts that fill as she levels up) around where the left portrait was,
 /// and an animated charm picture of the girl below them. Nothing changes on double dates.
 /// </summary>
-internal class ExpandedUiCellphoneAppStatus : UiPatchController<UiCellphoneAppStatus>
+[UiHandler(typeof(UiCellphoneAppStatus))]
+internal partial class UiCellphoneAppStatusUiHandler : StatusAppUiHandler
 {
+    private enum HandlerState
+    {
+        None,
+        Running,
+        Applied,
+        Destroyed
+    }
+
     // How far from the center of the left portrait the hearts are placed, in UI pixels. The hearts form a half circle above it.
     private const float HEART_DIST = 96;
     // Size of each heart image.
@@ -48,24 +37,8 @@ internal class ExpandedUiCellphoneAppStatus : UiPatchController<UiCellphoneAppSt
     // Size of the charm image.
     private static readonly Vector2 CHARM_SIZE = new Vector2(220, 220);
 
-    // One expansion per status app instance.
-    private static Dictionary<UiCellphoneAppStatus, ExpandedUiCellphoneAppStatus> _expansions
-        = new Dictionary<UiCellphoneAppStatus, ExpandedUiCellphoneAppStatus>();
-
-    /// <summary>Gets the expansion for the status app, creating it the first time.</summary>
-    public static ExpandedUiCellphoneAppStatus Get(UiCellphoneAppStatus uiCellphoneAppPair)
-    {
-        if (!_expansions.TryGetValue(uiCellphoneAppPair, out var expansion))
-        {
-            expansion = new ExpandedUiCellphoneAppStatus(uiCellphoneAppPair);
-            _expansions[uiCellphoneAppPair] = expansion;
-        }
-
-        return expansion;
-    }
-
-    // ButtonBehavior._image (private), the portrait's image.
-    private static readonly FieldInfo f_image = AccessTools.Field(typeof(ButtonBehavior), "_image");
+    private HandlerState _state = HandlerState.None;
+    private Coroutine _routine;
 
     // The girl being displayed (the right girl).
     private RelativeId _girlId;
@@ -75,12 +48,49 @@ internal class ExpandedUiCellphoneAppStatus : UiPatchController<UiCellphoneAppSt
     private Sequence _charmSequence;
     private CharmAnimationContext _charmContext;
 
-    public ExpandedUiCellphoneAppStatus(UiCellphoneAppStatus uiCellphoneAppStatus) : base(uiCellphoneAppStatus) {}
+    public override int Priority => 10;
+
+    public override bool Claim(UiCellphoneAppStatus app) => State.IsSingleDate;
+
+    public override void PreStart(UiCellphoneAppStatus app)
+    {
+        if (_state != HandlerState.None || _core == null) return;
+
+        _state = HandlerState.Running;
+        _routine = _core.StartCoroutine(Pipeline());
+    }
+
+    public override void Destroy(UiCellphoneAppStatus app)
+    {
+        if (_state == HandlerState.Destroyed) return;
+
+        _state = HandlerState.Destroyed;
+        if (_routine != null)
+        {
+            _core?.StopCoroutine(_routine);
+            _routine = null;
+        }
+
+        OnCleanup();
+    }
+
+    private IEnumerator Pipeline()
+    {
+        yield return null;
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        yield return null;
+
+        if (_state != HandlerState.Running) yield break;
+
+        _state = HandlerState.Applied;
+        Apply();
+    }
 
     /// <summary>
     /// Rebuilds the status app for a single date, if this is one. Does nothing otherwise.
     /// </summary>
-    protected override void Apply()
+    private void Apply()
     {
         if (!State.IsSingleDate) return;
         ModInterface.Log.Message("Using single date UiCellphoneAppStatus");
@@ -126,7 +136,7 @@ internal class ExpandedUiCellphoneAppStatus : UiPatchController<UiCellphoneAppSt
         var charmBG_transform = charmBG_go.AddComponent<RectTransform>();
         var charmBG_image = charmBG_go.AddComponent<Image>();
 
-        var portraitImage = f_image.GetValue<Image>(_core.statusPortraitRight.buttonBehavior);
+        var portraitImage = _core.statusPortraitRight.buttonBehavior.GetImage();
         charmBG_transform.sizeDelta = portraitImage.rectTransform.sizeDelta;
         charmBG_image.sprite = portraitImage.sprite;
 
@@ -222,8 +232,8 @@ internal class ExpandedUiCellphoneAppStatus : UiPatchController<UiCellphoneAppSt
         Game.Manager.Time.Play(_charmSequence, _core.relationshipSlot.pauseDefinition, 0f);
     }
 
-    /// <summary>Stops every animation and forgets the expansion when the status app is destroyed.</summary>
-    protected override void OnCleanup()
+    /// <summary>Stops every animation when the status app is destroyed.</summary>
+    private void OnCleanup()
     {
         foreach (var sequence in _heartSequences)
         {
@@ -234,8 +244,6 @@ internal class ExpandedUiCellphoneAppStatus : UiPatchController<UiCellphoneAppSt
         {
             Game.Manager.Time.KillTween(_charmSequence, false, false);
         }
-        
-        _expansions.Remove(_core);
     }
 
     /// <summary>

@@ -27,6 +27,18 @@ public static class ModInterface
     private static Dictionary<int, Dictionary<string, object>> _interModValues = new Dictionary<int, Dictionary<string, object>>();
 
     /// <summary>
+    /// Credits registered by mods for display in the Credits cellphone app.
+    /// </summary>
+    public static IReadOnlyList<ModCreditEntry> Credits => _credits;
+    private static List<ModCreditEntry> _credits = new List<ModCreditEntry>();
+
+    /// <summary>
+    /// Custom title logo sprites registered by mods.
+    /// </summary>
+    public static IReadOnlyList<Sprite> TitleLogos => _titleLogos;
+    private static List<Sprite> _titleLogos = new List<Sprite>();
+
+    /// <summary>
     /// The session's log
     /// </summary>
     public static ModLog Log => _log;
@@ -49,6 +61,12 @@ public static class ModInterface
     /// </summary>
     public static ModEvents Events => _events;
     private static ModEvents _events = new ModEvents();
+
+    /// <summary>
+    /// Registered UI session handler pools checked by priority when claiming UI instances.
+    /// </summary>
+    public static UiHandlerRegistry Ui => _ui;
+    private static UiHandlerRegistry _ui = new UiHandlerRegistry();
 
     /// <summary>
     /// Holds references to requested in-game assets.
@@ -163,8 +181,12 @@ public static class ModInterface
         _saveManager = new();
         _dataMod = new DataModRegistry();
         _events = new ModEvents();
+        _ui = new UiHandlerRegistry();
         _commands = new Dictionary<string, ICommand>();
         _interModValues = new Dictionary<int, Dictionary<string, object>>();
+        _credits = new List<ModCreditEntry>();
+        _titleLogos = new List<Sprite>();
+        _state = new ModState();
         _data = new ModData();
         _modSaveData = new ModSaveData();
         _modSaveMeta = new ModSaveMeta();
@@ -350,6 +372,34 @@ public static class ModInterface
         }
 
         _commands[command.Name.ToUpper()] = command;
+    }
+
+    /// <summary>
+    /// Registers a mod credits entry for display in the Credits UI.
+    /// </summary>
+    public static void RegisterCredits(ModCreditEntry entry)
+    {
+        if (entry == null) throw new ArgumentNullException(nameof(entry));
+        _credits.Add(entry);
+    }
+
+    /// <summary>
+    /// Registers a mod credits entry from a logo sprite and contributor button tuples.
+    /// </summary>
+    public static void RegisterCredits(
+        Sprite logoSprite,
+        IEnumerable<(Sprite creditButtonSprite, Sprite creditButtonOverSprite, string redirectLink)> members)
+    {
+        _credits.Add(new ModCreditEntry(logoSprite, members));
+    }
+
+    /// <summary>
+    /// Registers a title logo sprite into the shared title logo pool.
+    /// </summary>
+    public static void RegisterTitleLogo(Sprite logoSprite)
+    {
+        if (ReferenceEquals(logoSprite, null)) throw new ArgumentNullException(nameof(logoSprite));
+        _titleLogos.Add(logoSprite);
     }
 
     /// <summary>

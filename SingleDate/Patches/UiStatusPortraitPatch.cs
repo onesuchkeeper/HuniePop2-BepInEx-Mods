@@ -1,20 +1,18 @@
-using HarmonyLib;
 using Hp2BaseMod;
 
 namespace SingleDate;
 
 /// <summary>Hides the trait icons for Nobody on status portraits.</summary>
-[HarmonyPatch(typeof(UiStatusPortrait))]
-internal static class UiStatusPortraitPatch
+[UiHandler(typeof(UiStatusPortrait))]
+internal sealed partial class UiStatusPortraitHandler : StatusPortraitUiHandler
 {
+    public override int Priority => 10;
+
+    /// <summary>Claims portraits displaying Nobody.</summary>
+    public override bool Claim(UiStatusPortrait portrait, GirlDefinition girlDef, bool showTraitIcons)
+        => girlDef.ModId() == Girls.Nobody;
+
     /// <summary>Nobody has no traits to show, so the icons are turned off for her portrait.</summary>
-    [HarmonyPrefix]
-    [HarmonyPatch("Populate")]
-    public static void PopulatePrefix(GirlDefinition girlDef, ref bool showTraitIcons)
-    {
-        if (girlDef.ModId() == Girls.Nobody)
-        {
-            showTraitIcons = false;
-        }
-    }
+    public override void PrePopulate(StatusPortraitPopulateArgs args)
+        => args.ShowTraitIcons = false;
 }

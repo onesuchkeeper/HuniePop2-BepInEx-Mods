@@ -215,11 +215,15 @@ public sealed class GameStateSim : GameStateLocation
 
         if (args.girlPairDef != null && !args.girlPairDef.specialPair)
         {
-            var playerFileGirl = Game.Persistence.playerFile.GetPlayerFileGirl(args.girlPairDef.girlDefinitionOne);
-            playerFileGirl.playerMet = true;
-
-            var playerFileGirl2 = Game.Persistence.playerFile.GetPlayerFileGirl(args.girlPairDef.girlDefinitionTwo);
-            playerFileGirl2.playerMet = true;
+            foreach (var girl in args.girlPairDef.GetExpansion().GetGirls())
+            {
+                if (girl == null) continue;
+                var playerFileGirl = Game.Persistence.playerFile.GetPlayerFileGirl(girl);
+                if (playerFileGirl != null)
+                {
+                    playerFileGirl.playerMet = true;
+                }
+            }
 
             var playerFileGirlPair = Game.Persistence.playerFile.GetPlayerFileGirlPair(args.girlPairDef);
             if (playerFileGirlPair.relationshipType == GirlPairRelationshipType.UNKNOWN)

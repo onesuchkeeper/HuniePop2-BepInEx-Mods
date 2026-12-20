@@ -51,6 +51,21 @@ internal static class UiCellphoneAppFinderStatePatch
         return false;
     }
 
+    [HarmonyPatch("Start")]
+    [HarmonyPostfix]
+    private static void Start_Postfix(UiCellphoneAppFinder __instance)
+        => ModInterface.Ui.FinderApp.ClaimSession(__instance, h => h.Claim(__instance))?.Start(__instance);
+
+    [HarmonyPatch(nameof(UiCellphoneAppFinder.Refresh))]
+    [HarmonyPostfix]
+    private static void Refresh_Postfix(UiCellphoneAppFinder __instance)
+        => ModInterface.Ui.FinderApp.GetSession(__instance)?.Refresh(__instance);
+
+    [HarmonyPatch("OnDestroy")]
+    [HarmonyPostfix]
+    private static void OnDestroy_Postfix(UiCellphoneAppFinder __instance)
+        => ModInterface.Ui.FinderApp.ReleaseSession(__instance)?.Destroy(__instance);
+
     private static void Wire(UiAppFinderSlot slot, bool slotsReady, UiAppFinderSlot.UiAppFinderSlotDelegate onSelected, UiAppHeadSlot.UiAppHeadSlotDelegate onHeadPressed)
     {
         slot.Populate(slotsReady);

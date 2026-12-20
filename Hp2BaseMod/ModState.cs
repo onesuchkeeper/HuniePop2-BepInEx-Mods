@@ -19,4 +19,14 @@ public class ModState
     /// Multiplies the speed at which you get rewards after the date (the fruit)
     /// </summary>
     public float RewardSpeedMult = 1f;
+
+    /// <summary>
+    /// When true, Hp2BaseMod UI patches set <c>useSpriteMesh = true</c> on modded sprite <see cref="UnityEngine.UI.Image"/> components.
+    /// </summary>
+    public bool UseSpriteMeshForModdedImages;
+
+    /// <summary>
+    /// Number of player inventory slots. Defaults to <see cref="PlayerFile.INVENTORY_SLOT_COUNT"/> (35).
+    /// </summary>
+    public int InventorySlotCount = PlayerFile.INVENTORY_SLOT_COUNT;
 }

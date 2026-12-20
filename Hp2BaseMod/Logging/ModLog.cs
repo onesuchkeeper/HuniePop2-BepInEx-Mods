@@ -22,6 +22,7 @@ namespace Hp2BaseMod
         private int _indent;
 
         private List<string> _errors = new();
+        private List<string> _saveChanges = new();
 
         /// <summary>
         /// loader log
@@ -145,6 +146,21 @@ namespace Hp2BaseMod
             }
         }
 
+        public void SaveChange(string message)
+        {
+            if (message == null) message = "null";
+
+            _saveChanges.Add(message);
+
+            var lines = message.Split([Environment.NewLine], StringSplitOptions.None);
+            var tab = new string(' ', _indent * 2);
+
+            foreach (var l in lines)
+            {
+                _logSource.LogInfo($"-SAVE_CHANGE {tab}{l}");
+            }
+        }
+
         public void LogMissingIdError(string descriptor, RelativeId id) => LogMissingIdError(descriptor, id.LocalId, id.SourceId);
 
         public void LogMissingIdError(string descriptor, int localId, int SourceId) => Message($"{descriptor} with local id {localId} and mod id {SourceId}, but no mod with that id exists. Make sure you're obtaining your mod ids correctly by looking the mod up from the {nameof(ModInterface)}.");
@@ -155,6 +171,15 @@ namespace Hp2BaseMod
             {
                 ErrorPopup.Show(string.Join("\n\n", _errors));
                 _errors.Clear();
+            }
+        }
+
+        public void DisplaySaveChanges()
+        {
+            if (_saveChanges.Any())
+            {
+                SaveChangesPopup.Show(string.Join("\n\n", _saveChanges));
+                _saveChanges.Clear();
             }
         }
     }

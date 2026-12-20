@@ -273,7 +273,7 @@ namespace Hp2BaseMod.Save
 
             if (dropped > 0)
             {
-                log.Warning($"Dropped {dropped} entries of {label} that don't point at anything");
+                log.SaveChange($"Dropped {dropped} entries of {label} that don't point at anything");
             }
 
             if (kept > 0)
@@ -369,7 +369,7 @@ namespace Hp2BaseMod.Save
 
             if (unresolved > 0)
             {
-                log.Warning($"Dropped {unresolved} entries of {label} from the save that don't exist in the runtime");
+                log.SaveChange($"Dropped {unresolved} entries of {label} from the save that don't exist in the runtime");
             }
 
             return result;

@@ -13,6 +13,8 @@ internal static class UiCellphoneAppGiftsStatePatch
     [HarmonyPrefix]
     private static bool Start(UiCellphoneAppGifts __instance)
     {
+        ModInterface.Ui.GiftsApp.ClaimSession(__instance, h => h.Claim(__instance))?.PreStart(__instance);
+
         var app = __instance;
         var state = ModInterface.GameState.CurrentState;
         var status = Game.Session.Puzzle.puzzleStatus;
@@ -66,6 +68,18 @@ internal static class UiCellphoneAppGiftsStatePatch
         EventUtil.Subscribe(Game.Manager.DragDrop, "DragReleasedEvent", app, "OnDragEvent");
         EventUtil.Subscribe(Game.Manager.DragDrop, "DragEndedEvent", app, "OnDragEvent");
 
+        ModInterface.Ui.GiftsApp.GetSession(__instance)?.Start(__instance);
+
         return false;
     }
+
+    [HarmonyPatch(nameof(UiCellphoneAppGifts.Refresh))]
+    [HarmonyPostfix]
+    private static void Refresh(UiCellphoneAppGifts __instance)
+        => ModInterface.Ui.GiftsApp.GetSession(__instance)?.Refresh(__instance);
+
+    [HarmonyPatch("OnDestroy")]
+    [HarmonyPostfix]
+    private static void OnDestroy(UiCellphoneAppGifts __instance)
+        => ModInterface.Ui.GiftsApp.ReleaseSession(__instance)?.Destroy(__instance);
 }

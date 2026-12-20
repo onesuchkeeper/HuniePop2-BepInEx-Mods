@@ -10,10 +10,10 @@ namespace Hp2BaseMod.Analyzer;
 
 internal static class ExpansionGenerator
 {
-    private static readonly SymbolDisplayFormat TypeNameFormat =
+    internal static readonly SymbolDisplayFormat TypeNameFormat =
         SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted);
 
-    private static Compilation EnsureFullMetadataImport(Compilation compilation)
+    internal static Compilation EnsureFullMetadataImport(Compilation compilation)
     {
         if (compilation is CSharpCompilation csharpCompilation &&
             csharpCompilation.Options is CSharpCompilationOptions options &&
@@ -151,7 +151,7 @@ internal static class ExpansionGenerator
         }
     }
 
-    private static bool IsPartialClass(ClassDeclarationSyntax classSyntax)
+    internal static bool IsPartialClass(ClassDeclarationSyntax classSyntax)
     {
         foreach (var modifier in classSyntax.Modifiers)
         {
@@ -169,7 +169,7 @@ internal static class ExpansionGenerator
     // classSymbol.GetMembers(name) alone (declared-only) would report "not present" for an
     // inherited hook, and the generator would then be unaware that a same-named, same-shaped
     // member already exists - the exact conflict this is trying to avoid.
-    private static bool HasParameterlessInstanceMethod(INamedTypeSymbol classSymbol, string name)
+    internal static bool HasParameterlessInstanceMethod(INamedTypeSymbol classSymbol, string name)
     {
         foreach (var member in GetMembersInHierarchy(classSymbol, name))
         {
@@ -182,7 +182,7 @@ internal static class ExpansionGenerator
         return false;
     }
 
-    private static string GetAccessibilityKeyword(Accessibility accessibility)
+    internal static string GetAccessibilityKeyword(Accessibility accessibility)
     {
         switch (accessibility)
         {
@@ -252,7 +252,7 @@ internal static class ExpansionGenerator
     // Returns null (and chains nothing) if: there's no base class beyond object, no constructor
     // matches, the match is private (inaccessible from a derived class), or more than one
     // constructor matches (ambiguous - safer to chain nothing than guess wrong).
-    private static IMethodSymbol FindSingleCoreParamBaseConstructor(INamedTypeSymbol baseClassType, INamedTypeSymbol coreType)
+    internal static IMethodSymbol FindSingleCoreParamBaseConstructor(INamedTypeSymbol baseClassType, INamedTypeSymbol coreType)
     {
         if (baseClassType == null || baseClassType.SpecialType == SpecialType.System_Object)
         {
@@ -299,7 +299,7 @@ internal static class ExpansionGenerator
     // the caller via compilation.GetTypeByMetadataName - passed in rather than re-resolved here
     // since a missing metadata reference (interface not in scope) just means "never matches",
     // not an error.
-    private static bool ImplementsExpansionCoreInterface(
+    internal static bool ImplementsExpansionCoreInterface(
         INamedTypeSymbol classSymbol,
         INamedTypeSymbol coreType,
         INamedTypeSymbol expansionCoreInterfaceDefinition)
@@ -374,7 +374,7 @@ internal static class ExpansionGenerator
         return true;
     }
 
-    private readonly struct FieldPlan
+    internal readonly struct FieldPlan
     {
         public FieldPlan(string originalName, string fieldVariableName, IFieldSymbol symbol, bool typeAccessible)
         {
@@ -393,7 +393,7 @@ internal static class ExpansionGenerator
         public bool TypeAccessible { get; }
     }
 
-    private readonly struct PropertyPlan
+    internal readonly struct PropertyPlan
     {
         public PropertyPlan(string originalName, string propertyVariableName, IPropertySymbol symbol, bool typeAccessible)
         {
@@ -412,7 +412,7 @@ internal static class ExpansionGenerator
         public bool TypeAccessible { get; }
     }
 
-    private readonly struct MethodPlan
+    internal readonly struct MethodPlan
     {
         public MethodPlan(string originalName, string methodVariableName, IMethodSymbol symbol, bool signatureAccessible)
         {
@@ -431,7 +431,7 @@ internal static class ExpansionGenerator
         public bool SignatureAccessible { get; }
     }
 
-    private readonly struct EventPlan
+    internal readonly struct EventPlan
     {
         public EventPlan(string originalName, string eventVariableName, string raiseMethodName, IEventSymbol symbol)
         {
@@ -513,7 +513,7 @@ internal static class ExpansionGenerator
     // actually matter for a given base type under noise from unrelated framework base classes.
     // A base type with its own base class that also wants exposure gets its own [Expansion] over
     // that base class instead.
-    private static List<FieldPlan> BuildFieldPlans(
+    internal static List<FieldPlan> BuildFieldPlans(
         INamedTypeSymbol baseType,
         IAssemblySymbol generatingAssembly,
         Location diagnosticLocation,
@@ -575,7 +575,7 @@ internal static class ExpansionGenerator
     // Indexers are skipped - "this[...]" has no name to hang a like-named wrapper property off
     // of, and AccessTools.Property has no notion of an indexer's parameter list to disambiguate
     // by, the same ambiguity problem overloaded methods have but with no analogous fix available.
-    private static List<PropertyPlan> BuildPropertyPlans(
+    internal static List<PropertyPlan> BuildPropertyPlans(
         INamedTypeSymbol baseType,
         IAssemblySymbol generatingAssembly,
         Location diagnosticLocation,
@@ -625,7 +625,7 @@ internal static class ExpansionGenerator
         return plans;
     }
 
-    private static List<MethodPlan> BuildMethodPlans(
+    internal static List<MethodPlan> BuildMethodPlans(
         INamedTypeSymbol baseType,
         IAssemblySymbol generatingAssembly,
         Location diagnosticLocation,
@@ -742,7 +742,7 @@ internal static class ExpansionGenerator
     // takenNames holds the names of the other generated wrappers (fields, properties, methods):
     // a base method that happens to be called "Raise<Event>" would otherwise produce two members
     // with the same name, so the raise method gets an "Event" suffix instead.
-    private static List<EventPlan> BuildEventPlans(
+    internal static List<EventPlan> BuildEventPlans(
         INamedTypeSymbol baseType,
         IAssemblySymbol generatingAssembly,
         Location diagnosticLocation,
@@ -829,7 +829,7 @@ internal static class ExpansionGenerator
         return false;
     }
 
-    private readonly struct MemberConflict
+    internal readonly struct MemberConflict
     {
         public MemberConflict(string key, string memberName, Location location)
         {
@@ -883,6 +883,19 @@ internal static class ExpansionGenerator
             AddMethodConflict(classSymbol, "Destroy", new[] { relativeIdType }, "destroy_relid", conflicts);
         }
 
+        AddWrapperConflicts(classSymbol, fieldPlans, propertyPlans, methodPlans, eventPlans, conflicts);
+
+        return conflicts;
+    }
+
+    internal static void AddWrapperConflicts(
+        INamedTypeSymbol classSymbol,
+        List<FieldPlan> fieldPlans,
+        List<PropertyPlan> propertyPlans,
+        List<MethodPlan> methodPlans,
+        List<EventPlan> eventPlans,
+        List<MemberConflict> conflicts)
+    {
         foreach (var fieldPlan in fieldPlans)
         {
             AddUniqueMemberConflict(classSymbol, fieldPlan.FieldVariableName, "field:" + fieldPlan.OriginalName, conflicts);
@@ -914,8 +927,6 @@ internal static class ExpansionGenerator
             AddUniqueMemberConflict(classSymbol, eventPlan.EventVariableName, "eventfield:" + eventPlan.OriginalName, conflicts);
             AddUniqueMemberConflict(classSymbol, eventPlan.RaiseMethodName, "eventraise:" + eventPlan.OriginalName, conflicts);
         }
-
-        return conflicts;
     }
 
     // For identifiers that must be unique regardless of member kind (fields, the properties we
@@ -923,7 +934,7 @@ internal static class ExpansionGenerator
     // Hierarchy-aware: an inherited member (from an arbitrary base class the partial declares)
     // would be silently hidden (CS0108) by a generated member of the same name just as surely as
     // a directly-declared one would collide, so it needs to be reported the same way.
-    private static void AddUniqueMemberConflict(INamedTypeSymbol classSymbol, string memberName, string key, List<MemberConflict> conflicts)
+    internal static void AddUniqueMemberConflict(INamedTypeSymbol classSymbol, string memberName, string key, List<MemberConflict> conflicts)
     {
         foreach (var member in GetMembersInHierarchy(classSymbol, memberName))
         {
@@ -966,7 +977,7 @@ internal static class ExpansionGenerator
     // Hierarchy-aware for the same reason as AddUniqueMemberConflict above: a matching method
     // inherited from an arbitrary base class would be hidden by a generated one just as surely
     // as a directly-declared one.
-    private static void AddMethodConflict(INamedTypeSymbol classSymbol, string methodName, INamedTypeSymbol[] parameterTypes, string key, List<MemberConflict> conflicts)
+    internal static void AddMethodConflict(INamedTypeSymbol classSymbol, string methodName, INamedTypeSymbol[] parameterTypes, string key, List<MemberConflict> conflicts)
     {
         foreach (var member in GetMembersInHierarchy(classSymbol, methodName))
         {
@@ -1237,7 +1248,7 @@ internal static class ExpansionGenerator
         sb.Append(indent).AppendLine("}");
     }
 
-    private static void AppendFieldAccessor(
+    internal static void AppendFieldAccessor(
         StringBuilder sb,
         string indent,
         string baseTypeName,
@@ -1268,7 +1279,7 @@ internal static class ExpansionGenerator
         sb.Append(indent).AppendLine("    }");
     }
 
-    private static void AppendPropertyAccessor(
+    internal static void AppendPropertyAccessor(
         StringBuilder sb,
         string indent,
         string baseTypeName,
@@ -1314,7 +1325,7 @@ internal static class ExpansionGenerator
         sb.Append(indent).AppendLine("    }");
     }
 
-    private static void AppendMethodAccessor(
+    internal static void AppendMethodAccessor(
         StringBuilder sb,
         string indent,
         string baseTypeName,
@@ -1458,7 +1469,7 @@ internal static class ExpansionGenerator
     // An event with custom add/remove accessors has no backing field; the lookup then yields null
     // and raising throws NullReferenceException, since there is no delegate to invoke.
     // A static event passes a null target instead of the core reference, and its raise method is static.
-    private static void AppendEventRaiser(
+    internal static void AppendEventRaiser(
         StringBuilder sb,
         string indent,
         string baseTypeName,
@@ -1691,7 +1702,7 @@ internal static class ExpansionGenerator
         return Diagnostic.Create(descriptor, location, messageArgs);
     }
 
-    private static void ReportDiagnostic(
+    internal static void ReportDiagnostic(
         SourceProductionContext context,
         string id,
         string title,

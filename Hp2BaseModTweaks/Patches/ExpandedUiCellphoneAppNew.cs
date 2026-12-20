@@ -1,39 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using HarmonyLib;
 using Hp2BaseMod;
+using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks.CellphoneApps;
 
-[Expansion(typeof(UiCellphoneAppNew))]
-public partial class ExpandedUiCellphoneAppNew
+[UiHandler(typeof(UiCellphoneAppNew))]
+public partial class UiCellphoneAppNewUiHandler : NewAppUiHandler
 {
-    [HarmonyPatch(typeof(UiCellphoneAppNew))]
-    private static class UiCellphoneAppNewPatch
-    {
-        // must run before the game's Start so the prefab's slot state can be captured
-        [HarmonyPatch("Start")]
-        [HarmonyPrefix]
-        public static void PreStart(UiCellphoneAppNew __instance)
-            => ExpandedUiCellphoneAppNew.Get(__instance).PreStart();
-
-        [HarmonyPatch("Start")]
-        [HarmonyPostfix]
-        public static void PostStart(UiCellphoneAppNew __instance)
-            => ExpandedUiCellphoneAppNew.Get(__instance).PostStart();
-
-        [HarmonyPatch("OnDestroy")]
-        [HarmonyPrefix]
-        public static void OnDestroy(UiCellphoneAppNew __instance)
-            => ExpandedUiCellphoneAppNew.Destroy(__instance);
-    }
-
-    private static readonly FieldInfo f_image = AccessTools.Field(typeof(ButtonBehavior), "_image");
-
     private static readonly Vector2 PreviousPagePos = new Vector2(214, -46);
     private static readonly Vector2 NextPagePos = new Vector2(840, -46);
 
@@ -52,7 +29,7 @@ public partial class ExpandedUiCellphoneAppNew
     private int _pageIndex;
     private int _pageMax;
 
-    internal void PreStart()
+    public override void PreStart(UiCellphoneAppNew app)
     {
         foreach (var slot in _core.fileIconSlots)
         {
@@ -65,7 +42,7 @@ public partial class ExpandedUiCellphoneAppNew
             .ToArray();
     }
 
-    internal void PostStart()
+    public override void Start(UiCellphoneAppNew app)
     {
         _pageSize = Mathf.Max(_core.fileIconSlots.Count, 1);
 
@@ -91,7 +68,7 @@ public partial class ExpandedUiCellphoneAppNew
         // dummy slot keeps a selection alive while its girl is on another page
         var dummy_go = new GameObject("NewAppDummyFileIconSlot");
         var dummy_button = dummy_go.AddComponent<ButtonBehavior>();
-        f_image.SetValue(dummy_button, dummy_go.AddComponent<Image>());
+        dummy_button.SetImage(dummy_go.AddComponent<Image>());
         _dummySlot = dummy_go.AddComponent<UiAppFileIconSlot>();
         _dummySlot.button = dummy_button;
 
@@ -143,7 +120,7 @@ public partial class ExpandedUiCellphoneAppNew
         _selectedGirl = slot.girlDefinition;
     }
 
-    private void OnDestroy()
+    public override void Destroy(UiCellphoneAppNew app)
     {
         foreach (var slot in _core.fileIconSlots)
         {

@@ -1,25 +1,20 @@
 ﻿// Hp2BaseModTweaks 2022, By OneSuchKeeper
 
 using System.Linq;
-using System.Reflection;
 using DG.Tweening;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using UnityEngine.UI;
 
 namespace Hp2BaseModTweaks
 {
-    [HarmonyPatch(typeof(UiTitleCanvas), "OnInitialAnimationComplete")]
-    internal static class TitleCanvasPatch
+    internal static class TitleCanvasHandler
     {
-        private static readonly FieldInfo f_coverArt = AccessTools.Field(typeof(UiTitleCanvas), "coverArt");
-
-        public static void Prefix(UiTitleCanvas __instance)
+        public static void OnTitleInitialAnimationComplete(UiTitleCanvas __instance)
         {
-            if (Plugin.LogoSprites.Any())
+            if (ModInterface.TitleLogos.Any())
             {
-                if (!(f_coverArt.GetValue(__instance) is UiCoverArt coverArt))
+                if (__instance.GetCoverArt() is not UiCoverArt coverArt)
                 {
                     ModInterface.Log.Warning("Unable to find title canvas cover art");
                     return;
@@ -27,7 +22,7 @@ namespace Hp2BaseModTweaks
 
                 if (coverArt.logo.TryGetComponent<Image>(out var LogoImage))
                 {
-                    LogoImage.sprite = Plugin.LogoSprites.GetRandom();
+                    LogoImage.sprite = ModInterface.TitleLogos[UnityEngine.Random.Range(0, ModInterface.TitleLogos.Count)];
 
                     LogoImage.rectTransform.DOSpiral(0.7f, null, SpiralMode.Expand, 5).Play();
                     LogoImage.rectTransform.DOShakeAnchorPos(0.7f, 40, 15, 100).Play();

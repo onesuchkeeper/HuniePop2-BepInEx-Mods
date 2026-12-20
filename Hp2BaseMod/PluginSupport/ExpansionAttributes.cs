@@ -30,6 +30,24 @@ public sealed class ExpansionAttribute : Attribute
 }
 
 /// <summary>
+/// Marks this class as a UI handler for <paramref name="baseType"/>, per the UiHandler
+/// pattern. Enables the analyzer to generate a backing partial class exposing non-public
+/// members of <paramref name="baseType"/>, instantiate per-session handlers with a
+/// <c>Core</c>/<c>_core</c> reference, and automatically register the handler in the
+/// matching <see cref="ModInterface.Ui"/> pool.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
+public sealed class UiHandlerAttribute : Attribute
+{
+    public Type BaseType { get; }
+
+    public UiHandlerAttribute(Type baseType)
+    {
+        BaseType = baseType;
+    }
+}
+
+/// <summary>
 /// Declares that a named member of the containing Expansion's base type is deprecated.
 /// The containing class must carry <see cref="ExpansionAttribute"/>.
 /// </summary>

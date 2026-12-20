@@ -1,27 +1,20 @@
 using System.Linq;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
-using HarmonyLib;
 
 namespace HuniePopUltimate;
 
 internal static class SpecialCharacterUnlocks
 {
-    [HarmonyPatch(typeof(UiCellphoneTrashZone))]
-    private static class UiCellphoneTrashZonePatch
-    {
-        private static readonly RelativeId _goldFishPlushId = new RelativeId(-1, 45);
+    private static readonly RelativeId _goldFishPlushId = new RelativeId(-1, 45);
 
-        [HarmonyPatch("OnDrop")]
-        [HarmonyPrefix]
-        public static void OnDrop(UiCellphoneTrashZone __instance, Draggable draggable)
+    internal static void OnItemTrashed(UiCellphoneTrashZone _, ItemDefinition itemDef)
+    {
+        var id = itemDef?.ModId();
+        if (id == _goldFishPlushId)
         {
-            var id = draggable.GetItemDefinition()?.ModId();
-            if (id == _goldFishPlushId)
-            {
-                ModInterface.Log.Message("Threw out the gold fish!");
-                SpecialCharacterUnlocks._threwOutGoldfish = true;
-            }
+            ModInterface.Log.Message("Threw out the gold fish!");
+            _threwOutGoldfish = true;
         }
     }
 
