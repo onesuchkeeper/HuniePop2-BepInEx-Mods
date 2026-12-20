@@ -73,10 +73,10 @@ public class KyuConfigurator : GirlConfiguratorBase
         => _shoeItems;
     private static readonly (RelativeId id, string name, string description)[] _shoeItems =
     [
-        (Items.Kyu.Shoe1, "Fae Ballet Flats", "Give to a KYU for +1 [[style]@Style] EXP."),
-        (Items.Kyu.Shoe2, "Foliage Ballet Flats", "Give to a KYU for +1 [[style]@Style] EXP."),
-        (Items.Kyu.Shoe3, "Icey Ballet Flats", "Give to a KYU for +1 [[style]@Style] EXP."),
-        (Items.Kyu.Shoe4, "Bleeding Heard Ballet Flats", "Give to a KYU for +1 [[style]@Style] EXP."),
+        (Items.Kyu.Shoe1, "Fae Ballet Flats", "Give to a fairy for +1 [[style]@Style] EXP."),
+        (Items.Kyu.Shoe2, "Foliage Ballet Flats", "Give to a fairy for +1 [[style]@Style] EXP."),
+        (Items.Kyu.Shoe3, "Icey Ballet Flats", "Give to a fairy for +1 [[style]@Style] EXP."),
+        (Items.Kyu.Shoe4, "Bleeding Heard Ballet Flats", "Give to a fairy for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

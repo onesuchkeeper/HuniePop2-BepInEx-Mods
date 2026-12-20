@@ -17,6 +17,7 @@ namespace Hp2BaseMod.Save
         {
             RelationshipLevel = save.relationshipLevel;
 
+            LearnedFavs = new();
             foreach (var fav in save.learnedFavs)
             {
                 var id = ModInterface.Data.GetDataId(GameDataType.Question, fav);
@@ -24,12 +25,13 @@ namespace Hp2BaseMod.Save
             }
             save.learnedFavs = LearnedFavs.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
 
+            RecentFavQuestions = new();
             foreach (var question in save.recentFavQuestions)
             {
                 var id = ModInterface.Data.GetDataId(GameDataType.Question, question);
                 RecentFavQuestions.Add(id);
             }
-            save.recentFavQuestions = LearnedFavs.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
+            save.recentFavQuestions = RecentFavQuestions.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
         }
 
         public void SetData(SaveFileGirlPair save)

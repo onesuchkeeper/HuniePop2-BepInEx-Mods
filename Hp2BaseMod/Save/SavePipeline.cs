@@ -1,6 +1,7 @@
 // Hp2BaseMod 2026, By OneSuchKeeper
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Hp2BaseMod.Extension;
 
@@ -25,7 +26,14 @@ internal abstract class SavePipeline
     /// 3. clean out everything that points at data that isn't in the runtime
     /// 4. resolve the game state and validate the file for it, falling back to the hub
     /// </summary>
-    public void Process(SaveFile saveFile)
+    public void Process(ModSaveData modSaveData, SaveFile saveFile)
+        => Process(modSaveData, saveFile, id => Game.Data.Girls.Get(id), () => Game.Data.Questions.GetAll());
+
+    internal void Process(
+        ModSaveData modSaveData,
+        SaveFile saveFile,
+        Func<int, GirlDefinition> getGirl,
+        Func<IReadOnlyList<QuestionDefinition>> getAllQuestions)
     {
         using (ModInterface.Log.MakeIndent($"Processing save file {FileIndex} ({GetType().Name})"))
         {
@@ -33,8 +41,8 @@ internal abstract class SavePipeline
 
             var modFile = ModInterface.Save.GetFile(FileIndex);
 
-            modFile.SetData(saveFile);
-            Clean(saveFile, modFile);
+            modFile.SetData(saveFile, modSaveData);
+            Clean(saveFile, modFile, getGirl, getAllQuestions);
             modFile.ResolveGameState(saveFile);
         }
     }
@@ -44,7 +52,11 @@ internal abstract class SavePipeline
     /// </summary>
     protected virtual void Prepare() { }
 
-    private void Clean(SaveFile saveFile, ModSaveFile modSaveFile)
+    private void Clean(
+        SaveFile saveFile,
+        ModSaveFile modSaveFile,
+        Func<int, GirlDefinition> getGirl,
+        Func<IReadOnlyList<QuestionDefinition>> getAllQuestions)
     {
         saveFile.flags ??= new();
         var wardrobeFlag = saveFile.flags.FirstOrDefault(x => x.flagName == Flags.WARDROBE_GIRL_ID);
@@ -60,19 +72,23 @@ internal abstract class SavePipeline
 
         // location and pair are validated together with the game state in ModSaveFile.ResolveGameState
 
-        saveFile.girls = saveFile.girls?.Where(x => TryCleanGirl(x, modSaveFile)).ToList() ?? new();
+        saveFile.girls = saveFile.girls?.Where(x => TryCleanGirl(x, modSaveFile, getGirl, getAllQuestions)).ToList() ?? new();
         saveFile.girlPairs = saveFile.girlPairs?.Where(TryCleanPair).ToList() ?? new();
         saveFile.finderSlots = saveFile.finderSlots?.Where(TryCleanFinderSlot).ToList() ?? new();
         saveFile.inventorySlots = saveFile.inventorySlots?.Where(TryCleanInvSlot).ToList() ?? new();
         saveFile.storeProducts = saveFile.storeProducts?.Where(TryCleanStoreProduct).ToList() ?? new();
     }
 
-    private bool TryCleanGirl(SaveFileGirl saveGirl, ModSaveFile modSaveFile)
+    private bool TryCleanGirl(
+        SaveFileGirl saveGirl,
+        ModSaveFile modSaveFile,
+        Func<int, GirlDefinition> getGirl,
+        Func<IReadOnlyList<QuestionDefinition>> getAllQuestions)
     {
         if (saveGirl == null) return false;
         if (!ModInterface.Data.TryGetDataId(GameDataType.Girl, saveGirl.girlId, out var girlId)) return false;
 
-        var def = Game.Data.Girls.Get(saveGirl.girlId);
+        var def = getGirl(saveGirl.girlId);
         var expansion = def.GetExpansion();
         var modSaveGirl = modSaveFile.Girls.GetOrNew(girlId);
 
@@ -105,11 +121,17 @@ internal abstract class SavePipeline
             .Distinct()
             .ToList();
 
+        var activeEntry = saveGirl.activeBaggageIndex >= 0 && saveGirl.activeBaggageIndex < saveGirl.learnedBaggage.Count
+            ? saveGirl.learnedBaggage[saveGirl.activeBaggageIndex]
+            : -1;
+
         saveGirl.learnedBaggage = saveGirl.learnedBaggage
             .Where(x => IsIndexInCollection(x, def.baggageItemDefs.Count))
             .Distinct()
             .ToList();
-        if (saveGirl.activeBaggageIndex >= saveGirl.learnedBaggage.Count) saveGirl.activeBaggageIndex = 0;
+
+        var activePosition = activeEntry >= 0 ? saveGirl.learnedBaggage.IndexOf(activeEntry) : -1;
+        saveGirl.activeBaggageIndex = activePosition >= 0 ? activePosition : 0;
 
         saveGirl.receivedUniques = saveGirl.receivedUniques
             .Where(x => IsIndexInCollection(x, def.uniqueItemDefs.Count))
@@ -121,7 +143,7 @@ internal abstract class SavePipeline
             .ToList();
 
         // Convert legacy 0-based question indices to runtime IDs if needed before filtering
-        var allQuestions = Game.Data.Questions.GetAll();
+        var allQuestions = getAllQuestions();
         saveGirl.learnedFavs = saveGirl.learnedFavs
             .Select(fav => (fav >= 0 && fav < allQuestions.Count && !ModInterface.Data.TryGetDataId(GameDataType.Question, fav, out _))
                 ? allQuestions[fav].id

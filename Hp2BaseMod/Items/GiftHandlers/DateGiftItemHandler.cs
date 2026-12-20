@@ -2,10 +2,11 @@ namespace Hp2BaseMod;
 
 public class DateGiftItemHandler : IItemGiftHandler
 {
-    private static readonly RelativeId DT_GIFT_REJECT = new RelativeId(-1, 33);
-    private static readonly RelativeId DT_GIFT_ACCEPT = new RelativeId(-1, 30);
-    private static readonly RelativeId DT_GIFT_WEIRD = new RelativeId(-1, 32);
-    private static readonly RelativeId DT_GIFT_SEXY = new RelativeId(-1, 31);
+    public bool TryGetDirectGiftGiveError(out string errorStr)
+    {
+        errorStr = "Date gifts can't be given directly from the HunieBee.";
+        return true;
+    }
 
     public bool CanGive(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, PlayerFileGirl fileGirl, bool altGirl)
     {
@@ -32,9 +33,9 @@ public class DateGiftItemHandler : IItemGiftHandler
         return false;
     }
 
-    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, UiDoll doll)
+    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, UiDoll doll)
     {
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_GIFT_REJECT), DialogLineFormat.UNCHECKED, -1);
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.DateGiftReject), DialogLineFormat.UNCHECKED, -1);
     }
 
     public string OnGiveSucceed(ExpandedItemDefinition item, 
@@ -47,18 +48,26 @@ public class DateGiftItemHandler : IItemGiftHandler
         Game.Session.Puzzle.puzzleStatus.AddResourceValue(PuzzleResourceType.SENTIMENT, -item.Core.GetUseCost(), isAltGirl);
         if (item.Core.dateGiftType == ItemDateGiftType.HYGIENE && !doll.soulGirlDefinition.specialCharacter)
         {
-            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_GIFT_WEIRD), DialogLineFormat.UNCHECKED, -1);
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.DateGiftWeird), DialogLineFormat.UNCHECKED, -1);
         }
         else if (item.Core.dateGiftType == ItemDateGiftType.SEX_TOYS && !doll.soulGirlDefinition.specialCharacter)
         {
-            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_GIFT_SEXY), DialogLineFormat.UNCHECKED, -1);
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.DateGiftSexy), DialogLineFormat.UNCHECKED, -1);
         }
         else
         {
-            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_GIFT_ACCEPT), DialogLineFormat.UNCHECKED, -1);
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.DateGiftAccept), DialogLineFormat.UNCHECKED, -1);
         }
         Game.Session.Ailment.Trigger(AilmentTriggerType.POST_GIFT, null);
         Game.Session.Cutscenes.standbyProceed = true;
         return null;
+    }
+
+    public int GetStaminaHintCost(ItemDefinition item, int foodGiftCount, GirlDefinition girlDefinition)
+    {
+        return !item.noStaminaCost
+            && Game.Session.Gift.CheckGiveCondition(girlDefinition, item)
+                ? 1
+                : 0;
     }
 }

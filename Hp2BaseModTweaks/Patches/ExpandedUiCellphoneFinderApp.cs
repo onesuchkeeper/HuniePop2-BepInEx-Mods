@@ -24,8 +24,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
     public partial class ExpandedUiCellphoneAppFinder
     {
         private static readonly int FINDER_LOCATIONS_PER_PAGE = 8;
-        private static readonly string HUB_SLOT_TAG = "hub_slot";
-  
+
         private Hp2ButtonWrapper _previousPage;
         private Hp2ButtonWrapper _nextPage;
 

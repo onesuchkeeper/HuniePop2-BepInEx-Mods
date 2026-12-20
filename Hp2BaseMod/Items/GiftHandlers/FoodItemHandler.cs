@@ -2,8 +2,11 @@ namespace Hp2BaseMod;
 
 public class FoodItemHandler : IItemGiftHandler
 {
-    private static readonly RelativeId DT_FOOD_REJECT = new RelativeId(-1, 22);
-    private static readonly RelativeId DT_FOOD_ACCEPT = new RelativeId(-1, 21);
+    public bool TryGetDirectGiftGiveError(out string errorStr)
+    {
+        errorStr = null;
+        return false;
+    }
 
     public bool CanGive(ExpandedItemDefinition item, 
         ExpandedGirlDefinition girl, 
@@ -44,9 +47,9 @@ public class FoodItemHandler : IItemGiftHandler
         return Game.Session.Ability.PerformAbility(item.Core.abilityDefinition, altGirl, null);
     }
 
-    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, UiDoll doll)
+    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, UiDoll doll)
     {
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_FOOD_REJECT), DialogLineFormat.PASSIVE, 0);
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.FoodReject), DialogLineFormat.PASSIVE, 0);
     }
 
     public string OnGiveSucceed(ExpandedItemDefinition item, 
@@ -61,7 +64,7 @@ public class FoodItemHandler : IItemGiftHandler
         {
             Game.Persistence.playerFile.staminaFoodLimit--;
         }
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_FOOD_ACCEPT), DialogLineFormat.PASSIVE, -1);
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.FoodAccept), DialogLineFormat.PASSIVE, -1);
 
         Game.Persistence.playerFile.relationshipPoints++;
         playerFileGirl.relationshipPoints++;
@@ -70,5 +73,14 @@ public class FoodItemHandler : IItemGiftHandler
             Game.Session.Puzzle.puzzleStatus.GetExpansion().AddResourceValue(PuzzleResourceId.Stamina, -1, isAltGirl);
         }
         return null;
+    }
+
+    public int GetStaminaHintCost(ItemDefinition item, int foodGiftCount, GirlDefinition girlDefinition)
+    {
+        return !item.noStaminaCost
+            && Game.Session.Gift.CheckGiveCondition(girlDefinition, item)
+            && foodGiftCount < 2
+                ? 1
+                : 0;
     }
 }

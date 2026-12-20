@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hp2BaseMod.Extension;
+using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
 
 namespace Hp2BaseMod.Save
@@ -13,31 +14,69 @@ namespace Hp2BaseMod.Save
     {
         private static readonly int _defaultDateGiftSlotCount = 4;
 
+        // the game drops the oldest question when it remembers more than this
+        private const int MAX_RECENT_HER_QUESTIONS = 4;
+
+        /// <summary>
+        /// How <see cref="LearnedBaggage"/>, <see cref="ReceivedUniques"/>, <see cref="ReceivedShoes"/>,
+        /// <see cref="RecentHerQuestions"/> and <see cref="ActiveBaggage"/> are stored.
+        /// 0 (also what saves from before this existed deserialize to): the positions in the game's lists were read as
+        /// ailment / item / question ids, so the stored ids mean nothing and are ignored.
+        /// 1: the positions are translated to the ids of the entries they point at.
+        /// </summary>
+        private const int CURRENT_INDEX_FORMAT = 1;
+
+        public int IndexFormat;
+
         public bool PlayerMet;
         public int RelationshipPoints;
         public int RelationshipUpCount;
         public int StaminaFreeze;
         public bool StyleOnDates;
 
+        /// <summary>
+        /// The item id of the active baggage. Null when there is none.
+        /// </summary>
         public RelativeId? ActiveBaggage;
-        public RelativeId HairstyleId;
-        public RelativeId OutfitId;
+        public RelativeId HairstyleId = RelativeId.Default;
+        public RelativeId OutfitId = RelativeId.Default;
 
+        /// <summary>
+        /// Item ids of the learned baggage, in the order they were learned
+        /// </summary>
         public List<RelativeId> LearnedBaggage;
+
+        /// <summary>
+        /// Item ids
+        /// </summary>
         public List<RelativeId> ReceivedUniques;
+
+        /// <summary>
+        /// Item ids
+        /// </summary>
         public List<RelativeId> ReceivedShoes;
+
+        /// <summary>
+        /// Question ids
+        /// </summary>
         public List<RelativeId> LearnedFavs;
+
+        /// <summary>
+        /// Ids from the girl's <see cref="ExpandedGirlDefinition.HerQuestionIdToIndex"/>, oldest first
+        /// </summary>
         public List<RelativeId> RecentHerQuestions;
         public List<RelativeId> UnlockedOutfits;
         public List<RelativeId> UnlockedHairstyles;
         public List<ModSaveInventorySlot> DateGiftSlots;
         public RelativeId BodyId;
 
+        /// <summary>
+        /// Copies everything that isn't base game out of the save file girl and leaves only what a game
+        /// without mods understands in it.
+        /// </summary>
         public void Strip(SaveFileGirl saveFileGirl)
         {
-            var girlExpanded = ModInterface.GameData
-                .GetGirl(ModInterface.Data.GetDataId(GameDataType.Girl, saveFileGirl.girlId))
-                .GetExpansion();
+            if (saveFileGirl == null) return;
 
             PlayerMet = saveFileGirl.playerMet;
             RelationshipPoints = saveFileGirl.relationshipPoints;
@@ -45,34 +84,60 @@ namespace Hp2BaseMod.Save
             StaminaFreeze = saveFileGirl.staminaFreeze;
             StyleOnDates = saveFileGirl.stylesOnDates;
 
-            // the active baggage index refers to the position in the learned baggage, which is kinda weird but whatever
-            // this needs to come before we strip the learnedBaggage
-            if (saveFileGirl.activeBaggageIndex >= 0 && saveFileGirl.learnedBaggage.Count > saveFileGirl.activeBaggageIndex)
+            if (!TryGetGirl(saveFileGirl.girlId, out var girlDef, out var girlExpanded))
             {
-                ActiveBaggage = ModInterface.Data.GetDataId(GameDataType.Ailment, saveFileGirl.learnedBaggage[saveFileGirl.activeBaggageIndex]);
+                // without the definition none of the positions can be translated, so the lists are left alone
+                // instead of guessing
+                ModInterface.Log.Warning($"Failed to find the definition for girl runtime {saveFileGirl.girlId}, only plain values were stripped");
+                return;
             }
 
-            LearnedBaggage = new List<RelativeId>();
-            foreach (var baggage in saveFileGirl.learnedBaggage)
+            // The previous lists of these are only used to keep ids the runtime can't resolve. Saves from before
+            // IndexFormat 1 stored the wrong ids in them, so they are not carried over.
+            var trustPrevious = IndexFormat >= CURRENT_INDEX_FORMAT;
+
+            StripBaggage(saveFileGirl, girlDef, trustPrevious);
+
+            var uniques = IndexedIdLists.Strip(
+                saveFileGirl.receivedUniques,
+                new ItemListIndexMap(girlDef.uniqueItemDefs),
+                "received uniques",
+                trustPrevious ? ReceivedUniques : null);
+            ReceivedUniques = uniques.Ids;
+            saveFileGirl.receivedUniques = uniques.BaseGameIndexes;
+
+            var shoes = IndexedIdLists.Strip(
+                saveFileGirl.receivedShoes,
+                new ItemListIndexMap(girlDef.shoesItemDefs),
+                "received shoes",
+                trustPrevious ? ReceivedShoes : null);
+            ReceivedShoes = shoes.Ids;
+            saveFileGirl.receivedShoes = shoes.BaseGameIndexes;
+
+            var herQuestions = IndexedIdLists.Strip(
+                saveFileGirl.recentHerQuestions,
+                new IdIndexMapAdapter(girlExpanded.HerQuestionIdToIndex, girlDef.herQuestions?.Count ?? 0),
+                "recent her questions",
+                trustPrevious ? RecentHerQuestions : null);
+            RecentHerQuestions = herQuestions.Ids;
+            saveFileGirl.recentHerQuestions = herQuestions.BaseGameIndexes;
+
+            // favorites are question ids in the save file already, see PlayerFileGirl_FavAnswers
+            var previousFavs = LearnedFavs;
+            LearnedFavs = new List<RelativeId>();
+            foreach (var fav in saveFileGirl.learnedFavs ?? new List<int>())
             {
-                if (ModInterface.Data.TryGetDataId(GameDataType.Ailment, baggage, out var id))
+                if (ModInterface.Data.TryGetDataId(GameDataType.Question, fav, out var id))
                 {
-                    LearnedBaggage.Add(id);
+                    if (!LearnedFavs.Contains(id)) LearnedFavs.Add(id);
                 }
                 else
                 {
-                    ModInterface.Log.Warning($"Failed to get ailment for runtime {baggage}");
+                    ModInterface.Log.Warning($"Failed to get favorite for runtime {fav}");
                 }
             }
-            saveFileGirl.learnedBaggage = LearnedBaggage.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
-
-            // this needs to come after we strip the learned baggage so we don't default to any non-default baggage
-            if (ActiveBaggage.HasValue && ActiveBaggage.Value.SourceId != -1)
-            {
-                saveFileGirl.activeBaggageIndex = saveFileGirl.learnedBaggage.Any() 
-                    ? saveFileGirl.learnedBaggage.First() 
-                    : -1;
-            }
+            saveFileGirl.learnedFavs = LearnedFavs.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
+            AppendUnresolved(LearnedFavs, previousFavs, id => ModInterface.Data.TryGetRuntimeDataId(GameDataType.Question, id, out int _));
 
             if (!girlExpanded.HairstyleLookup.TryGetId(saveFileGirl.hairstyleIndex, out HairstyleId))
             {
@@ -94,93 +159,71 @@ namespace Hp2BaseMod.Save
                 saveFileGirl.outfitIndex = -1;
             }
 
-            ReceivedUniques = new List<RelativeId>();
-            foreach (var item in saveFileGirl.receivedUniques)
-            {
-                if (ModInterface.Data.TryGetDataId(GameDataType.Item, item, out var id))
-                {
-                    ReceivedUniques.Add(id);
-                }
-                else
-                {
-                    ModInterface.Log.Warning($"Failed to get unique item for runtime {item}");
-                }
-            }
-            saveFileGirl.receivedUniques = ReceivedUniques.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
+            UnlockedOutfits = StripLookupIds(
+                saveFileGirl.unlockedOutfits,
+                girlExpanded.OutfitLookup,
+                UnlockedOutfits,
+                out var keptOutfits);
+            saveFileGirl.unlockedOutfits = keptOutfits;
 
-            ReceivedShoes = new List<RelativeId>();
-            foreach (var item in saveFileGirl.receivedShoes)
-            {
-                if (ModInterface.Data.TryGetDataId(GameDataType.Item, item, out var id))
-                {
-                    ReceivedShoes.Add(id);
-                }
-                else
-                {
-                    ModInterface.Log.Warning($"Failed to get shoe item for runtime {item}");
-                }
-            }
-            saveFileGirl.receivedShoes = ReceivedShoes.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
-
-            LearnedFavs = new List<RelativeId>();
-            foreach (var fav in saveFileGirl.learnedFavs)
-            {
-                if (ModInterface.Data.TryGetDataId(GameDataType.Question, fav, out var id))
-                {
-                    LearnedFavs.Add(id);
-                }
-                else
-                {
-                    ModInterface.Log.Warning($"Failed to get favorite for runtime {fav}");
-                }
-            }
-            saveFileGirl.learnedFavs = LearnedFavs.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
-
-            RecentHerQuestions = new List<RelativeId>();
-            foreach (var question in saveFileGirl.recentHerQuestions)
-            {
-                if (ModInterface.Data.TryGetDataId(GameDataType.Question, question, out var id))
-                {
-                    RecentHerQuestions.Add(id);
-                }
-                else
-                {
-                    ModInterface.Log.Warning($"Failed to get question for runtime {question}");
-                }
-            }
-            saveFileGirl.recentHerQuestions = RecentHerQuestions.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
-
-            // Outfits
-            UnlockedOutfits = new List<RelativeId>();
-            foreach (var outfitIndex in saveFileGirl.unlockedOutfits)
-            {
-                if (girlExpanded.OutfitLookup.TryGetId(outfitIndex, out var id))
-                {
-                    UnlockedOutfits.Add(id);
-                }
-            }
-            saveFileGirl.unlockedOutfits = UnlockedOutfits.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
-
-            // Hairstyle
-            UnlockedHairstyles = new List<RelativeId>();
-            foreach (var hairstyle in saveFileGirl.unlockedHairstyles)
-            {
-                if (girlExpanded.HairstyleLookup.TryGetId(hairstyle, out var id))
-                {
-                    UnlockedHairstyles.Add(id);
-                }
-            }
-            saveFileGirl.unlockedHairstyles = UnlockedHairstyles.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
+            UnlockedHairstyles = StripLookupIds(
+                saveFileGirl.unlockedHairstyles,
+                girlExpanded.HairstyleLookup,
+                UnlockedHairstyles,
+                out var keptHairstyles);
+            saveFileGirl.unlockedHairstyles = keptHairstyles;
 
             // DateGiftSlots
-            DateGiftSlots = new();
-            foreach (var slot in saveFileGirl.dateGiftSlots)
+            DateGiftSlots = new List<ModSaveInventorySlot>();
+            if (saveFileGirl.dateGiftSlots != null)
             {
-                var saveMod = new ModSaveInventorySlot();
-                saveMod.Strip(slot);
-                DateGiftSlots.Add(saveMod);
+                foreach (var slot in saveFileGirl.dateGiftSlots)
+                {
+                    var saveMod = new ModSaveInventorySlot();
+                    saveMod.Strip(slot);
+                    DateGiftSlots.Add(saveMod);
+                }
+
+                saveFileGirl.dateGiftSlots = saveFileGirl.dateGiftSlots.Take(_defaultDateGiftSlotCount).ToList();
             }
-            saveFileGirl.dateGiftSlots = saveFileGirl.dateGiftSlots.Take(_defaultDateGiftSlotCount).ToList();
+
+            IndexFormat = CURRENT_INDEX_FORMAT;
+        }
+
+        /// <summary>
+        /// The active baggage is a position in the learned baggage list, so it can only be translated together with the list.
+        /// </summary>
+        private void StripBaggage(SaveFileGirl saveFileGirl, GirlDefinition girlDef, bool trustPrevious)
+        {
+            var learned = saveFileGirl.learnedBaggage ?? new List<int>();
+            var stripped = IndexedIdLists.Strip(
+                learned,
+                new ItemListIndexMap(girlDef.baggageItemDefs),
+                "learned baggage",
+                trustPrevious ? LearnedBaggage : null);
+
+            // never leave a stale value behind when there is no active baggage
+            ActiveBaggage = null;
+
+            // 0 is the value the game starts with. It's what the stripped file gets when the active baggage is
+            // a mod's, which a game without mods couldn't show
+            var strippedActiveIndex = 0;
+
+            var active = saveFileGirl.activeBaggageIndex;
+            if (active >= 0 && active < learned.Count)
+            {
+                ActiveBaggage = stripped.IdByEntry[active];
+
+                if (stripped.BaseGamePositionByEntry[active] >= 0)
+                {
+                    // removing the mod entries before it moved it
+                    strippedActiveIndex = stripped.BaseGamePositionByEntry[active];
+                }
+            }
+
+            LearnedBaggage = stripped.Ids;
+            saveFileGirl.learnedBaggage = stripped.BaseGameIndexes;
+            saveFileGirl.activeBaggageIndex = strippedActiveIndex;
         }
 
         public void SetData(SaveFileGirl saveFileGirl)
@@ -188,18 +231,23 @@ namespace Hp2BaseMod.Save
             //Inventory Slots
             if (DateGiftSlots != null)
             {
-                var saveEnum = saveFileGirl.dateGiftSlots.GetEnumerator();
-                var dataGiftSlotsIt = DateGiftSlots.GetEnumerator();
-
-                while (saveEnum.MoveNext() && dataGiftSlotsIt.MoveNext())
+                if (saveFileGirl.dateGiftSlots == null)
                 {
-                    dataGiftSlotsIt.Current.SetData(saveEnum.Current);
+                    saveFileGirl.dateGiftSlots = new List<SaveFileInventorySlot>();
                 }
 
-                var i = saveFileGirl.dateGiftSlots.Count;
-                while (dataGiftSlotsIt.MoveNext())
+                var existingCount = saveFileGirl.dateGiftSlots.Count;
+
+                for (var i = 0; i < DateGiftSlots.Count; i++)
                 {
-                    saveFileGirl.dateGiftSlots.Add(dataGiftSlotsIt.Current.Convert(i++));
+                    if (i < existingCount)
+                    {
+                        DateGiftSlots[i].SetData(saveFileGirl.dateGiftSlots[i]);
+                    }
+                    else
+                    {
+                        saveFileGirl.dateGiftSlots.Add(DateGiftSlots[i].Convert(i));
+                    }
                 }
             }
 
@@ -239,11 +287,17 @@ namespace Hp2BaseMod.Save
             return save;
         }
 
+        /// <summary>
+        /// Puts the mod data into the save file girl. The save file girl holds what the base game save had, as
+        /// base game positions for the position based lists, and ends up with runtime positions.
+        /// </summary>
         private void Inject(SaveFileGirl save)
         {
-            var girlExpanded = ModInterface.GameData
-                .GetGirl(ModInterface.Data.GetDataId(GameDataType.Girl, save.girlId))
-                .GetExpansion();
+            if (!TryGetGirl(save.girlId, out var girlDef, out var girlExpanded))
+            {
+                ModInterface.Log.Warning($"Failed to find the definition for girl runtime {save.girlId}, mod data was not injected");
+                return;
+            }
 
             if (girlExpanded.HairstyleLookup.TryGetIndex(HairstyleId, out var hairstyleIndex))
             {
@@ -255,27 +309,151 @@ namespace Hp2BaseMod.Save
                 save.outfitIndex = outfitIndex;
             }
 
-            ValidatedSet.SetModIds(ref save.learnedBaggage, LearnedBaggage, GameDataType.Ailment);
-            ValidatedSet.SetModIds(ref save.receivedUniques, ReceivedUniques, GameDataType.Item);
-            ValidatedSet.SetModIds(ref save.receivedShoes, ReceivedShoes, GameDataType.Item);
+            if (save.learnedFavs == null) save.learnedFavs = new List<int>();
             ValidatedSet.SetModIds(ref save.learnedFavs, LearnedFavs, GameDataType.Question);
-            ValidatedSet.SetModIds(ref save.recentHerQuestions, RecentHerQuestions, GameDataType.Question);
 
-            foreach (var unlockedOutfit in UnlockedOutfits.OrEmptyIfNull())
+            save.unlockedOutfits = AddLookupIndexes(save.unlockedOutfits, UnlockedOutfits, girlExpanded.OutfitLookup);
+            save.unlockedHairstyles = AddLookupIndexes(save.unlockedHairstyles, UnlockedHairstyles, girlExpanded.HairstyleLookup);
+
+            // Everything stored before IndexFormat 1 is ignored for these, the base game save is all there is. It
+            // may hold runtime positions instead of base game positions, which Merge accounts for.
+            var legacy = IndexFormat < CURRENT_INDEX_FORMAT;
+
+            InjectBaggage(save, girlDef, legacy);
+
+            int[] unused;
+
+            save.receivedUniques = IndexedIdLists.Merge(
+                save.receivedUniques,
+                legacy ? null : ReceivedUniques,
+                new ItemListIndexMap(girlDef.uniqueItemDefs),
+                legacy,
+                "received uniques",
+                out unused);
+
+            save.receivedShoes = IndexedIdLists.Merge(
+                save.receivedShoes,
+                legacy ? null : ReceivedShoes,
+                new ItemListIndexMap(girlDef.shoesItemDefs),
+                legacy,
+                "received shoes",
+                out unused);
+
+            save.recentHerQuestions = IndexedIdLists.Merge(
+                save.recentHerQuestions,
+                legacy ? null : RecentHerQuestions,
+                new IdIndexMapAdapter(girlExpanded.HerQuestionIdToIndex, girlDef.herQuestions?.Count ?? 0),
+                legacy,
+                "recent her questions",
+                out unused);
+
+            // the merge can hold more than the base game keeps, the game forgets the oldest ones
+            while (save.recentHerQuestions.Count > MAX_RECENT_HER_QUESTIONS)
             {
-                if (girlExpanded.OutfitLookup.TryGetIndex(unlockedOutfit, out var index))
+                save.recentHerQuestions.RemoveAt(0);
+            }
+        }
+
+        private void InjectBaggage(SaveFileGirl save, GirlDefinition girlDef, bool legacy)
+        {
+            var map = new ItemListIndexMap(girlDef.baggageItemDefs);
+
+            int[] runtimeIndexOfBaseEntry;
+            var merged = IndexedIdLists.Merge(
+                save.learnedBaggage,
+                legacy ? null : LearnedBaggage,
+                map,
+                legacy,
+                "learned baggage",
+                out runtimeIndexOfBaseEntry);
+
+            // the base game save's active baggage points into the list it had, find what it pointed at
+            var baseActiveRuntimeIndex = -1;
+            if (save.activeBaggageIndex >= 0 && save.activeBaggageIndex < runtimeIndexOfBaseEntry.Length)
+            {
+                baseActiveRuntimeIndex = runtimeIndexOfBaseEntry[save.activeBaggageIndex];
+            }
+
+            save.learnedBaggage = merged;
+            save.activeBaggageIndex = IndexedIdLists.FindActivePosition(
+                merged,
+                map,
+                legacy ? null : ActiveBaggage,
+                baseActiveRuntimeIndex);
+        }
+
+        private static bool TryGetGirl(int runtimeId, out GirlDefinition definition, out ExpandedGirlDefinition expansion)
+        {
+            definition = null;
+            expansion = null;
+
+            if (!ModInterface.Data.TryGetDataId(GameDataType.Girl, runtimeId, out var id))
+            {
+                return false;
+            }
+
+            definition = ModInterface.GameData?.GetGirl(id);
+            expansion = definition?.GetExpansion();
+            return expansion != null;
+        }
+
+        /// <summary>
+        /// Translates positions in a list with an <see cref="IdIndexMap"/> to ids.
+        /// </summary>
+        /// <param name="kept">The positions that stay in the base game save</param>
+        private static List<RelativeId> StripLookupIds(
+            List<int> indexes,
+            IdIndexMap lookup,
+            List<RelativeId> previous,
+            out List<int> kept)
+        {
+            var ids = new List<RelativeId>();
+
+            foreach (var index in indexes ?? new List<int>())
+            {
+                if (lookup.TryGetId(index, out var id) && !ids.Contains(id))
                 {
-                    save.unlockedOutfits.Add(index);
+                    ids.Add(id);
                 }
             }
 
-            foreach (var unlockedHairstyle in UnlockedHairstyles.OrEmptyIfNull())
+            kept = ids.Where(x => x.SourceId == -1).Select(x => x.LocalId).ToList();
+
+            AppendUnresolved(ids, previous, id => lookup.TryGetIndex(id, out int _));
+
+            return ids;
+        }
+
+        /// <summary>
+        /// Adds the ids from the previous save that the runtime doesn't know, so saving with a mod disabled
+        /// doesn't delete what the mod stored.
+        /// </summary>
+        private static void AppendUnresolved(List<RelativeId> current, List<RelativeId> previous, Func<RelativeId, bool> resolves)
+        {
+            if (previous == null) return;
+
+            foreach (var id in previous)
             {
-                if (girlExpanded.HairstyleLookup.TryGetIndex(unlockedHairstyle, out var index))
+                if (!current.Contains(id) && !resolves(id))
                 {
-                    save.unlockedHairstyles.Add(index);
+                    current.Add(id);
                 }
             }
+        }
+
+        private static List<int> AddLookupIndexes(List<int> target, List<RelativeId> ids, IdIndexMap lookup)
+        {
+            if (target == null) target = new List<int>();
+
+            foreach (var id in ids ?? new List<RelativeId>())
+            {
+                if (lookup.TryGetIndex(id, out var index) && !target.Contains(index))
+                {
+                    target.Add(index);
+                }
+            }
+
+            return target;
         }
     }
 }

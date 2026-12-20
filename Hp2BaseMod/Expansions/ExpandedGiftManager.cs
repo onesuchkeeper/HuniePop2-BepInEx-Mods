@@ -6,7 +6,7 @@ namespace Hp2BaseMod;
 [Expansion(typeof(GiftManager))]
 #pragma warning disable HP001 // Deprecated member usage
 [Deprecates(nameof(GiftManager.GiftGivenEvent), "Was never used in the base game")]
-[Deprecates(nameof(GiftManager.GetRandomFruit), $"Use {nameof(IAffection)}.{nameof(IAffection.GetRandomFruit)} or {nameof(ExpandedGirlDefinition)}.{nameof(ExpandedGirlDefinition.GetRandomFruit)} instead")]
+[Deprecates(nameof(GiftManager.GetRandomFruit), $"Use {nameof(IAffection)}.{nameof(IAffection.GetRandomFruitItem)} or {nameof(ExpandedGirlDefinition)}.{nameof(ExpandedGirlDefinition.GetRandomFruit)} instead")]
 #pragma warning restore HP001 // Deprecated member usage
 public partial class ExpandedGiftManager
 {
@@ -28,15 +28,14 @@ public partial class ExpandedGiftManager
     {
         if (itemDef == null)
         {
-            __result = null;
+            __result = "ERROR: item was null";
+            ModInterface.Log.Error("Attempted to get gift error for null item");
         }
-        else if (itemDef.itemType == ItemType.MISC)
+
+        var itemExp = itemDef.GetExpansion();
+        if (itemExp.GiftHandler.TryGetDirectGiftGiveError(out string errorStr))
         {
-            __result = "This item can't be given as a gift.";
-        }
-        else if (itemDef.itemType == ItemType.DATE_GIFT)
-        {
-            __result = "Date gifts can't be given directly from the HunieBee.";
+            __result = errorStr;
         }
         else
         {
@@ -77,17 +76,13 @@ public partial class ExpandedGiftManager
 			Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxResourceFlourish, doll.pauseDefinition);
 			Game.Session.Puzzle.puzzleStatus.CheckChanges();
 
-            // literally nothing subscribes to this...
-            // if (this.GiftGivenEvent != null)
-            // {
-            //     this.GiftGivenEvent(itemDef);
-            // }
+            RaiseGiftGivenEvent(itemDef);
 
 			__result = true;
         }
         else
         {
-            itemExp.GiftHandler.OnGiveFailed(itemExp, girlExp, doll);
+            itemExp.GiftHandler.OnGiveFailed(itemExp, girlExp, statusGirl, doll);
             Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxGiftFailure, doll.pauseDefinition);
 		    __result = false;
         }

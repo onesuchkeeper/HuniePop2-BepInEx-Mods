@@ -43,12 +43,8 @@ public partial class ExpandedUiPuzzleStaminaHint
             else if (Game.Manager.DragDrop.IsDropZone(Game.Session.gameCanvas.GetDoll(_core.altGirl).dropZone))
             {
                 var item = Game.Manager.DragDrop.currentDraggable.GetItemDefinition();
-
-                cost = !item.noStaminaCost
-                    && Game.Session.Gift.CheckGiveCondition(Game.Session.gameCanvas.GetDoll(_core.altGirl).girlDefinition, item)
-                    && (item.itemType != ItemType.FOOD || puzzle.puzzleStatus.foodGiftCount < 2)
-                    ? 1
-                    : 0;
+                var itemExp = item.GetExpansion();
+                cost = itemExp.GiftHandler.GetStaminaHintCost(item, puzzle.puzzleStatus.foodGiftCount, Game.Session.gameCanvas.GetDoll(_core.altGirl).girlDefinition);
             }
         }
         else if (state is IPuzzleState)

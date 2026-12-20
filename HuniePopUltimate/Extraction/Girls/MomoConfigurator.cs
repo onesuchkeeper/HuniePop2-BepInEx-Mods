@@ -72,10 +72,10 @@ public class MomoConfigurator : GirlConfiguratorBase
         => _shoeItems;
     private static readonly (RelativeId id, string name, string description)[] _shoeItems =
     [
-        (Items.Momo.Shoe1, "Flip Flops", "Give to a MOMO for +1 [[style]@Style] EXP."),
-        (Items.Momo.Shoe2, "Satin Peep Toes", "Give to a MOMO for +1 [[style]@Style] EXP."),
+        (Items.Momo.Shoe1, "Flip Flops", "Give to a kitty for +1 [[style]@Style] EXP."),
+        (Items.Momo.Shoe2, "Satin Peep Toes", "Give to a kitty for +1 [[style]@Style] EXP."),
         (Items.Momo.Shoe3, "Geta", "Traditional footwear for those with the dexterity of a cat. +1 [[style]@Style] EXP."),
-        (Items.Momo.Shoe4, "Sack Boots", "Give to a MOMO for +1 [[style]@Style] EXP."),
+        (Items.Momo.Shoe4, "Sack Boots", "Give to a kitty for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

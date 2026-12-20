@@ -34,7 +34,7 @@ public class PuzzleResourceBroken : BasePuzzleResource
         // Standard broken heart match with no numeric value attached
         if (resourceValue == 0) return (null, _name);
 
-        // When a custom penalty or value is assigned to broken rewards (e.g. -15), format as splash text
+        // When a custom penalty or value is assigned to broken rewards, format as splash text
         string text = (resourceValue >= 0 ? "+" : "-") + Mathf.Abs(resourceValue) + " Affection";
         return (text, text);
     }

@@ -53,13 +53,16 @@ internal static class CutsceneStepSpecialRoundClearPatch
             puzzleStatus.GetExpansion().AddResourceValue(PuzzleResourceId.From(__instance.bonusResourceType), 1, altGirl);
             puzzleStatus.CheckChanges();
 
-            var token = Game.Data.Tokens.GetByResourceType(__instance.bonusResourceType, PuzzleAffectionType.TALENT);
+            var token = Game.Data.Tokens.GetByResourceType(__instance.bonusResourceType);
+            var tokenExp = token.GetExpansion();
+            (var splashText, var burstText) = tokenExp.PuzzleResource.GetLabelText(1);
+
             Object.Instantiate(__instance.energyTrailPrefab).Init(
                 EnergyTrailFormat.START_AND_END,
                 token.energyDefinition,
                 null,
                 Game.Session.gameCanvas.GetDoll(altGirl),
-                "+1 " + token.resourceName);
+                splashText);
             Game.Manager.Audio.Play(AudioCategory.SOUND, token.sfxMatch, __instance.pauseDefinition);
 
             loopIndex++;

@@ -33,7 +33,7 @@ public partial class ExpandedGirlDefinition
         // Fall back to general pool if FavAffection is null
         if (FavAffection != null && Random.Range(0f, 1f) >= 0.5f)
         {
-            return FavAffection.GetRandomFruit();
+            return FavAffection.GetRandomFruitItem();
         }
 
         var pool = ModInterface.GameData.Affections.Values.Where(x => x.HasFruit).ToList();
@@ -45,7 +45,7 @@ public partial class ExpandedGirlDefinition
             return ModInterface.GameData.GetRandomFruit();
         }
 
-        return pool.GetRandom().GetRandomFruit();
+        return pool.GetRandom().GetRandomFruitItem();
     }
 
     public IAffection GetMostFavAffectionType()

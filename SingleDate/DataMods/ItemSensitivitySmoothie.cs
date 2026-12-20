@@ -78,11 +78,6 @@ internal static class ItemSensitivitySmoothie
     /// </summary>
     private class GiftHandler : IItemGiftHandler
     {
-        // Base game dialog triggers (-1 is the base game source) for a girl accepting, being full of and rejecting a smoothie.
-        private static readonly RelativeId DT_SMOOTHIE_ACCEPT = new RelativeId(-1, 18);
-        private static readonly RelativeId DT_SMOOTHIE_FULL = new RelativeId(-1, 19);
-        private static readonly RelativeId DT_SMOOTHIE_REJECT = new RelativeId(-1, 20);
-
         /// <summary>True in the sim, when the girl has stamina and sensitivity isn't maxed.</summary>
         public bool CanGive(ExpandedItemDefinition item, 
             ExpandedGirlDefinition girl, 
@@ -125,7 +120,7 @@ internal static class ItemSensitivitySmoothie
                 doll.notificationBox.Show($"Sensitivity Level {updatedAffectionLevel + 1} achieved!", 0f, false);
             }
 
-            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_SMOOTHIE_ACCEPT), DialogLineFormat.PASSIVE, -1);
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.SmoothieAccept), DialogLineFormat.PASSIVE, -1);
 
             Game.Persistence.playerFile.relationshipPoints++;
             playerFileGirl.relationshipPoints++;
@@ -139,15 +134,29 @@ internal static class ItemSensitivitySmoothie
         }
 
         /// <summary>Plays the girl's "too full" line when sensitivity is maxed, otherwise her reject line.</summary>
-        public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, UiDoll doll)
+        public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, UiDoll doll)
         {
             if (State.SaveFile.SensitivityExp >= State.MaxSensitivityExp)
             {
-                doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_SMOOTHIE_FULL), DialogLineFormat.PASSIVE, -1);
+                doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.SmoothieFull), DialogLineFormat.PASSIVE, -1);
                 return;
             }
 
-            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_SMOOTHIE_REJECT), DialogLineFormat.PASSIVE, -1);
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.SmoothieReject), DialogLineFormat.PASSIVE, -1);
+        }
+
+        public bool TryGetDirectGiftGiveError(out string errorStr)
+        {
+            errorStr = null;
+            return false;
+        }
+
+        public int GetStaminaHintCost(ItemDefinition item, int foodGiftCount, GirlDefinition girlDefinition)
+        {
+            return !item.noStaminaCost
+                && Game.Session.Gift.CheckGiveCondition(girlDefinition, item)
+                    ? 1
+                    : 0;
         }
     }
 }

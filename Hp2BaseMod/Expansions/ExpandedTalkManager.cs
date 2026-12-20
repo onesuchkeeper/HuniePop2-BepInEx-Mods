@@ -40,13 +40,13 @@ public partial class ExpandedTalkManager
         }
 
         var affection = randomFruit.GetExpansion().Affection;
-        Game.Persistence.playerFile.AddFruitCount(affection.Id, 1);
-
         if (affection == null)
         {
             ModInterface.Log.Error("AFFECTION WAS NULL");
             return false;
         }
+
+        Game.Persistence.playerFile.AddFruitCount(affection.FruitId, 1);
 
         UnityEngine.Object.Instantiate(_core.energyTrailPrefab).Init(EnergyTrailFormat.START_AND_END, randomFruit.energyDefinition, randomFruit, fruitDoll, "+1 " + StringUtils.Titleize(affection.Name) + " Seed");
         if (!silent)

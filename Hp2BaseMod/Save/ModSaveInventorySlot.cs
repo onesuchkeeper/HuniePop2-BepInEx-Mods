@@ -15,6 +15,7 @@ namespace Hp2BaseMod.Save
         {
             if (save == null) return;
 
+            DayTimeStamp = save.daytimeStamp;
             ItemId = ModInterface.Data.GetDataId(GameDataType.Item, save.itemId);
 
             if (ItemId.Value.SourceId != -1)

@@ -221,6 +221,6 @@ public class GameDefinitionProvider
     internal ItemDefinition GetRandomFruit()
     {
         var pool = _affections.Values.Where(x => x.HasFruit).ToArray();
-        return pool.GetRandom().GetRandomFruit();
+        return pool.GetRandom().GetRandomFruitItem();
     }
 }

@@ -79,10 +79,10 @@ public class AikoConfigurator : GirlConfiguratorBase
         => _shoeItems;
     private static readonly (RelativeId id, string name, string description)[] _shoeItems =
     [
-        (Items.Aiko.Shoe1, "Red Kittens", "Give to an AIKO for +1 [[style]@Style] EXP."),
-        (Items.Aiko.Shoe2, "Peeptoe Kittens", "Give to an AIKO for +1 [[style]@Style] EXP."),
-        (Items.Aiko.Shoe3, "Clog Sandals", "Give to an AIKO for +1 [[style]@Style] EXP."),
-        (Items.Aiko.Shoe4, "Cutout Kittens", "Give to an AIKO for +1 [[style]@Style] EXP."),
+        (Items.Aiko.Shoe1, "Red Kittens", "Give to a professor for +1 [[style]@Style] EXP."),
+        (Items.Aiko.Shoe2, "Peeptoe Kittens", "Give to a professor for +1 [[style]@Style] EXP."),
+        (Items.Aiko.Shoe3, "Clog Sandals", "Give to a professor for +1 [[style]@Style] EXP."),
+        (Items.Aiko.Shoe4, "Cutout Kittens", "Give to a professor for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

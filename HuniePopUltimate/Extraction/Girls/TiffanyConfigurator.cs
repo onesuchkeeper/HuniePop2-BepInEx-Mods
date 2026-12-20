@@ -72,10 +72,10 @@ public class TiffanyConfigurator : GirlConfiguratorBase
         => _shoeItems;
     private static readonly (RelativeId id, string name, string description)[] _shoeItems =
     [
-        (Items.Tiffany.Shoe1, "Leather Loafers", "Give to a TIFFANY for +1 [[style]@Style] EXP."),
-        (Items.Tiffany.Shoe2, "Ring Sandals", "Give to a TIFFANY for +1 [[style]@Style] EXP."),
-        (Items.Tiffany.Shoe3, "Doll MJ's", "Give to a TIFFANY for +1 [[style]@Style] EXP."),
-        (Items.Tiffany.Shoe4, "Shearling Boots", "Give to a TIFFANY for +1 [[style]@Style] EXP."),
+        (Items.Tiffany.Shoe1, "Leather Loafers", "Give to a cheerleader for +1 [[style]@Style] EXP."),
+        (Items.Tiffany.Shoe2, "Ring Sandals", "Give to a cheerleader for +1 [[style]@Style] EXP."),
+        (Items.Tiffany.Shoe3, "Doll MJ's", "Give to a cheerleader for +1 [[style]@Style] EXP."),
+        (Items.Tiffany.Shoe4, "Shearling Boots", "Give to a cheerleader for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

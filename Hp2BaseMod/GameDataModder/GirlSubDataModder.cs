@@ -7,11 +7,6 @@ namespace Hp2BaseMod;
 
 internal static class GirlSubDataModder
 {
-    /// <summary>
-    /// by default each has one default (0), 12 for the normal girls, 1 for kyu, 2 for nymphojinn. 1+12+1+2=16
-    /// </summary>
-    private const int DEFAULT_DT_SET_COUNT = 16;
-
     public static void GatherSubMods(IEnumerable<IGirlDataMod> girlDataMods,
         out Dictionary<RelativeId, Dictionary<RelativeId, BodyData>> GirlToBodyToMods,
         out Dictionary<RelativeId, Dictionary<RelativeId, Dictionary<RelativeId, List<IDialogLineDataMod>>>> dialogLineModsByIdByDialogTriggerByGirlId)

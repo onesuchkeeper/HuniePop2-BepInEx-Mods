@@ -108,7 +108,10 @@ internal static class CutsceneStepSpecialPostRewardsPatch
             postRewards.RemoveAt(0);
 
             var doll = Game.Session.gameCanvas.GetDoll(reward.altGirl);
-            Game.Persistence.playerFile.AddFruitCount(reward.itemDefinition.affectionType, 1);
+
+            var itemExp = reward.itemDefinition.GetExpansion();
+            Game.Persistence.playerFile.AddFruitCount(itemExp.Affection.FruitId, 1);
+
             Object.Instantiate(__instance.energyTrailPrefab).Init(EnergyTrailFormat.START_AND_END, reward.energyDefinition, reward.itemDefinition, doll, reward.splashText);
             Game.Manager.Audio.Play(AudioCategory.SOUND, Game.Session.Gift.sfxFruitReward, doll.pauseDefinition).audioSource.pitch = 1.2f;
             Game.Manager.Audio.Play(AudioCategory.SOUND, Game.Session.Gift.sfxFruitPop, doll.pauseDefinition).audioSource.pitch = Random.Range(0.75f, 1.5f);

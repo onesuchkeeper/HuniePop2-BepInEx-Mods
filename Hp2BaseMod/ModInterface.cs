@@ -16,7 +16,7 @@ namespace Hp2BaseMod;
 /// </summary>
 public static class ModInterface
 {
-    private static string _modSavePath = Path.Combine(Application.persistentDataPath, @"ModSaveData.json");
+    private static string _modSavePath;
 
     /// <summary>
     /// Commands registered to the mod interface
@@ -53,8 +53,8 @@ public static class ModInterface
     /// <summary>
     /// Holds references to requested in-game assets.
     /// </summary>
-    public static AssetProvider Assets => _assetProvider;
-    private static AssetProvider _assetProvider = new AssetProvider();
+    public static AssetProvider Assets => _assetProvider ??= new AssetProvider();
+    private static AssetProvider _assetProvider;
 
     /// <summary>
     /// Provides access to GameData by RelativeId, Do not access Game.Data or this
@@ -84,8 +84,9 @@ public static class ModInterface
     private static JsonSerializer _jsonSerializer;
     private static JToken _saveDataToken;
 
-    internal static void Init()
+    internal static void Init(string modSavePath = null)
     {
+        _modSavePath = modSavePath ?? Path.Combine(Application.persistentDataPath, @"ModSaveData.json");
         _gameState = new();
         _saveManager = new();
         _dataMod = new DataModRegistry();
@@ -110,22 +111,7 @@ public static class ModInterface
             if (File.Exists(_modSavePath))
             {
                 _log.Message("Loading Existing save file");
-                var root = JObject.Parse(File.ReadAllText(_modSavePath));
-
-                _modSaveMeta = root["Meta"]?.ToObject<ModSaveMeta>(_jsonSerializer);
-                _saveDataToken = root["Data"];
-
-                if (_modSaveMeta == null)
-                {
-                    _log.Message("No save meta found, converting from old format");
-                    _modSaveData = root.ToObject<ModSaveData>(_jsonSerializer);
-#pragma warning disable CS0618 // Type or member is obsolete
-                    _modSaveMeta = new()
-                    {
-                        SourceGUID_Id = _modSaveData.SourceGUID_Id
-                    };
-#pragma warning restore CS0618 // Type or member is obsolete
-                }
+                LoadSaveFromJson(File.ReadAllText(_modSavePath));
             }
             else
             {
@@ -146,6 +132,58 @@ public static class ModInterface
         foreach (var guid_id in _modSaveMeta.SourceGUID_Id)
         {
             _sourceId_GUID[guid_id.Value] = guid_id.Key;
+        }
+    }
+
+    internal static void LoadSaveFromJson(string json)
+    {
+        var root = JObject.Parse(json);
+
+        _modSaveMeta = root["Meta"]?.ToObject<ModSaveMeta>(_jsonSerializer);
+        _saveDataToken = root["Data"];
+
+        if (_modSaveMeta == null)
+        {
+            _log.Message("No save meta found, converting from old format");
+            _modSaveData = root.ToObject<ModSaveData>(_jsonSerializer);
+#pragma warning disable CS0618 // Type or member is obsolete
+            _modSaveMeta = new()
+            {
+                SourceGUID_Id = _modSaveData.SourceGUID_Id
+            };
+#pragma warning restore CS0618 // Type or member is obsolete
+        }
+    }
+
+    internal static void SetGameDataForTesting(GameDefinitionProvider gameData) => _gameData = gameData;
+
+    internal static void ResetForTesting()
+    {
+        _gameState = new();
+        _saveManager = new();
+        _dataMod = new DataModRegistry();
+        _events = new ModEvents();
+        _commands = new Dictionary<string, ICommand>();
+        _interModValues = new Dictionary<int, Dictionary<string, object>>();
+        _data = new ModData();
+        _modSaveData = new ModSaveData();
+        _modSaveMeta = new ModSaveMeta();
+        _modSaveMeta.SourceGUID_Id["HP2"] = -1;
+        _idPool = new(new IntOperator(), _modSaveMeta.SourceGUID_Id.Values);
+        _sourceId_GUID = new Dictionary<int, string> { { -1, "HP2" } };
+        _gameData = null;
+        _saveDataToken = null;
+        _log ??= new ModLog("Hp2BaseMod.Tests");
+
+        if (_jsonSerializer == null)
+        {
+            var jsonSettings = new JsonSerializerSettings
+            {
+                NullValueHandling = NullValueHandling.Ignore
+            };
+            jsonSettings.Converters.Add(new OptionalValueJsonConverter());
+            jsonSettings.Converters.Add(new GameStatePayloadConverter());
+            _jsonSerializer = JsonSerializer.Create(jsonSettings);
         }
     }
     

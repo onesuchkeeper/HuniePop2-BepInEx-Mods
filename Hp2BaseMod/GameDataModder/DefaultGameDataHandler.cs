@@ -80,28 +80,28 @@ internal static class DefaultGameDataHandler
 
             using (ModInterface.Log.MakeIndent("Affection"))
             {
-                affections[PuzzleAffectionId.Talent] = new Affection(PuzzleAffectionId.Talent, "TALENT", [
+                affections[PuzzleAffectionId.Talent] = new Affection(PuzzleAffectionId.Talent, "TALENT", FruitId.Talent, [
                     new RelativeId(-1, 1),
                     new RelativeId(-1, 2),
                     new RelativeId(-1, 3),
                     new RelativeId(-1, 4),
                     new RelativeId(-1, 5),
                 ]);
-                affections[PuzzleAffectionId.Flirtation] = new Affection(PuzzleAffectionId.Flirtation, "FLIRTATION", [
+                affections[PuzzleAffectionId.Flirtation] = new Affection(PuzzleAffectionId.Flirtation, "FLIRTATION", FruitId.Flirtation, [
                     new RelativeId(-1, 6),
                     new RelativeId(-1, 7),
                     new RelativeId(-1, 8),
                     new RelativeId(-1, 9),
                     new RelativeId(-1, 10),
                 ]);
-                affections[PuzzleAffectionId.Romance] = new Affection(PuzzleAffectionId.Romance, "ROMANCE", [
+                affections[PuzzleAffectionId.Romance] = new Affection(PuzzleAffectionId.Romance, "ROMANCE", FruitId.Romance, [
                     new RelativeId(-1, 11),
                     new RelativeId(-1, 12),
                     new RelativeId(-1, 13),
                     new RelativeId(-1, 14),
                     new RelativeId(-1, 15),
                 ]);
-                affections[PuzzleAffectionId.Sexuality] = new Affection(PuzzleAffectionId.Sexuality, "SEXUALITY", [
+                affections[PuzzleAffectionId.Sexuality] = new Affection(PuzzleAffectionId.Sexuality, "SEXUALITY", FruitId.Sexuality, [
                     new RelativeId(-1, 16),
                     new RelativeId(-1, 17),
                     new RelativeId(-1, 18),
@@ -121,7 +121,7 @@ internal static class DefaultGameDataHandler
                 itemGiftHandlers[ItemGiftHandlerId.StaminaFood] = new StaminaFoodItemHandler();
                 itemGiftHandlers[ItemGiftHandlerId.Shoes] = new ShoesItemHandler();
                 itemGiftHandlers[ItemGiftHandlerId.Uniques] = new UniqueItemHandler();
-                itemGiftHandlers[ItemGiftHandlerId.Misc] = new NonGiftItemHandler();
+                itemGiftHandlers[ItemGiftHandlerId.Misc] = new MiscItemHandler();
 
                 itemStoreHandlers[ItemTypeId.DateGift] = new DateGiftStoreHandler();
                 itemStoreHandlers[ItemTypeId.Food] = new FoodStoreHandler();

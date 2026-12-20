@@ -81,7 +81,7 @@ public class KyannaConfigurator : GirlConfiguratorBase
         (Items.Kyanna.Shoe1, "Suede Sandals", "Give to a mom for +1 [[style]@Style] EXP."),
         (Items.Kyanna.Shoe2, "Strappy Sandals", "Give to a mom for +1 [[style]@Style] EXP."),
         (Items.Kyanna.Shoe3, "Textile Sandals", "Give to a mom for +1 [[style]@Style] EXP."),
-        (Items.Kyanna.Shoe4, "Bootie Pumps", "Give to a mom for +1 [[style]@Style] EXP."),
+        (Items.Kyanna.Shoe4, "Bootie Pumps", "Shoes for a rare night out. Give to a mom for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

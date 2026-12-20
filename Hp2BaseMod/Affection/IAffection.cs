@@ -13,6 +13,11 @@ public interface IAffection
     RelativeId Id {get;}
 
     /// <summary>
+    /// Id of the fruit rewarded in relation to this affection
+    /// </summary>
+    RelativeId FruitId {get;}
+
+    /// <summary>
     /// Name of the affection displayed to the user.
     /// </summary>
     string Name {get;}
@@ -26,5 +31,5 @@ public interface IAffection
     /// Gets a random fruit item associated with this affection.
     /// </summary>
     /// <returns></returns>
-    ItemDefinition GetRandomFruit();
+    ItemDefinition GetRandomFruitItem();
 }

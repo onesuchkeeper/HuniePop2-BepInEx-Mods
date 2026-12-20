@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hp2BaseMod.GameDataInfo;
 
 namespace Hp2BaseMod.Save
 {
@@ -48,6 +49,9 @@ namespace Hp2BaseMod.Save
         /// </summary>
         /// <param name="saveData"></param>
         public void Strip(SaveData saveData)
+            => Strip(saveData, Game.Persistence?.loadedFileIndex ?? -1);
+
+        internal void Strip(SaveData saveData, int loadedFileIndex)
         {
             UnlockedCodes = null;
             AdditionalFiles = null;
@@ -80,9 +84,10 @@ namespace Hp2BaseMod.Save
             {
                 SaveUtility.MatchListLength(saveData.files, ModFiles);
 
+                int i = 0;
                 foreach (var (file, mod) in saveData.files.Zip(ModFiles, (x, y) => (x, y)))
                 {
-                    mod.Strip(file);
+                    mod.Strip(file, i++ == loadedFileIndex);
                 }
 
                 AdditionalFiles = saveData.files.Skip(DEFAULT_FILE_COUNT).ToList();
@@ -123,7 +128,7 @@ namespace Hp2BaseMod.Save
             {
                 for (var i = 0; i < saveData.files.Count; i++)
                 {
-                    ModInterface.SaveManager.ProcessLoaded(i, saveData.files[i]);
+                    ModInterface.SaveManager.ProcessLoaded(i, this, saveData.files[i]);
                 }
             }
         }

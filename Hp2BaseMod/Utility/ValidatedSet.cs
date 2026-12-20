@@ -60,6 +60,9 @@ namespace Hp2BaseMod.Utility
         }
 
         public static void SetValue(ref int target, IdIndexMap lookup, RelativeId? value)
+            => SetValue(ref target, lookup, value, ModInterface.Log);
+
+        internal static void SetValue(ref int target, IdIndexMap lookup, RelativeId? value, ILogger log)
         {
             try
             {
@@ -70,7 +73,7 @@ namespace Hp2BaseMod.Utility
             }
             catch (Exception e)
             {
-                ModInterface.Log.Error($"Threw setting value from lookup. value: \"{value}\"", e);
+                log.Error($"Threw setting value from lookup. value: \"{value}\"", e);
             }
         }
 
@@ -211,18 +214,21 @@ namespace Hp2BaseMod.Utility
         }
 
         public static void SetModIds(ref List<int> saveFileIds, List<RelativeId> relativeIds, GameDataType gameDataType)
+            => SetModIds(ref saveFileIds, relativeIds, gameDataType, ModInterface.Data, ModInterface.Log);
+
+        internal static void SetModIds(ref List<int> saveFileIds, List<RelativeId> relativeIds, GameDataType gameDataType, ModData data, ILogger log)
         {
             if (relativeIds != null)
             {
                 foreach (var relativeId in relativeIds)
                 {
-                    if (ModInterface.Data.TryGetRuntimeDataId(gameDataType, relativeId, out var runtimeId))
+                    if (data.TryGetRuntimeDataId(gameDataType, relativeId, out var runtimeId))
                     {
                         saveFileIds.Add(runtimeId);
                     }
                     else
                     {
-                        ModInterface.Log.Warning($"Id {relativeId} not present in the runtime, skipping");
+                        log.Warning($"Id {relativeId} not present in the runtime, skipping");
                     }
                 }
 
@@ -231,23 +237,29 @@ namespace Hp2BaseMod.Utility
         }
 
         public static bool TrySetFromRelativeId(ref int id, GameDataType gameDataType, RelativeId? relativeId)
+            => TrySetFromRelativeId(ref id, gameDataType, relativeId, ModInterface.Data, ModInterface.Log);
+
+        internal static bool TrySetFromRelativeId(ref int id, GameDataType gameDataType, RelativeId? relativeId, ModData data, ILogger log)
         {
             if (relativeId != null)
             {
-                return TrySetFromRelativeId(ref id, gameDataType, relativeId.Value);
+                return TrySetFromRelativeId(ref id, gameDataType, relativeId.Value, data, log);
             }
 
             return false;
         }
 
         public static bool TrySetFromRelativeId(ref int id, GameDataType gameDataType, RelativeId relativeId)
+            => TrySetFromRelativeId(ref id, gameDataType, relativeId, ModInterface.Data, ModInterface.Log);
+
+        internal static bool TrySetFromRelativeId(ref int id, GameDataType gameDataType, RelativeId relativeId, ModData data, ILogger log)
         {
-            if (ModInterface.Data.TryGetRuntimeDataId(gameDataType, relativeId, out var runtimeId))
+            if (data.TryGetRuntimeDataId(gameDataType, relativeId, out var runtimeId))
             {
                 id = runtimeId;
                 return true;
             }
-            ModInterface.Log.Warning($"Failed to find runtime for {Enum.GetName(typeof(GameDataType), gameDataType)} {relativeId}");
+            log.Warning($"Failed to find runtime for {Enum.GetName(typeof(GameDataType), gameDataType)} {relativeId}");
             return false;
         }
     }

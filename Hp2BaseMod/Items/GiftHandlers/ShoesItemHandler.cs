@@ -2,8 +2,11 @@ namespace Hp2BaseMod;
 
 public class ShoesItemHandler : IItemGiftHandler
 {
-    private static readonly RelativeId DT_SHOES_REJECT = new RelativeId(-1, 26);
-    private static readonly RelativeId DT_SHOES_ACCEPT = new RelativeId(-1, 25);
+    public bool TryGetDirectGiftGiveError(out string errorStr)
+    {
+        errorStr = null;
+        return false;
+    }
 
     public bool CanGive(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, PlayerFileGirl fileGirl, bool altGirl)
     {
@@ -22,9 +25,15 @@ public class ShoesItemHandler : IItemGiftHandler
         return true;
     }
 
-    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, UiDoll doll)
+    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, UiDoll doll)
     {
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_SHOES_REJECT), DialogLineFormat.PASSIVE, -1);
+        if (!item.Core.noStaminaCost && statusGirl.stamina <= 0)
+        {
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.StaminaInsufficient), DialogLineFormat.PASSIVE, -1);
+            return;
+        }
+
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.ShoesReject), DialogLineFormat.PASSIVE, -1);
     }
 
     public string OnGiveSucceed(ExpandedItemDefinition item, 
@@ -42,7 +51,7 @@ public class ShoesItemHandler : IItemGiftHandler
         {
             doll.notificationBox.Show("Style Level " + postGiveLevel.ToString() + " achieved!", 0f, false);
         }
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_SHOES_ACCEPT), DialogLineFormat.PASSIVE, -1);
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.ShoesAccept), DialogLineFormat.PASSIVE, -1);
 
         Game.Persistence.playerFile.relationshipPoints++;
         playerFileGirl.relationshipPoints++;
@@ -52,5 +61,13 @@ public class ShoesItemHandler : IItemGiftHandler
         }
 
         return text;
+    }
+
+    public int GetStaminaHintCost(ItemDefinition item, int foodGiftCount, GirlDefinition girlDefinition)
+    {
+        return !item.noStaminaCost
+            && Game.Session.Gift.CheckGiveCondition(girlDefinition, item)
+                ? 1
+                : 0;
     }
 }

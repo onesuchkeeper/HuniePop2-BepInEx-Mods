@@ -33,6 +33,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetStudio", "..\AssetStud
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetStudio.Extractor", "..\AssetStudio\AssetStudio.Extractor\AssetStudio.Extractor.csproj", "{8CC92B15-CA47-44B1-998A-5C7F2468B13B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hp2BaseMod.Tests", "Hp2BaseMod.Tests\Hp2BaseMod.Tests.csproj", "{177A2849-31AF-4B03-9FD7-12FD605850EE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -223,6 +225,18 @@ Global
 		{8CC92B15-CA47-44B1-998A-5C7F2468B13B}.Release|x64.Build.0 = Release|Any CPU
 		{8CC92B15-CA47-44B1-998A-5C7F2468B13B}.Release|x86.ActiveCfg = Release|Any CPU
 		{8CC92B15-CA47-44B1-998A-5C7F2468B13B}.Release|x86.Build.0 = Release|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Debug|x64.Build.0 = Debug|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Debug|x86.Build.0 = Debug|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Release|x64.ActiveCfg = Release|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Release|x64.Build.0 = Release|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Release|x86.ActiveCfg = Release|Any CPU
+		{177A2849-31AF-4B03-9FD7-12FD605850EE}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

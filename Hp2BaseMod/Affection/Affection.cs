@@ -19,25 +19,29 @@ public class Affection : IAffection
     private string _name;
 
     ///<inheritdoc/>
-    public bool HasFruit => _fruitIds.Length > 0;
+    public bool HasFruit => _fruitItemIds.Length > 0;
 
-    private readonly RelativeId[] _fruitIds;
+    public RelativeId FruitId => _fruitId;
+    private RelativeId _fruitId;
+
+    private readonly RelativeId[] _fruitItemIds;
 
     /// <summary>
     /// Constructor
     /// </summary>
     /// <param name="id">The affection's Id</param>
     /// <param name="name">The name of the affection displayed to the user.</param>
-    /// <param name="fruitIds">Ids of fruit items, used for <see cref="GetRandomFruit"/> .</param>
-    public Affection(RelativeId id, string name, RelativeId[] fruitIds)
+    /// <param name="fruitItemIds">Ids of fruit items, used for <see cref="GetRandomFruitItem"/> .</param>
+    public Affection(RelativeId id, string name, RelativeId fruitId, RelativeId[] fruitItemIds)
     {
         _id = id;
         _name = name;
-        _fruitIds = fruitIds ?? [];
+        _fruitId = fruitId;
+        _fruitItemIds = fruitItemIds ?? [];
     }
 
     ///<inheritdoc/>
-    public ItemDefinition GetRandomFruit() => HasFruit 
-        ? ModInterface.GameData.GetItem(_fruitIds.GetRandom()) 
+    public ItemDefinition GetRandomFruitItem() => HasFruit 
+        ? ModInterface.GameData.GetItem(_fruitItemIds.GetRandom()) 
         : throw new Exception($"Affection {_name} does not have any fruits");
 }

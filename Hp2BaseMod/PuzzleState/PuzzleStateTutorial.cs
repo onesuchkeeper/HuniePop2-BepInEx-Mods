@@ -186,7 +186,7 @@ public sealed class PuzzleStateTutorial(IGameStateLocation owner) : PuzzleStateN
     // The seeds cycle through the four affections, two per reward.
     public override void GetPostRewardFruits(int rewardIndex, out ItemDefinition forFocused, out ItemDefinition forUnfocused)
     {
-        forFocused = ModInterface.GameData.GetAffection(REWARD_AFFECTIONS[_rewardAffectionIndex++ % REWARD_AFFECTIONS.Length]).GetRandomFruit();
-        forUnfocused = ModInterface.GameData.GetAffection(REWARD_AFFECTIONS[_rewardAffectionIndex++ % REWARD_AFFECTIONS.Length]).GetRandomFruit();
+        forFocused = ModInterface.GameData.GetAffection(REWARD_AFFECTIONS[_rewardAffectionIndex++ % REWARD_AFFECTIONS.Length]).GetRandomFruitItem();
+        forUnfocused = ModInterface.GameData.GetAffection(REWARD_AFFECTIONS[_rewardAffectionIndex++ % REWARD_AFFECTIONS.Length]).GetRandomFruitItem();
     }
 }

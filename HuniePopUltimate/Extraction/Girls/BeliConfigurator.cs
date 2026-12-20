@@ -77,10 +77,10 @@ public class BeliConfigurator : GirlConfiguratorBase
         => _shoeItems;
     private static readonly (RelativeId id, string name, string description)[] _shoeItems =
     [
-        (Items.Beli.Shoe1, "Boho Sandals", "Give to a BELI for +1 [[style]@Style] EXP."),
-        (Items.Beli.Shoe2, "T-Bar Sandals", "Give to a BELI for +1 [[style]@Style] EXP."),
-        (Items.Beli.Shoe3, "Ornate Loafers", "Give to a BELI for +1 [[style]@Style] EXP."),
-        (Items.Beli.Shoe4, "Golden Moorish", "Give to a BELI for +1 [[style]@Style] EXP."),
+        (Items.Beli.Shoe1, "Boho Sandals", "Give to a yogi for +1 [[style]@Style] EXP."),
+        (Items.Beli.Shoe2, "T-Bar Sandals", "Give to a yogi for +1 [[style]@Style] EXP."),
+        (Items.Beli.Shoe3, "Ornate Loafers", "Give to a yogi for +1 [[style]@Style] EXP."),
+        (Items.Beli.Shoe4, "Golden Moorish", "Give to a yogi for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

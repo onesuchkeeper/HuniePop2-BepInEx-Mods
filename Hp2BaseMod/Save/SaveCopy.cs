@@ -37,6 +37,7 @@ public static class SaveCopy
             fruitCounts = file.fruitCounts.ToArray(),
             affectionLevelExps = file.affectionLevelExps.ToArray(),
             relationshipPoints = file.relationshipPoints,
+            relationshipUpCount = file.relationshipUpCount,
             alphaDateCount = file.alphaDateCount,
             nonstopDateCount = file.nonstopDateCount,
             locationId = file.locationId,

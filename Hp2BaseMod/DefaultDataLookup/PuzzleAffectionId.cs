@@ -1,7 +1,8 @@
 // Hp2BaseMod 2025, By OneSuchKeeper
 
-using System;
 using System.Collections.Generic;
+using Hp2BaseMod.Extension;
+using UnityEngine;
 
 namespace Hp2BaseMod;
 public static class PuzzleAffectionId
@@ -26,7 +27,43 @@ public static class PuzzleAffectionId
             return playerFile.GetAffectionLevelExp(puzzleAffectionType, ofLevel);
         }
 
-        throw new Exception($"Unhandled id {puzzleAffectionId}");
+        var fileIndex = playerFile.GetIndex();
+        var exp = 0;
+
+        if (fileIndex >= 0)
+        {
+            var modPlayerFile = ModInterface.Save.GetFile(fileIndex);
+            exp = modPlayerFile.ExtraAffectionLevelExps?.GetOrDefault(puzzleAffectionId) ?? 0;
+        }
+        else
+        {
+            ModInterface.Log.Warning($"Failed to get affection level exp for {puzzleAffectionId}: player file not found in persistence");
+        }
+
+        if (ofLevel)
+        {
+            return exp - PlayerFile.AFFECTION_LEVEL_EXPS[GetAffectionLevelFromExp(exp, true)];
+        }
+
+        return exp;
+    }
+
+    public static int GetAffectionLevelGoal(this PlayerFile playerFile, RelativeId puzzleAffectionId, bool ofLevel = false)
+    {
+        if (_lookup.TryGetValue(puzzleAffectionId, out var puzzleAffectionType))
+        {
+            return playerFile.GetAffectionLevelGoal(puzzleAffectionType, ofLevel);
+        }
+
+        var affectionLevel = playerFile.GetAffectionLevel(puzzleAffectionId, true);
+        var goal = PlayerFile.AFFECTION_LEVEL_EXPS[Mathf.Min(affectionLevel + 1, PlayerFile.AFFECTION_LEVEL_EXPS.Length - 1)];
+
+        if (ofLevel)
+        {
+            goal -= PlayerFile.AFFECTION_LEVEL_EXPS[affectionLevel];
+        }
+
+        return goal;
     }
 
     public static int GetAffectionLevel(this PlayerFile playerFile, RelativeId puzzleAffectionId, bool raw = false)
@@ -36,36 +73,46 @@ public static class PuzzleAffectionId
             return playerFile.GetAffectionLevel(puzzleAffectionType, raw);
         }
 
-        throw new Exception($"Unhandled id {puzzleAffectionId}");
+        var affectionLevelExp = playerFile.GetAffectionLevelExp(puzzleAffectionId, false);
+        return GetAffectionLevelFromExp(affectionLevelExp, raw);
     }
 
     public static void AddAffectionLevelExp(this PlayerFile playerFile, RelativeId puzzleAffectionId, int amount)
     {
-        if (!_lookup.TryGetValue(puzzleAffectionId, out var puzzleAffectionType))
+        if (_lookup.TryGetValue(puzzleAffectionId, out var puzzleAffectionType))
         {
-            throw new Exception($"Unhandled id {puzzleAffectionId}");
+            playerFile.AddAffectionLevelExp(puzzleAffectionType, amount);
+            return;
         }
 
-        playerFile.AddAffectionLevelExp(puzzleAffectionType, amount);   
+        var fileIndex = playerFile.GetIndex();
+        if (fileIndex < 0)
+        {
+            ModInterface.Log.Warning($"Failed to add affection level exp for {puzzleAffectionId}: player file not found in persistence");
+            return;
+        }
+
+        var modPlayerFile = ModInterface.Save.GetFile(fileIndex);
+        modPlayerFile.ExtraAffectionLevelExps ??= new();
+
+        modPlayerFile.ExtraAffectionLevelExps.TryGetValue(puzzleAffectionId, out var currentExp);
+
+        var maxExp = PlayerFile.AFFECTION_LEVEL_EXPS[PlayerFile.AFFECTION_LEVEL_EXPS.Length - 1];
+        modPlayerFile.ExtraAffectionLevelExps[puzzleAffectionId] = Mathf.Clamp(currentExp + amount, 0, maxExp);
     }
 
-    public static int GetBaggageCountByAffectionType(this PlayerFile playerFile, RelativeId puzzleAffectionId, bool mostFav)
+    private static int GetAffectionLevelFromExp(int affectionLevelExp, bool raw)
     {
-        if (!_lookup.TryGetValue(puzzleAffectionId, out var puzzleAffectionType))
+        var level = 0;
+        for (int i = PlayerFile.AFFECTION_LEVEL_EXPS.Length - 1; i >= 0; i--)
         {
-            throw new Exception($"Unhandled id {puzzleAffectionId}");
+            if (affectionLevelExp >= PlayerFile.AFFECTION_LEVEL_EXPS[i])
+            {
+                level = i;
+                break;
+            }
         }
 
-        return playerFile.GetBaggageCountByAffectionType(puzzleAffectionType, mostFav);   
-    }
-
-    public static void AddFruitCount(this PlayerFile playerFile, RelativeId puzzleAffectionId, int addCount)
-    {
-        if (!_lookup.TryGetValue(puzzleAffectionId, out var puzzleAffectionType))
-        {
-            throw new Exception($"Unhandled id {puzzleAffectionId}");
-        }
-
-        playerFile.AddFruitCount(puzzleAffectionType, addCount);   
+        return level + (raw ? 0 : 1);
     }
 }

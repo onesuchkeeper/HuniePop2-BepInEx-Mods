@@ -2,8 +2,11 @@ namespace Hp2BaseMod;
 
 public class UniqueItemHandler : IItemGiftHandler
 {
-    private static readonly RelativeId DT_UNIQUE_REJECT = new RelativeId(-1, 24);
-    private static readonly RelativeId DT_UNIQUE_ACCEPT = new RelativeId(-1, 23);
+    public bool TryGetDirectGiftGiveError(out string errorStr)
+    {
+        errorStr = null;
+        return false;
+    }
 
     public bool CanGive(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, PlayerFileGirl fileGirl, bool altGirl)
     {
@@ -22,9 +25,15 @@ public class UniqueItemHandler : IItemGiftHandler
         return true;
     }
 
-    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, UiDoll doll)
+    public void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, PuzzleStatusGirl statusGirl, UiDoll doll)
     {
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_UNIQUE_REJECT), DialogLineFormat.PASSIVE, -1);
+        if (!item.Core.noStaminaCost && statusGirl.stamina <= 0)
+        {
+            doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.StaminaInsufficient), DialogLineFormat.PASSIVE, -1);
+            return;
+        }
+
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.UniqueReject), DialogLineFormat.PASSIVE, -1);
     }
 
     public string OnGiveSucceed(ExpandedItemDefinition item, 
@@ -42,7 +51,7 @@ public class UniqueItemHandler : IItemGiftHandler
         {
             doll.notificationBox.Show("Passion Level " + postGiveLevel.ToString() + " achieved!", 0f, false);
         }
-        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DT_UNIQUE_ACCEPT), DialogLineFormat.PASSIVE, -1);
+        doll.ReadDialogTrigger(ModInterface.GameData.GetDialogTrigger(DialogTriggerId.UniqueAccept), DialogLineFormat.PASSIVE, -1);
 
         Game.Persistence.playerFile.relationshipPoints++;
         playerFileGirl.relationshipPoints++;
@@ -52,5 +61,13 @@ public class UniqueItemHandler : IItemGiftHandler
         }
 
         return text;
+    }
+
+    public int GetStaminaHintCost(ItemDefinition item, int foodGiftCount, GirlDefinition girlDefinition)
+    {
+        return !item.noStaminaCost
+            && Game.Session.Gift.CheckGiveCondition(girlDefinition, item)
+                ? 1
+                : 0;
     }
 }

@@ -71,10 +71,10 @@ public class VenusConfigurator : GirlConfiguratorBase
         => _shoeItems;
     private static readonly (RelativeId id, string name, string description)[] _shoeItems =
     [
-        (Items.Venus.Shoe1, "Lazuli MJ's", "Give to a VENUS for +1 [[style]@Style] EXP."),
-        (Items.Venus.Shoe2, "Divine Gladiators", "Give to a VENUS for +1 [[style]@Style] EXP."),
-        (Items.Venus.Shoe3, "Immaculate Chelseas", "Give to a VENUS for +1 [[style]@Style] EXP."),
-        (Items.Venus.Shoe4, "Golden Sandals", "Give to a VENUS for +1 [[style]@Style] EXP."),
+        (Items.Venus.Shoe1, "Lazuli MJ's", "Give to a goddess for +1 [[style]@Style] EXP."),
+        (Items.Venus.Shoe2, "Divine Gladiators", "Give to a goddess for +1 [[style]@Style] EXP."),
+        (Items.Venus.Shoe3, "Immaculate Chelseas", "Give to a goddess for +1 [[style]@Style] EXP."),
+        (Items.Venus.Shoe4, "Golden Sandals", "Give to a goddess for +1 [[style]@Style] EXP."),
     ];
 
     protected override IEnumerable<(RelativeId, int, string name, string description)> BaggageItemIds

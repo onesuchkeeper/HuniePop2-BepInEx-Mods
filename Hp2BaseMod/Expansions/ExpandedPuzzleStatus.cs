@@ -11,11 +11,13 @@ namespace Hp2BaseMod;
 */
 
 [Expansion(typeof(PuzzleStatus))]
+#pragma warning disable HP001 // Deprecated member usage
 [Deprecates(nameof(PuzzleStatus.AddResourceValue), $"Use {nameof(ExpandedPuzzleStatus)}.{nameof(ExpandedPuzzleStatus.AddResourceValue)} instead")]
 [Deprecates(nameof(PuzzleStatus.GetResourceValue), $"Use {nameof(ExpandedPuzzleStatus)}.{nameof(ExpandedPuzzleStatus.GetResourceValue)} instead")]
 [Deprecates(nameof(PuzzleStatus.statusType), $"What kind of puzzle is running is the current {nameof(IPuzzleState)}'s business. Ask it for the rule you need (see {nameof(IPuzzleStatusRules)}, AllowsForfeit...) instead of switching on a kind.")]
 [Deprecates(nameof(PuzzleStatus.IsTutorial), $"What kind of puzzle is running is the current {nameof(IPuzzleState)}'s business. Ask it for the rule you need (AllowsForfeit, AllowsAction, SuppressesDollDialog...) instead of asking whether it is the tutorial.")]
 [Deprecates(nameof(PuzzleStatus.Reset), $"Use {nameof(ExpandedPuzzleStatus)}.{nameof(ExpandedPuzzleStatus.Reset)}. The kind of puzzle comes from the current {nameof(IPuzzleState)}, not from arguments.")]
+#pragma warning restore HP001 // Deprecated member usage
 public partial class ExpandedPuzzleStatus
 {
     [HarmonyPatch(typeof(PuzzleStatus))]

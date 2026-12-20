@@ -16,7 +16,7 @@ internal class SaveManager
 
     private SavePipeline _queued;
 
-    public void ProcessLoaded(int fileIndex, SaveFile saveFile) => new LoadedSavePipeline(fileIndex).Process(saveFile);
+    public void ProcessLoaded(int fileIndex, ModSaveData modSaveData, SaveFile saveFile) => new LoadedSavePipeline(fileIndex).Process(modSaveData, saveFile);
 
     public void QueueCreated(int fileIndex) => _queued = new CreatedSavePipeline(fileIndex);
 
@@ -33,7 +33,7 @@ internal class SaveManager
         _queued = null;
 
         var saveFile = ((SaveData)f_saveData.GetValue(Game.Persistence)).files[fileIndex];
-        pipeline.Process(saveFile);
+        pipeline.Process(ModInterface.Save, saveFile);
 
         // The profile screens keep using the PlayerFile in memory. A loaded game rebuilds all of them from the
         // cleaned save data, so do the same here or the screens would show the file as it was before cleaning.

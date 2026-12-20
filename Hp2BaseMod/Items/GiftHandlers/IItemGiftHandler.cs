@@ -13,5 +13,11 @@ public interface IItemGiftHandler
         PuzzleStatusGirl statusGirl, 
         PlayerFileGirl playerFileGirl, 
         bool isAltGirl);
-    void OnGiveFailed(ExpandedItemDefinition item, ExpandedGirlDefinition girl, UiDoll doll);
+    void OnGiveFailed(ExpandedItemDefinition item, 
+        ExpandedGirlDefinition girl, 
+        PuzzleStatusGirl statusGirl, 
+        UiDoll doll);
+
+    bool TryGetDirectGiftGiveError(out string errorStr);
+    int GetStaminaHintCost(ItemDefinition item, int foodGiftCount, GirlDefinition girlDefinition);
 }

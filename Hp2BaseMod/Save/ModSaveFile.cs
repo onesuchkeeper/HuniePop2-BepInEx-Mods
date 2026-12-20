@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hp2BaseMod.Extension;
+using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
 
 namespace Hp2BaseMod.Save;
@@ -17,8 +18,6 @@ public class ModSaveFile
     private const int DEFAULT_SHOP_SLOT_COUNT = 32;
     private const int DEFAULT_GIRL_COUNT = 12;
     private const int DEFAULT_PAIR_COUNT = 24;
-    private const int _defaultFruitCount = 4;
-    private const int _defaultAffectionCount = 4;
 
     public RelativeId? WardrobeGirlId;
     public RelativeId? LocationId;
@@ -36,34 +35,15 @@ public class ModSaveFile
     public List<ModSaveInventorySlot> InventorySlots = new();
     public List<ModSaveStoreProduct> StoreProducts = new();
 
+    public Dictionary<RelativeId, int> ExtraFruitCounts = new();
+    public Dictionary<RelativeId, int> ExtraAffectionLevelExps = new();
+
     /// <summary>
     /// Copies the save file and strips modded data out of it
     /// </summary>
     /// <param name="saveFile">savefile to strip</param>
-    public void Strip(SaveFile saveFile)
+    public void Strip(SaveFile saveFile, bool isCurrentFile)
     {
-        if (!saveFile.started)
-        {
-            GameStatePayload = new GameStateSpecial.Payload();
-        }
-        else if (ModInterface.GameState.CurrentState is GameStateTitle)
-        {
-            // There is no session at the title, so no state was played since the payload was set. A new game is saved
-            // from here with the special state its pipeline gave it, which the session then begins in.
-        }
-        else if (ModInterface.GameState.CurrentState.IsSavable)
-        {
-            GameStatePayload = ModInterface.GameState.CurrentState.GeneratePayload();
-        }
-        else
-        {
-            // A state that can't be loaded back into (a date, an event that must be played through) has no payload. Keeping the last
-            // one would pair it with a location and pair it was never saved with, so the save is of the hub.
-            GameStatePayload = new GameStateHub.Payload();
-            saveFile.locationId = HOTEL_ROOM_LOC_ID;
-            saveFile.girlPairId = -1;
-        }
-
         // wardrobe girl id
         var wardrobeGirlIdFlag = saveFile.flags.FirstOrDefault(x => x.flagName == Flags.WARDROBE_GIRL_ID);
         var wardrobeGirlId = wardrobeGirlIdFlag?.flagValue;
@@ -89,21 +69,46 @@ public class ModSaveFile
             saveFile.fileIconGirlId = LOLA_GIRL_ID;
         }
 
-        // current location
-        // if current location is invalid, go back to hub
-        LocationId = ModInterface.Data.GetDataId(GameDataType.Location, saveFile.locationId);
-        if (LocationId.Value.SourceId != -1)
+        if (isCurrentFile)
         {
-            saveFile.locationId = HOTEL_ROOM_LOC_ID;
-        }
+            if (!saveFile.started)
+            {
+                GameStatePayload = new GameStateSpecial.Payload();
+            }
+            else if (ModInterface.GameState.CurrentState is GameStateTitle)
+            {
+                // There is no session at the title, so no state was played since the payload was set. A new game is saved
+                // from here with the special state its pipeline gave it, which the session then begins in.
+            }
+            else if (ModInterface.GameState.CurrentState.IsSavable)
+            {
+                GameStatePayload = ModInterface.GameState.CurrentState.GeneratePayload();
+            }
+            else
+            {
+                // A state that can't be loaded back into (a date, an event that must be played through) has no payload. Keeping the last
+                // one would pair it with a location and pair it was never saved with, so the save is of the hub.
+                GameStatePayload = new GameStateHub.Payload();
+                saveFile.locationId = HOTEL_ROOM_LOC_ID;
+                saveFile.girlPairId = -1;
+            }
 
-        // current pair
-        // if the current pair is invalid, go back to the hub
-        GirlPairId = ModInterface.Data.GetDataId(GameDataType.GirlPair, saveFile.girlPairId);
-        if (GirlPairId.Value.SourceId != -1)
-        {
-            saveFile.girlPairId = -1;
-            saveFile.locationId = HOTEL_ROOM_LOC_ID;
+            // current location
+            // if current location is invalid, go back to hub
+            LocationId = ModInterface.Data.GetDataId(GameDataType.Location, saveFile.locationId);
+            if (LocationId.Value.SourceId != -1)
+            {
+                saveFile.locationId = HOTEL_ROOM_LOC_ID;
+            }
+
+            // current pair
+            // if the current pair is invalid, go back to the hub
+            GirlPairId = ModInterface.Data.GetDataId(GameDataType.GirlPair, saveFile.girlPairId);
+            if (GirlPairId.Value.SourceId != -1)
+            {
+                saveFile.girlPairId = -1;
+                saveFile.locationId = HOTEL_ROOM_LOC_ID;
+            }
         }
 
         // if at hub make sure there isn't a current pair
@@ -239,7 +244,7 @@ public class ModSaveFile
     /// Writes the mod data into the save file. Does not validate the result, <see cref="SavePipeline"/> runs
     /// the cleaning and <see cref="ResolveGameState"/> after this.
     /// </summary>
-    public void SetData(SaveFile saveFile)
+    public void SetData(SaveFile saveFile, ModSaveData modSaveData)
     {
         var wardrobeFlag = saveFile.flags.FirstOrDefault(x => x.flagName == Flags.WARDROBE_GIRL_ID);
 
@@ -293,7 +298,6 @@ public class ModSaveFile
         {
             saveFile.storeProducts.Add(storeProductEnum.Current.Convert(i++));
         }
-
     }
 
     /// <summary>

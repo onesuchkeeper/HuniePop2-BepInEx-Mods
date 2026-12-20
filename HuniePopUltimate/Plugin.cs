@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
@@ -360,9 +359,4 @@ public partial class Plugin : Hp2BaseModPlugin
     }
 
     #endregion
-
-    internal static new void StartCoroutine(IEnumerator enumerator)
-    {
-        ((MonoBehaviour)_instance).StartCoroutine(enumerator);
-    }
 }
