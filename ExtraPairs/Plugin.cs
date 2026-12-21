@@ -1,11 +1,12 @@
+using System.IO;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using ExtraPairs.Baggages;
-using ExtraPairs.Cutscenes;
 using ExtraPairs.Pair;
 using HarmonyLib;
 using Hp2BaseMod;
+using Hp2BaseMod.JsonData.Cutscenes;
 
 namespace ExtraPairs;
 
@@ -60,7 +61,10 @@ public class Plugin : BaseUnityPlugin
     private void OnPreDataMods()
     {
         BaggageRegistrar.RegisterDataMods(_assets);
-        TiffanyAudreyCutscenes.RegisterDataMods(_assets);
+
+        var cutscenesDir = Path.Combine(Path.GetDirectoryName(Info.Location) ?? string.Empty, "Cutscenes");
+        CutsceneFileManager.LoadFromDirectory(cutscenesDir);
+
         TiffanyAudreyRegistrar.RegisterDataMods(_assets);
     }
 }

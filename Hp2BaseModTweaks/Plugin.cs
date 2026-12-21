@@ -9,7 +9,6 @@ using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
-using Hp2BaseModTweaks.CellphoneApps;
 using Newtonsoft.Json;
 using UnityEngine;
 

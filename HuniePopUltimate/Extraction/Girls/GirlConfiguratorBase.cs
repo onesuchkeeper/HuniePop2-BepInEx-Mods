@@ -184,6 +184,7 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
 
         ModInterface.DataMod.AddDataMod(new CutsceneDataMod(id, InsertStyle.append)
         {
+            Name = $"HPU_DummyBaggage_{GirlAssetFileName}_{id.LocalId}",
             Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
         });
     }

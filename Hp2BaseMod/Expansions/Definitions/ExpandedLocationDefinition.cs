@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using Hp2BaseMod.Extension;
 using UnityEngine;
 
 namespace Hp2BaseMod;

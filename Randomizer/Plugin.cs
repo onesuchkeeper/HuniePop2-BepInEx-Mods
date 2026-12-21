@@ -6,7 +6,6 @@ using BepInEx;
 using BepInEx.Configuration;
 using Hp2BaseMod;
 using Hp2BaseMod.Utility;
-using UnityEngine;
 
 namespace Hp2Randomizer;
 

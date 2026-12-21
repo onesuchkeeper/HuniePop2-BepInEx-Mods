@@ -1,0 +1,123 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.3",
+    "Name": "ExtraPairs_TiffanyAudreyPostSex",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": -1,
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Aw, Audrey! You’re so cute like that…",
+          "AudioClip": {
+            "Path": "vo_ta_postsex_tiffany_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Are you gay?! G-get off me!",
+          "AudioClip": {
+            "Path": "vo_ta_postsex_audrey_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "SHY",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "SHY",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "What? Like you’re not?",
+          "AudioClip": {
+            "Path": "vo_ta_postsex_tiffany_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Shut up!",
+          "AudioClip": {
+            "Path": "vo_ta_postsex_audrey_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "ANNOYED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "ANNOYED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

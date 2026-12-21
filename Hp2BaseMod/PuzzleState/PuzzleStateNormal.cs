@@ -2,7 +2,6 @@
 
 using UnityEngine;
 using Hp2BaseMod.GameDataInfo;
-using Hp2BaseMod.Extension;
 
 namespace Hp2BaseMod;
 

@@ -15,6 +15,7 @@ public static class SingleDatePreSexCutscene
     {
         ModInterface.DataMod.AddDataMod(new CutsceneDataMod(CutsceneIds.PreSex, InsertStyle.replace)
         {
+            Name = "SingleDate_PreSex",
             CleanUpType = CutsceneCleanUpType.NONE,
             Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
             {

@@ -1,0 +1,174 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.11",
+    "Name": "ExtraPairs_Baggage_People Pleaser",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": "FULL",
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": true,
+        "DialogLine": {
+          "DialogText": "Do you think Audrey and Nikki are having a good time?",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag2_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "INQUISITIVE",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "INQUISITIVE",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_OPTIONS",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": true,
+        "DialogOptions": [
+          {
+            "DialogOptionText": "I’m not sure Audrey is capable of that…",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Oh, be nice! She has plenty of fun, but it’s usually at parties.",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag2_opt1",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "Nikki is a bit of a homebody",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "She gets out! Sometimes… at least once a month!",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag2_opt2",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "SHY",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "SHY",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "It’s a tropical paradise, how could they not?",
+            "Yuri": false,
+            "Steps": []
+          }
+        ]
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "I’m just a little worried that nature isn’t so much their scene.",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag2_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "I hope they didn’t feel pressured into coming along…",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag2_03",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "SHY",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "SHY",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.14",
+    "Name": "ExtraPairs_Baggage_Materialistic",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": "FULL",
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": true,
+        "DialogLine": {
+          "DialogText": "So… what’d you get me?",
+          "AudioClip": {
+            "Path": "vo_audrey_bag2_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "INQUISITIVE",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "INQUISITIVE",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_OPTIONS",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": true,
+        "DialogOptions": [
+          {
+            "DialogOptionText": "Uh… my charming personality?",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.3",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "I know you didn’t just try and pull that shit.",
+                  "AudioClip": {
+                    "Path": "vo_audrey_bag2_opt1",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "I didn’t know I was supposed to bring something.",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.3",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Don’t give me that shit, you’ve known me long enough to get how this works.",
+                  "AudioClip": {
+                    "Path": "vo_audrey_bag2_opt2",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "Oh! The hotel rooms all have free lotion and tissues!",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.3",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Oh great, the virgin special.",
+                  "AudioClip": {
+                    "Path": "vo_audrey_bag2_opt3",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "SARCASTIC",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "SARCASTIC",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Listen, I don’t do broke.",
+          "AudioClip": {
+            "Path": "vo_audrey_bag2_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "ANNOYED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "ANNOYED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Either you get with the goods, or I’m gone.",
+          "AudioClip": {
+            "Path": "vo_audrey_bag2_03",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

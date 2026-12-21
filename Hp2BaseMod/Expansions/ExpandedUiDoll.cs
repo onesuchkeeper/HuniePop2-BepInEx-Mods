@@ -4,7 +4,6 @@ using System.Linq;
 using DG.Tweening;
 using HarmonyLib;
 using Hp2BaseMod.Extension;
-using Hp2BaseMod.Utility;
 using UnityEngine;
 
 namespace Hp2BaseMod;

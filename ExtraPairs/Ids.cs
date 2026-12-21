@@ -23,6 +23,13 @@ public static class Ids
         public static RelativeId TiffanyAudreyAttract => new RelativeId(Plugin.ModId, 1);
         public static RelativeId TiffanyAudreyPreSex => new RelativeId(Plugin.ModId, 2);
         public static RelativeId TiffanyAudreyPostSex => new RelativeId(Plugin.ModId, 3);
+
+        public static RelativeId TiffanyMommyIssues => new RelativeId(Plugin.ModId, 10);
+        public static RelativeId TiffanyPeoplePleaser => new RelativeId(Plugin.ModId, 11);
+        public static RelativeId TiffanyPerfectionist => new RelativeId(Plugin.ModId, 12);
+        public static RelativeId AudreyMegaBitch => new RelativeId(Plugin.ModId, 13);
+        public static RelativeId AudreyMaterialistic => new RelativeId(Plugin.ModId, 14);
+        public static RelativeId AudreyAddict => new RelativeId(Plugin.ModId, 15);
     }
 
     public static class DialogTriggers

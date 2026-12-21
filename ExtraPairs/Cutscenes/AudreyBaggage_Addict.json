@@ -1,0 +1,202 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.15",
+    "Name": "ExtraPairs_Baggage_Addict",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": "FULL",
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": true,
+        "DialogLine": {
+          "DialogText": "Fuck, I’m out of coke. How much you got on you?",
+          "AudioClip": {
+            "Path": "vo_audrey_bag3_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXHAUSTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXHAUSTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_OPTIONS",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": true,
+        "DialogOptions": [
+          {
+            "DialogOptionText": "You can’t bring that shit on a plane!",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.3",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Ha, only if you’re a pussy you can’t!",
+                  "AudioClip": {
+                    "Path": "vo_audrey_bag3_opt1",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "SARCASTIC",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "SARCASTIC",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "I think there’s a vending machine back that way.",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.3",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Not soda, dumbass.",
+                  "AudioClip": {
+                    "Path": "vo_audrey_bag3_opt2",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "ANNOYED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "I know this cleaning lady, Nora, who could probably get you some.",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.3",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Really? You better not be fucking with me.",
+                  "AudioClip": {
+                    "Path": "vo_audrey_bag3_opt3",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "EXCITED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "EXCITED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "I ran out this morning. I’m fucking dying over here.",
+          "AudioClip": {
+            "Path": "vo_audrey_bag3_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXHAUSTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXHAUSTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "That rave’s gonna suck if I can’t get totally wired.",
+          "AudioClip": {
+            "Path": "vo_audrey_bag3_03",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

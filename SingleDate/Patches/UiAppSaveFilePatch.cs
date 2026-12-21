@@ -1,5 +1,3 @@
-using Hp2BaseMod;
-
 namespace SingleDate;
 
 internal static class UiAppSaveFileHandler

@@ -10,6 +10,7 @@ public static class SuccessAttractedCutscene
     {
         var mod = new CutsceneDataMod(Cutscenes.SuccessAttracted, InsertStyle.append)
         {
+            Name = "HPU_SuccessAttracted",
             Steps = new()
             {
                 CutsceneStepUtility.MakeBannerTextInfo("BannerTextSuccess", 0, CutsceneStepProceedType.AUTOMATIC),

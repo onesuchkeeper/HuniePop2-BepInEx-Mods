@@ -75,8 +75,19 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Cutscenes\**\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
   <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="Exists('C:\Program Files (x86)\Steam\steamapps\common\HuniePop 2 - Double Date\BepInEx\plugins')">
     <MakeDir Directories="C:\Program Files (x86)\Steam\steamapps\common\HuniePop 2 - Double Date\BepInEx\plugins\$(Product)" />
+    <MakeDir Directories="C:\Program Files (x86)\Steam\steamapps\common\HuniePop 2 - Double Date\BepInEx\plugins\$(Product)\Cutscenes" />
     <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFolder="C:\Program Files (x86)\Steam\steamapps\common\HuniePop 2 - Double Date\BepInEx\plugins\$(Product)" />
+    <ItemGroup>
+      <CutsceneJsonFiles Include="Cutscenes\*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CutsceneJsonFiles)" DestinationFolder="C:\Program Files (x86)\Steam\steamapps\common\HuniePop 2 - Double Date\BepInEx\plugins\$(Product)\Cutscenes" />
   </Target>
 </Project>

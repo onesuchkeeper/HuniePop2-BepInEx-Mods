@@ -1,5 +1,3 @@
-using Hp2BaseMod;
-
 namespace SingleDate;
 
 /// <summary>Relationship bookkeeping for single pairs.</summary>

@@ -1,0 +1,129 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.1",
+    "Name": "ExtraPairs_TiffanyAudreyAttract",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": -1,
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Not bad. Now I remember how you managed to get in my pants the first time.",
+          "AudioClip": {
+            "Path": "vo_ta_attract_audrey_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "SARCASTIC",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "SARCASTIC",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Wait, what!? You and Audrey were… you two had-",
+          "AudioClip": {
+            "Path": "vo_ta_attract_tiffany_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "CONFUSED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "CONFUSED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Ree-lax, it was a one time thing.",
+          "AudioClip": {
+            "Path": "vo_ta_attract_audrey_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "SARCASTIC",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "SARCASTIC",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.3",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "I mean, It’s not like he was dating us at the same time or anything.",
+          "AudioClip": {
+            "Path": "vo_ta_attract_audrey_03_m",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": true,
+          "YuriDialogText": "I mean, It’s not like she was dating us at the same time or anything.",
+          "YuriAudioClip": {
+            "Path": "vo_ta_attract_audrey_03_f",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "StartExpression": {
+            "ExpressionType": "SARCASTIC",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "SARCASTIC",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

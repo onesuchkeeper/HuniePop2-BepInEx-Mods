@@ -15,6 +15,7 @@ public static class SingleDateMeetingCutscene
     {
         ModInterface.DataMod.AddDataMod(new CutsceneDataMod(CutsceneIds.Meeting, InsertStyle.replace)
         {
+            Name = "SingleDate_Meeting",
             CleanUpType = CutsceneCleanUpType.NONE,
             Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
             {

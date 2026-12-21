@@ -1,7 +1,6 @@
 // Hp2BaseMod 2026, By OneSuchKeeper
 
 using System;
-using Hp2BaseMod.Extension;
 
 namespace Hp2BaseMod;
 

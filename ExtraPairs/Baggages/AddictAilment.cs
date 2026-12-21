@@ -1,5 +1,4 @@
 using Hp2BaseMod;
-using UnityEngine;
 
 namespace ExtraPairs.Baggages;
 

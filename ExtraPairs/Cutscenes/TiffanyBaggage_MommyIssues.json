@@ -1,0 +1,228 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.10",
+    "Name": "ExtraPairs_Baggage_Mommy Issues",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": "FULL",
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Hey, so, I… saw my mom here earlier today…",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag1_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": true,
+        "DialogLine": {
+          "DialogText": "She was at the hotel bar with Audrey’s aunt of all people. But I don’t think she saw me.",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag1_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_OPTIONS",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": true,
+        "DialogOptions": [
+          {
+            "DialogOptionText": "Do you think she followed you here?",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "No. At least, I don’t think so. She used to come out here sometimes for work.",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag1_opt1",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "CONFUSED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "CONFUSED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "Is she that nicotine-powered cougar with the legendary rack?",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "I… guess that is one way to describe her. You’ve met her?",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag1_opt2",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "CONFUSED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "CONFUSED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "You don’t sound happy about that",
+            "Yuri": false,
+            "Steps": []
+          }
+        ]
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Is it okay... to not forgive someone?",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag1_03",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": true,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "Things didn’t go that well the last time we talked…",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag1_04",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "She was so drunk. I doubt she even remembers.",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag1_05",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "DISAPPOINTED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

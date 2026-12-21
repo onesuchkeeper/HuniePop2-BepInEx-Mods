@@ -40,6 +40,7 @@ public class HpCutsceneExtractor
             && TryExtractDialogScene(introSceneDef, file, girlId, out var introSceneMod))
         {
             // If we leave them dangling it can cause issues for later cutscenes that target by definition
+            introSceneMod.Name = $"HPU_Intro_{Girls.IdToName(girlId)}";
             introSceneMod.Steps.Add(CutsceneStepUtility.MakeUnloadGirlInfo().TargetOrientation(DollOrientationType.LEFT));
             pair.MeetingCutscene = introSceneMod;
         }

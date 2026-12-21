@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Hp2BaseMod.GameDataInfo.Interface;
 using Newtonsoft.Json;
 using Xunit;
 

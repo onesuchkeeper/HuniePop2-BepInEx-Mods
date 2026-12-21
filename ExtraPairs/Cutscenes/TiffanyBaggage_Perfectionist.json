@@ -1,0 +1,209 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.ExtraPairs",
+    "1": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.12",
+    "Name": "ExtraPairs_Baggage_Perfectionist",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CleanUpType": "FULL",
+    "Steps": [
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "I’ve been meaning to get out to Inna De Poona for forever!",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag3_01",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": true,
+        "DialogLine": {
+          "DialogText": "I actually started to plan this trip back when you first took me to that water park, remember?",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag3_02",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      },
+      {
+        "StepType": "DIALOG_OPTIONS",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": true,
+        "DialogOptions": [
+          {
+            "DialogOptionText": "You’ve been planning for that long?",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "Only a couple years. You should have seen my sweet 16, I started those plans when I was 10!",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag3_opt1",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "EXCITED",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "EXCITED",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "Couldn’t get enough of my trunks huh?",
+            "YuriDialogOptionText": "Couldn’t get enough of my bikini huh?",
+            "Yuri": true,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "I admit it, you do look cute in them.",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag3_opt2_m",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": true,
+                  "YuriDialogText": "I admit it, you do look cute in it.",
+                  "YuriAudioClip": {
+                    "Path": "vo_tiffany_bag3_opt2_f",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "StartExpression": {
+                    "ExpressionType": "SHY",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "SHY",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "DialogOptionText": "That’s kinda freaky. But impressive.",
+            "Yuri": false,
+            "Steps": [
+              {
+                "StepType": "DIALOG_LINE",
+                "ProceedType": "AUTOMATIC",
+                "DollTargetType": "GIRL_DEFINITION",
+                "TargetGirlDefinitionId": "1.0",
+                "BoolValue": false,
+                "DialogLine": {
+                  "DialogText": "It’s not that weird right?",
+                  "AudioClip": {
+                    "Path": "vo_tiffany_bag3_opt3",
+                    "BundlePath": "../extrapairs_assetbundle",
+                    "IsExternal": true
+                  },
+                  "Yuri": false,
+                  "StartExpression": {
+                    "ExpressionType": "SHY",
+                    "EyesClosed": false,
+                    "PercentRead": 0.0
+                  },
+                  "Expressions": [],
+                  "EndExpression": {
+                    "ExpressionType": "SHY",
+                    "EyesClosed": false,
+                    "PercentRead": 1.0
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "StepType": "DIALOG_LINE",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "GIRL_DEFINITION",
+        "TargetGirlDefinitionId": "1.0",
+        "BoolValue": false,
+        "DialogLine": {
+          "DialogText": "I just wanted to make sure every little thing was perfect!",
+          "AudioClip": {
+            "Path": "vo_tiffany_bag3_03",
+            "BundlePath": "../extrapairs_assetbundle",
+            "IsExternal": true
+          },
+          "Yuri": false,
+          "StartExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 0.0
+          },
+          "Expressions": [],
+          "EndExpression": {
+            "ExpressionType": "EXCITED",
+            "EyesClosed": false,
+            "PercentRead": 1.0
+          }
+        }
+      }
+    ]
+  }
+}

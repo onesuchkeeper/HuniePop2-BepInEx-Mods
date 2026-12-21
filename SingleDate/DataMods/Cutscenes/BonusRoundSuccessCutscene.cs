@@ -16,6 +16,7 @@ public static class BonusRoundSuccessCutscene
     {
         var mod = new CutsceneDataMod(CutsceneIds.BonusSuccess, InsertStyle.append)
         {
+            Name = "SingleDate_BonusRoundSuccess",
             Steps = new()
             {
                 CutsceneStepUtility.MakeDialogTriggerInfo(DialogTriggerId.SexClimax, CutsceneStepProceedType.INSTANT).TargetOrientation(DollOrientationType.RIGHT),

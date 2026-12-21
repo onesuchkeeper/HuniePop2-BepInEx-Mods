@@ -12,6 +12,7 @@ public static class PreSexCutscene
     {
         var mod = new CutsceneDataMod(Cutscenes.PreSex, InsertStyle.append)
         {
+            Name = "HPU_PreSex",
             Steps = new()
             {
                 CutsceneStepUtility.MakeDialogTriggerInfo(DialogTriggers.PreBedroom, CutsceneStepProceedType.AUTOMATIC).TargetOrientation(DollOrientationType.RIGHT),

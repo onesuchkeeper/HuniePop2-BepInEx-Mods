@@ -4,7 +4,6 @@ using System;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
-using Hp2BaseMod.Extension;
 
 namespace Hp2BaseMod.Save
 {

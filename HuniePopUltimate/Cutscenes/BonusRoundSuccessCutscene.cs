@@ -11,6 +11,7 @@ public static class BonusRoundSuccessCutscene
     {
         var mod = new CutsceneDataMod(Cutscenes.BonusRoundSuccess, InsertStyle.append)
         {
+            Name = "HPU_BonusRoundSuccess",
             Steps = new()
             {
                 CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.SexClimax, CutsceneStepProceedType.INSTANT).TargetOrientation(DollOrientationType.RIGHT),

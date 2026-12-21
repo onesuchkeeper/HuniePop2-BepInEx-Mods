@@ -6,7 +6,6 @@ using BepInEx.Configuration;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
-using UnityEngine;
 
 namespace MidRelationshipPhotos;
 

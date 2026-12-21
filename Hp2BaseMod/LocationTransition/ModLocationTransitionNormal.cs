@@ -1,5 +1,4 @@
 using DG.Tweening;
-using Hp2BaseMod;
 
 namespace Hp2BaseMod
 {

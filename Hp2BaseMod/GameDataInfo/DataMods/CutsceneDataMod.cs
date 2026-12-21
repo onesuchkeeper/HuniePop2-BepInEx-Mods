@@ -11,6 +11,8 @@ namespace Hp2BaseMod.GameDataInfo
     /// </summary>
     public class CutsceneDataMod : DataMod, IGameDataMod<CutsceneDefinition>
     {
+        public string Name;
+
         public CutsceneCleanUpType? CleanUpType;
 
         public List<IGameDefinitionInfo<CutsceneStepSubDefinition>> Steps;
@@ -26,6 +28,10 @@ namespace Hp2BaseMod.GameDataInfo
         /// <inheritdoc/>
         public void SetData(CutsceneDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider)
         {
+            if (!string.IsNullOrWhiteSpace(Name))
+            {
+                def.name = Name;
+            }
             ValidatedSet.SetValue(ref def.cleanUpType, CleanUpType);
             ValidatedSet.SetListValue(ref def.steps, Steps, InsertStyle, gameDataProvider, assetProvider);
         }

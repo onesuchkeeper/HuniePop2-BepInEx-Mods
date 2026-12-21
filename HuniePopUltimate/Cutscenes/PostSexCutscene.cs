@@ -11,6 +11,7 @@ public static class PostSexCutscene
     {
         var mod = new CutsceneDataMod(Cutscenes.PostSex, InsertStyle.append)
         {
+            Name = "HPU_PostSex",
             Steps = new()
             {
                 CutsceneStepUtility.MakeWaitInfo(0.5f),

@@ -1,7 +1,6 @@
 using HarmonyLib;
 using Hp2BaseMod.Utility;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Hp2BaseMod;
 

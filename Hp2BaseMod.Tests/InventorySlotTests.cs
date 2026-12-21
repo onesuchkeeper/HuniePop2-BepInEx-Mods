@@ -1,9 +1,7 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Hp2BaseMod.Save;
-using UnityEngine;
 using Xunit;
 
 namespace Hp2BaseMod.Tests;

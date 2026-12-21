@@ -4,7 +4,6 @@ using System.Linq;
 using HarmonyLib;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.ModGameData;
-using Hp2BaseMod.Utility;
 
 namespace Hp2BaseMod;
 #pragma warning disable HP001 // Deprecated member usage

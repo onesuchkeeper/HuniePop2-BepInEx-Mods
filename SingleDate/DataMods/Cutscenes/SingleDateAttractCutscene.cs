@@ -16,6 +16,7 @@ public static class SingleDateAttractCutscene
     {
         ModInterface.DataMod.AddDataMod(new CutsceneDataMod(CutsceneIds.Attract, InsertStyle.replace)
         {
+            Name = "SingleDate_Attract",
             CleanUpType = CutsceneCleanUpType.NONE,
             Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
             {

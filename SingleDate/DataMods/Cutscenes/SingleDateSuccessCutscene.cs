@@ -17,6 +17,7 @@ public static class SingleDateSuccessCutscene
     {
         ModInterface.DataMod.AddDataMod(new CutsceneDataMod(CutsceneIds.Success, InsertStyle.replace)
         {
+            Name = "SingleDate_Success",
             CleanUpType = CutsceneCleanUpType.NONE,
             Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
             {
