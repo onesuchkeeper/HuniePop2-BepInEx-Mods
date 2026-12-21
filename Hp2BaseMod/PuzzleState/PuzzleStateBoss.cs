@@ -158,13 +158,13 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
 
         if (toPostBoss)
         {
-            Game.Session.Location.Depart(Game.Session.Puzzle.postBossLocationDefinition, null, false);
             Owner.QueueTransition(new GameStateSpecial.Payload());
+            Game.Session.Location.Depart(Game.Session.Puzzle.postBossLocationDefinition, null, false);
         }
         else
         {
-            Game.Session.Location.Depart(Game.Session.Hub.hubLocationDefinition, null, false);
             Owner.QueueTransition(new GameStateHub.Payload());
+            Game.Session.Location.Depart(Game.Session.Hub.hubLocationDefinition, null, false);
         }
     }
 }

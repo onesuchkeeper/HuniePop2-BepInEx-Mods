@@ -38,7 +38,7 @@ public class CelesteConfigurator : GirlConfiguratorBase
         Questions.FavColour,
         Questions.HomeWorld,
         Questions.LastName,
-        Questions.Birthday,
+        Questions.Age,
     ];
 
     protected override IEnumerable<(RelativeId QuestionId, RelativeId AnswerId)> FavAnswersMap

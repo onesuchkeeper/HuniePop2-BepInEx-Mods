@@ -1075,6 +1075,11 @@ public class HpGirlExtractor
                         break;
                     }
 
+                    if (favoriteDialogLines.ContainsKey(questionOrderEnum.Current))
+                    {
+                        HpDebugLog.GirlWarning($"Duplicate question {questionOrderEnum.Current} in FavQuestionOrder for girl {girlId}");
+                    }
+
                     favoriteDialogLines[questionOrderEnum.Current] = line;
                 }
             }

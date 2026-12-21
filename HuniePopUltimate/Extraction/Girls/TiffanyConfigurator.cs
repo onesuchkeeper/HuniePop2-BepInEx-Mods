@@ -28,7 +28,7 @@ public class TiffanyConfigurator : GirlConfiguratorBase
     private static readonly RelativeId[] _favQuestionOrder =
     [
         Questions.LastName,
-        Questions.Education,
+        Questions.Occupation,
         Questions.Birthday,
         Questions.FavHangout,
         Questions.Education,

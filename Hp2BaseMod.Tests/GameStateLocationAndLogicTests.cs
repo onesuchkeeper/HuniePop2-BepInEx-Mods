@@ -36,6 +36,58 @@ public class GameStateLocationAndLogicTests
         public string Name;
     }
 
+    private class StubPuzzleState(PuzzleStatusType conditionDateType) : StubLocationState, IPuzzleState
+    {
+        public PuzzleStatusType ConditionDateType { get; } = conditionDateType;
+        public int MinMovesRemaining => 0;
+        public bool ChecksStaminaFreezeOnStart => false;
+        public bool PopulatesRandomAilments => false;
+        public bool? LockedAltGirlFocus => null;
+        public bool FailsWhenOutOfMoves => true;
+        public bool AllowsGift => false;
+        public bool AllowsForfeit => false;
+        public bool CreatesReplacementTokens => true;
+        public bool SwitchesFocusInBonusRound => false;
+        public bool IsRepeatDate => false;
+        public bool SuppressesDollDialog => false;
+        public bool UnlocksStylesAfterRewards => false;
+        public bool UnlocksStylesAfterRoundClear => false;
+        public int GetInitialMoves(SettingDifficulty difficulty) => 0;
+        public int GetMaxMoves(SettingDifficulty difficulty) => 0;
+        public bool IsBonusRound(int roundIndex, int girlsRemaining) => false;
+        public void TakeRoundGirls(List<GirlDefinition> girlList, GirlDefinition[] roundGirls) { }
+        public void GetRoundGoal(int roundIndex, bool bonusRound, out int affectionGoal, out float bonusDrainDelay)
+        {
+            affectionGoal = 0;
+            bonusDrainDelay = -1f;
+        }
+        public bool MatchesTutorialCondition(bool requireScripted) => false;
+        public bool AllowsMove(UiPuzzleSlot from, UiPuzzleSlot to) => true;
+        public bool AllowsAction(PuzzleTutorialStepType action) => true;
+        public bool AllowsTokenPickup(UiPuzzleSlot slot) => true;
+        public bool TryGetHeaderLabel(out PuzzleHeaderLabel label)
+        {
+            label = null;
+            return false;
+        }
+        public void OnPhotoWindowClosed() { }
+        public void OnPuzzleStarting() { }
+        public void OnRoundOver(PuzzleRoundOverContext context) { }
+        public void OnNextRound() { }
+        public void OnPuzzleStateChanged() { }
+        public void OnPuzzleEnded(bool succeeded) { }
+        public int GetPostRewardFruitCount(int baseFruitCount, out bool failed)
+        {
+            failed = false;
+            return baseFruitCount;
+        }
+        public void GetPostRewardFruits(int rewardIndex, out ItemDefinition forFocused, out ItemDefinition forUnfocused)
+        {
+            forFocused = null;
+            forUnfocused = null;
+        }
+    }
+
     [Fact]
     public void GameStateLocation_ResolveGirlDefinitions_RespectsSidesFlipped()
     {
@@ -118,6 +170,35 @@ public class GameStateLocationAndLogicTests
         Assert.True(state.TryConsumePendingState(out var consumed));
         Assert.Same(second, consumed);
         Assert.False(state.TryConsumePendingState(out _));
+    }
+
+    [Fact]
+    public void UiBackgroundBarStatePatch_IsNonstopBanner_HandlesPendingAndCurrentState()
+    {
+        // When a girl pair is present, never show the nonstop banner
+        var nonstopState = new StubPuzzleState(PuzzleStatusType.NONSTOP);
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(nonstopState, hasGirlPair: true));
+
+        // Without a girl pair and no pending state, uses current state's ConditionDateType
+        Assert.True(UiBackgroundBarStatePatch.IsNonstopBanner(nonstopState, hasGirlPair: false));
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(new StubPuzzleState(PuzzleStatusType.NORMAL), hasGirlPair: false));
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(new StubPuzzleState(PuzzleStatusType.BOSS), hasGirlPair: false));
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(new StubLocationState(), hasGirlPair: false));
+
+        // Pending transition overrides departing state (e.g. leaving nonstop puzzle for hub/special)
+        nonstopState.QueueTransition(new GameStateHub.Payload());
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(nonstopState, hasGirlPair: false));
+
+        nonstopState.QueueTransition(new GameStateSpecial.Payload());
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(nonstopState, hasGirlPair: false));
+
+        nonstopState.QueueTransition(new GameStatePuzzle.Payload(PuzzleStateId.Normal));
+        Assert.False(UiBackgroundBarStatePatch.IsNonstopBanner(nonstopState, hasGirlPair: false));
+
+        // Leaving hub/sim/location for a nonstop puzzle shows nonstop banner
+        var hubLike = new StubLocationState();
+        hubLike.QueueTransition(new GameStatePuzzle.Payload(PuzzleStateId.Nonstop));
+        Assert.True(UiBackgroundBarStatePatch.IsNonstopBanner(hubLike, hasGirlPair: false));
     }
 
     [Fact]

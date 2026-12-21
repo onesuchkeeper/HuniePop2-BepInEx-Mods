@@ -46,7 +46,7 @@ internal static class UiBackgroundBarStatePatch
 
         if (!hasSpecialLabel)
         {
-            if (ModInterface.GameState.CurrentState is IPuzzleState && girlPairDef == null)
+            if (IsNonstopBanner(ModInterface.GameState.CurrentState, girlPairDef != null))
             {
                 daytimeText = "NON-STOP DATE";
             }
@@ -79,5 +79,21 @@ internal static class UiBackgroundBarStatePatch
         __instance.daytimeLabel.text = daytimeText;
         NotifyRefreshed(__instance, locationDef, daytimeElapsed, girlPairDef, sidesFlipped);
         return false;
+    }
+
+    internal static bool IsNonstopBanner(IGameState currentState, bool hasGirlPair)
+    {
+        if (hasGirlPair) return false;
+
+        // DepartStart refreshes nextBg.bar for the destination before Arrive_Prefix
+        // consumes _pendingState, so check the queued destination payload first.
+        if (currentState is GameStateLocation locState && locState.PendingState is { } pending)
+        {
+            return pending is GameStatePuzzle.Payload puzzlePayload
+                && puzzlePayload.InitialPuzzleStateId == PuzzleStateId.Nonstop;
+        }
+
+        return currentState is IPuzzleState puzzleState
+            && puzzleState.ConditionDateType == PuzzleStatusType.NONSTOP;
     }
 }

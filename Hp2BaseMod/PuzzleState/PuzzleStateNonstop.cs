@@ -121,8 +121,8 @@ public sealed class PuzzleStateNonstop(IGameStateLocation owner) : PuzzleStateBa
     // A finished non-stop date always goes back to the hub.
     public override void OnPuzzleEnded(bool succeeded)
     {
-        Game.Session.Location.Depart(Game.Session.Hub.hubLocationDefinition, null, false);
         Owner.QueueTransition(new GameStateHub.Payload());
+        Game.Session.Location.Depart(Game.Session.Hub.hubLocationDefinition, null, false);
     }
 
     // ---- rewards after the puzzle ----

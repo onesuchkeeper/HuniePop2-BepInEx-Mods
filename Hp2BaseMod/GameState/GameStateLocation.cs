@@ -76,6 +76,7 @@ public abstract class GameStateLocation : IGameStateLocation
     /// can consume it uniformly for every state - see <see cref="TryConsumePendingState"/>.
     /// </summary>
     protected IGameStatePayload _pendingState;
+    internal IGameStatePayload PendingState => _pendingState;
     private bool _disposed;
     public GameStateLocation()
     {

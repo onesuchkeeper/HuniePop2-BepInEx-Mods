@@ -205,11 +205,7 @@ namespace Hp2BaseMod.Analyzer
             return type.ContainingNamespace != null && type.ContainingNamespace.IsGlobalNamespace;
         }
 
-        // Hand-authored rules for base-game types that do not yet have an Expansion class
-        // carrying [Deprecates]/[Overwrites]/[Repurposes] attributes. As each type gains a
-        // proper Expansion, its entry here can be retired in favor of the attribute-driven rules
-        // discovered by ExpansionAnalyzer.
-        private static readonly Dictionary<string, Dictionary<string, List<MemberRule>>> StaticRulesByType = new()
+        private static Dictionary<string, Dictionary<string, List<MemberRule>>> GetStaticRulesByType() => new()
         {
             {"TalkManager", Rules.TalkManager},
             {"GirlPairDefinition", Rules.GirlPairDefinition},
@@ -220,12 +216,10 @@ namespace Hp2BaseMod.Analyzer
         private static Dictionary<string, Dictionary<string, List<MemberRule>>> MergeRules(
             ImmutableDictionary<string, Dictionary<string, List<MemberRule>>> discoveredRules)
         {
-            // Defensive copies throughout: StaticRulesByType and its inner lists are static and
-            // must never be mutated by a generator pass, since the same instances persist across
-            // incremental runs within the same compiler process.
-            var merged = new Dictionary<string, Dictionary<string, List<MemberRule>>>(StaticRulesByType.Count);
+            var staticRulesByType = GetStaticRulesByType();
+            var merged = new Dictionary<string, Dictionary<string, List<MemberRule>>>(staticRulesByType.Count);
 
-            foreach (var typeEntry in StaticRulesByType)
+            foreach (var typeEntry in staticRulesByType)
             {
                 merged[typeEntry.Key] = new Dictionary<string, List<MemberRule>>(typeEntry.Value);
             }

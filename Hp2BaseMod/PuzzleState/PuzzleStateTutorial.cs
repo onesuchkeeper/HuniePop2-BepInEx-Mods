@@ -88,8 +88,8 @@ public sealed class PuzzleStateTutorial(IGameStateLocation owner) : PuzzleStateN
     // The tutorial always goes on to the post tutorial location (the airplane cabin).
     public override void OnPuzzleEnded(bool succeeded)
     {
-        Game.Session.Location.Depart(Game.Session.Puzzle.postTutorialLocationDefinition, null, false);
         Owner.QueueTransition(new GameStateSpecial.Payload());
+        Game.Session.Location.Depart(Game.Session.Puzzle.postTutorialLocationDefinition, null, false);
     }
 
     // ---- rules of play ----
