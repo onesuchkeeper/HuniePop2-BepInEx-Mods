@@ -13,7 +13,6 @@ An **Expansion** is a `partial class` that wraps a base game class, maintaining 
 ### Key Features of Expansions
 * **Safe Extension**: Attach custom runtime properties, state, and methods to vanilla objects.
 * **Automatic Registration**: The Roslyn Source Generator automatically emits static accessors (`Get`, `Destroy`) and extension methods (`GetExpansion()`, `DestroyExpansion()`).
-* **Private Member Access**: Reflection wrappers (`AccessTools`) are generated automatically for private or protected fields, properties, and methods on the target base type.
 
 ### Creating an Expansion
 To create an expansion, declare a `partial class` named `Expanded<BaseType>` and decorate it with `[Expansion(typeof(BaseType))]`:
@@ -56,7 +55,7 @@ ExpandedLocationManager expandedLoc = locationManager.GetExpansion();
 expandedLoc.CustomLocationTag = "BeachParty";
 ```
 
-If `HasModId = true` is set on `[Expansion(typeof(BaseType), HasModId = true)]`, the expansion instance is keyed by `RelativeId` rather than object reference.
+If `HasModId = true` is set on `[Expansion(typeof(BaseType), HasModId = true)]`, the expansion instance is keyed by `RelativeId` rather than object reference, and the generator emits a `ModId()` extension method on `BaseType`.
 
 ---
 
@@ -64,25 +63,37 @@ If `HasModId = true` is set on `[Expansion(typeof(BaseType), HasModId = true)]`,
 
 `Hp2BaseMod` includes a dedicated Roslyn C# Source Generator and Analyzer (`Hp2BaseMod.Analyzer`) that analyzes your mod code at compile time in Visual Studio / MSBuild.
 
-### 1. Automatic Code Generation (`ExpansionGenerator`)
+### 1. Automatic Code Generation (`ExpansionGenerator` & `UiHandlerGenerator`)
 When you declare a partial class with `[Expansion(typeof(T))]`, `ExpansionGenerator` automatically emits:
-* **Extension Methods**: `GetExpansion(this T core)` and `DestroyExpansion(this T core)'.
+* **Extension Methods**: `GetExpansion(this T core)` and `DestroyExpansion(this T core)` (plus `ModId(this T core)` when `HasModId = true`).
 * **Static Accessors**: `Get(T core)` and `Destroy(T core)`.
-* **Reflection Wrappers**: Private/protected fields (`f_field`), properties (`p_property`), and methods (`m_method`) on the base class are exposed as public typed wrappers backed by Harmony's `AccessTools`.
 * **`IExpansionCore<T>` Integration**: If your class inherits from a base controller (such as `UiPatchController<T>`), the generator reuses the existing `Core` reference instead of creating duplicate backing fields.
+
+#### `[UiHandler]` Code Generation (`UiHandlerGenerator`)
+For UI customization, declare a `partial` class inheriting from a handler base class (such as `LevelMeterUiHandler` or `FinderSlotUiHandler`) and decorate it with `[UiHandler(typeof(TargetUiType))]`:
+
+* **Backing Member Wrappers**: Generates typed wrappers (`_core` / `Core`, plus accessors for non-public fields, properties, methods, and events of the target UI type).
+* **Session Factory**: Generates `CreateSessionCore(object core)` so each UI instance receives its own handler session when claimed.
+* **Plugin Registration**: Generates `RegisterUiHandlers()` on your `partial` `Hp2BaseModPlugin` class to register all `[UiHandler]` classes into their matching `ModInterface.Ui` pools during `base.Awake()`.
 
 ### 2. Structural & Naming Diagnostics
 The analyzer performs strict checks to enforce project conventions and prevent runtime crashes:
 
 | Diagnostic ID | Severity | Description | Trigger Condition |
 | :--- | :--- | :--- | :--- |
+| **`HP004`** | Error | Invalid `InteropMethod` usage | `[InteropMethod]` used on a method outside a class inheriting from `Hp2BaseModPlugin`. |
 | **`HP005`** | Error | Class must be partial | Class contains `[InteropMethod]` but is not declared `partial`. |
 | **`HP006`** | Warning | Expansion naming mismatch | Class expanding `BaseType` is not named `ExpandedBaseType`. |
 | **`HP009`** | Error | Member rule outside Expansion | `[Deprecates]`, `[Overwrites]`, or `[Repurposes]` used outside an `[Expansion]` class. |
 | **`HP010`** | Error | Expansion class not partial | An `[Expansion]` class is missing the `partial` keyword. |
 | **`HP012`** | Error | Generated code conflict | A manual member in your partial class collides with a generated member name. |
-| **`HP013`** | Diagnostic | Base member not found | Specified field/method in attributes does not exist on the base type. |
+| **`HP013`** | Warning | Base member not found | Specified field/method does not exist on the base type. |
 | **`HP014`** | Warning | Type inaccessible | Parameter or return type of a base member is private/inaccessible in generated code. |
+| **`HP015`** | Warning | Member kind mismatch | Member exists on the base type, but is not the expected kind (field vs. ordinary method). |
+| **`HP016`** | Warning | Event type inaccessible | Event delegate, return, or parameter type is inaccessible from generated code. |
+| **`HP017`** | Error | `UiHandler` class not partial | A `[UiHandler]` class is missing the `partial` keyword. |
+| **`HP018`** | Error | Invalid `UiHandler` base | `[UiHandler]` class does not inherit from a handler base class with a matching `UiHandlerPool<>` on `UiHandlerRegistry`. |
+| **`HP019`** | Error | Plugin class not partial | Plugin class in an assembly with `[UiHandler]` classes is missing `partial`. |
 
 ### 3. Deprecation & API Transition Tracking
 When base-game methods or fields are overridden, deprecated, or repurposed by `Hp2BaseMod`, the analyzer intercepts usage of vanilla members and emits compiler warnings/infos with instructions on what replacement API to use:
@@ -134,18 +145,20 @@ public class MyScriptedAbility : IScriptedAbility
 }
 ```
 
-### Attaching Factory to `AbilityDataMod`
-Attach your factory delegate to `ExpandedAbilityDefinition.ScriptedAbilityFactory` during data registration:
+### Attaching Factory to `ExpandedAbilityDefinition`
+Register the `AbilityDataMod` during `Awake()` / `PreDataMods`, then attach your factory delegate to `ExpandedAbilityDefinition.ScriptedAbilityFactory` once `ModInterface.Events.PostDataMods` fires:
 
 ```csharp
+// During Awake() / PreDataMods:
 var abilityMod = new AbilityDataMod(myAbilityId, InsertStyle.replace);
-
-// Attach factory delegate
 ModInterface.DataMod.AddDataMod(abilityMod);
 
-// Register factory on the expanded definition
-ExpandedAbilityDefinition expDef = ModInterface.GameData.GetAbility(myAbilityId).GetExpansion();
-expDef.ScriptedAbilityFactory = (ability) => new MyScriptedAbility();
+ModInterface.Events.PostDataMods += () =>
+{
+    // Safe to query ModInterface.GameData after PostDataMods fires
+    ExpandedAbilityDefinition expDef = ModInterface.GameData.GetAbility(myAbilityId).GetExpansion();
+    expDef.ScriptedAbilityFactory = (ability) => new MyScriptedAbility();
+};
 ```
 
 ---
@@ -197,14 +210,15 @@ public class MyScriptedAilment : IScriptedAilment
 ```
 
 ### Registration
-Attach the factory via `ExpandedAilmentDefinition.ScriptedAilmentFactory`:
+Attach the factory via `ExpandedAilmentDefinition.ScriptedAilmentFactory` after `ModInterface.Events.PostDataMods` fires:
 
 ```csharp
-ExpandedAilmentDefinition expAilment = ModInterface.GameData.GetAilment(myAilmentId).GetExpansion();
-expAilment.ScriptedAilmentFactory = (ailment) => new MyScriptedAilment();
+ModInterface.Events.PostDataMods += () =>
+{
+    ExpandedAilmentDefinition expAilment = ModInterface.GameData.GetAilment(myAilmentId).GetExpansion();
+    expAilment.ScriptedAilmentFactory = (ailment) => new MyScriptedAilment();
+};
 ```
-
-This is typically done by a DataMod.
 
 ---
 

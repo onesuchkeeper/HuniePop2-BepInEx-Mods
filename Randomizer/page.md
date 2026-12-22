@@ -14,12 +14,22 @@ Randomizes the game [HuniePop 2 - Double Date](https://huniepop2doubledate.com/)
 
 To configure the randomizer, you must edit the config file `BepInEx/config/OSK.BepInEx.Hp2Randomizer.cfg`. This can be done in notepad or any other text editor.
 
+<!-- readme-only -->
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
+<!-- /readme-only -->
+
+<!-- itch-only -->
 ## Installation
 * Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
 * [**Download**](https://onesuchkeeper.itch.io/huniepop-2-randomizer/purchase), unzip and place the `Hp2Randomizer` folder in `HuniePop 2 - Single Date/BepInEx/plugins`
 
 (The folder must be `Hp2Randomizer`! If it's something like `Hp2Randomizer_v1.x.x`, take the `Hp2Randomizer` folder out of that one!)
+<!-- /itch-only -->
 
-## Contributions
-
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
+<!-- contributions
+OneSuchKeeper: Developer
+-->

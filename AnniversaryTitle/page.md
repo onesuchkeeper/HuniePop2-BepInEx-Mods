@@ -9,11 +9,11 @@ Sloppie Boppie and its 10th anniversary art replaces the title screen of [HunieP
 * **An absolute Banger**: Plays [sloppie boppie](https://www.youtube.com/watch?v=Fr7AgTsS--w) as the main title menu theme.
 
 <!-- readme-only -->
-## Dependencies
-
-* [**HuniePop 2 - Double Date**](https://huniepop2doubledate.com/)
-* [**BepInEx**](https://github.com/BepInEx/BepInEx/releases)
-* [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
 <!-- /readme-only -->
 
 <!-- itch-only -->
@@ -24,7 +24,8 @@ Sloppie Boppie and its 10th anniversary art replaces the title screen of [HunieP
 (The folder must be `AnniversaryTitle`! If it's something like `AnniversaryTitle_v1.x.x`, take the `AnniversaryTitle` folder out of that one!)
 <!-- /itch-only -->
 
-## Contributions
+<!-- contributions
+OneSuchKeeper: Developer
+-->
 
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
 * Special thanks to HunieDev for allowing the use of Sloppie Boppie and the 10th anniversary art for the mod!

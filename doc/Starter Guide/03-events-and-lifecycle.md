@@ -2,13 +2,13 @@
 
 To make this all work, the Hp2BaseMod has had to patch and overwrite many base game methods. Because of this, it is encouraged that dependant mods avoid creating their own harmony patches when possible and instead use the Hp2BaseMod's events.
 
-`Hp2BaseMod` provides a centralized event pipeline via `ModInterface.Events`. This allows dependant mods to subscribe to critical game lifecycle hooks, intercept or cancel transitions (such as location arrivals and departures), modify store products, adjust girl outfit styles on the fly, and react to date/puzzle milestones without writing manual Harmony patches.
+`Hp2BaseMod` provides a centralized event pipeline via `ModInterface.Events`, along with location-session events on `ExpandedLocationManager`. This allows dependant mods to subscribe to critical game lifecycle hooks, intercept or cancel transitions (such as location arrivals and departures), modify store products, adjust girl outfit styles on the fly, and react to date/puzzle milestones without writing manual Harmony patches.
 
 ---
 
 ## 1. Overview of `ModEvents`
 
-All events are exposed through static access via `ModInterface.Events`. Subscriptions follow standard C# event patterns and should generally be set up during plugin initialization (`Awake`) and cleaned up on unload (`OnDestroy`).
+Global events are exposed through static access via `ModInterface.Events`. Location travel events are exposed on `ExpandedLocationManager` once `LocationManagerReady` fires. Subscriptions follow standard C# event patterns and should generally be set up during plugin initialization (`Awake`) and cleaned up on unload (`OnDestroy`).
 
 ```csharp
 using BepInEx;
@@ -16,7 +16,7 @@ using Hp2BaseMod;
 
 namespace MyCustomHp2Mod
 {
-    public class MyModPlugin : Hp2BaseModPlugin
+    public partial class MyModPlugin : Hp2BaseModPlugin
     {
         public MyModPlugin() : base(MyPluginInfo.PLUGIN_GUID) { }
 
@@ -24,16 +24,28 @@ namespace MyCustomHp2Mod
         {
             base.Awake();
 
-            // Subscribe to events
-            ModInterface.Events.PreLocationArrive += OnPreLocationArrive;
+            // Subscribe to global events
+            ModInterface.Events.LocationManagerReady += OnLocationManagerReady;
             ModInterface.Events.PopulateStoreProducts += OnPopulateStoreProducts;
         }
 
         private void OnDestroy()
         {
             // Clean up subscriptions
-            ModInterface.Events.PreLocationArrive -= OnPreLocationArrive;
+            ModInterface.Events.LocationManagerReady -= OnLocationManagerReady;
             ModInterface.Events.PopulateStoreProducts -= OnPopulateStoreProducts;
+        }
+
+        private void OnLocationManagerReady(LocationManager locationManager)
+        {
+            var expLoc = locationManager.GetExpansion();
+            expLoc.TryLocationArrive += OnTryLocationArrive;
+            expLoc.PreLocationArrive += OnPreLocationArrive;
+        }
+
+        private void OnTryLocationArrive(LocationArriveCancelArgs args)
+        {
+            // Cancel arrival if needed
         }
 
         private void OnPreLocationArrive(LocationArriveArgs args)
@@ -65,13 +77,14 @@ These events signal key phases in `Hp2BaseMod`'s startup and save file initializ
 
 ## 3. Location & Travel Lifecycle Events
 
-Location transitions move the player between Sim locations, Dates, and the Hub. `Hp2BaseMod` exposes hooks at every phase of travel, allowing you to inspect, modify, or completely cancel movement.
+Location transitions move the player between Sim locations, Dates, and the Hub. `ExpandedLocationManager` (`Game.Session.Location.GetExpansion()`, or received via `ModInterface.Events.LocationManagerReady`) exposes hooks at every phase of travel, allowing you to inspect, modify, or completely cancel movement.
 
-### Location Events Reference
+### Location Events Reference (`ExpandedLocationManager`)
 
 | Event | Argument Type | Description |
 | :--- | :--- | :--- |
-| `PreLocationArrive` | `LocationArriveArgs` | Fired before arriving at a location. Set `args.Canceled = true` to abort arrival. |
+| `TryLocationArrive` | `LocationArriveCancelArgs` | Fired before `PreLocationArrive`. Set `args.Canceled = true` to abort arrival. |
+| `PreLocationArrive` | `LocationArriveArgs` | Fired before arriving at a location. Allows overriding arrival arguments such as `cellphoneOnLeft` or `arrivalCutscene`. |
 | `LocationArriveSequence` | `LocationArriveSequenceArgs` | Fired during arrival animation assembly. Allows appending/modifying DOTween sequences. |
 | `PreLocationSettled` | `LocationSettledArgs` | Fired after arrival transition finishes, just before location UI/logic initializes. |
 | `PreLocationDepart` | `LocationDepartArgs` | Fired before departing the current location. Set `args.Canceled = true` to abort departure. |
@@ -80,17 +93,19 @@ Location transitions move the player between Sim locations, Dates, and the Hub. 
 ### Example: Canceling Travel & Overriding Arrival Arguments
 
 ```csharp
-private void OnPreLocationArrive(LocationArriveArgs args)
+private void OnTryLocationArrive(LocationArriveCancelArgs args)
 {
-    // Inspect arrival context
-    ModInterface.Log.Message($"Player traveling from {args.previousLocationDef?.locationName} to {args.locationDef.locationName}");
-
     // Cancel arrival under specific conditions
     if (args.locationDef.locationName == "Secret Beach" && !PlayerHasKey())
     {
         args.Canceled = true; // Aborts location arrival completely
-        return;
     }
+}
+
+private void OnPreLocationArrive(LocationArriveArgs args)
+{
+    // Inspect arrival context
+    ModInterface.Log.Message($"Player traveling from {args.previousLocationDef?.locationName} to {args.locationDef.locationName}");
 
     // Override cellphone position or meeting cutscene
     args.cellphoneOnLeft = true; // Shifts cellphone UI to the left side

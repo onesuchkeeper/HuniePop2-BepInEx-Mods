@@ -18,12 +18,11 @@ With the [HuniePop 2 - Double Date OST DLC](https://store.steampowered.com/app/1
 By default, the mod assumes these are in the default install locations used by steam. If you have them installed elsewhere you must edit the `DoubleDateOstDir` and `DigitalArtCollectionDir` values in `BepInEx/config/OSK.BepInEx.ExtraLocations.cfg`. You can do this in notepad or any other text editor.
 
 <!-- readme-only -->
-## Dependencies & Installation
-
-### Dependencies
-* [**HuniePop 2 - Double Date**](https://huniepop2doubledate.com/)
-* [**BepInEx**](https://github.com/BepInEx/BepInEx/releases)
-* [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
 <!-- /readme-only -->
 
 <!-- itch-only -->
@@ -34,6 +33,6 @@ By default, the mod assumes these are in the default install locations used by s
 (The folder must be `ExtraLocations`! If it's something like `ExtraLocations_v1.x.x`, take the `ExtraLocations` folder out of that one!)
 <!-- /itch-only -->
 
-## Contributions
-
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
+<!-- contributions
+OneSuchKeeper: Developer
+-->

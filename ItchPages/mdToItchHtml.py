@@ -1,655 +1,413 @@
 #!/usr/bin/env python3
+"""Render each <root>/<Mod>/page.md into <Mod>/README.md (GitHub) and
+<script_dir>/<Mod>/description.html (itch.io).
+
+Directives (ignored inside code):
+  <!-- itch-only --> ... <!-- /itch-only -->
+  <!-- readme-only --> ... <!-- /readme-only -->
+  <!-- mod-grid -->                 covers for every other mod in mods.csv
+  <!-- mod-grid: A, B -->           covers for just these, in this order
+
+  <!-- contributions               section built from contributors.csv;
+  ScallyCapFan: Main Artist         one "Name" or "Name: Role" per line
+  -->
+
+  <!-- dependencies                 section built from mods.csv;
+  Hp2BaseMod                        one name per line
+  -->
+
+Generated mod links go to the README on GitHub and to itch.io on itch.
+
+Links are ordinary relative paths. On itch.io: images -> raw URL, files ->
+blob, folders -> tree, another mod's page.md/README.md -> its itch page.
+
+Requires Python 3.9+ and:
+  pip install "markdown-it-py[linkify]" mdit-py-plugins beautifulsoup4 emoji
 """
-md_to_itch_html.py
-
-Single-source-of-truth generator for mod pages. Each mod directory holds
-one authored file (default name: page.md) containing markdown for BOTH the
-GitHub README and the itch.io description. The script renders that one
-source into two files:
-
-    <scan_root>/MyMod/page.md
-        -> <scan_root>/MyMod/README.md                (GitHub-facing)
-        -> <script_dir>/MyMod/description.html         (itch.io-facing)
-
-Marking content for only one target
-------------------------------------
-Wrap a section in an HTML comment pair naming the target. Comments are
-invisible both in GitHub's rendered markdown and in the itch.io HTML, so
-the markers themselves never show up anywhere:
-
-    <!-- itch-only -->
-    This paragraph (images, tables, whatever) only ends up on itch.io.
-    <!-- /itch-only -->
-
-    <!-- readme-only -->
-    This paragraph only ends up in README.md.
-    <!-- /readme-only -->
-
-Works inline too:
-
-    Available <!-- itch-only -->here on itch.io<!-- /itch-only --><!-- readme-only -->on itch.io and Steam<!-- /readme-only -->.
-
-Anything outside a marker pair appears in both outputs. Markers don't
-nest. A marker left without its matching close (or vice versa) is reported
-as a warning and left as literal text rather than silently eaten.
-
-Local image/link rewriting still applies to the itch.io output only (see
-below) -- the README.md output keeps ordinary relative paths, since GitHub
-already resolves those against the repo natively.
-
-Both generated files get an HTML-comment banner at the top noting they're
-generated, from which source file, and when (invisible when rendered, both
-on GitHub and on itch.io).
-
-Any locally-relative reference in the itch-facing markdown (an image, a
-link to another file in the repo, etc.) is rewritten to an absolute
-raw.githubusercontent.com URL, since those local paths would otherwise be
-dead once the HTML is pasted into itch.io. This requires knowing where the
-repo root is, which is auto-detected via git if this script is run from
-inside the checkout (override with --repo-root / --raw-base if needed).
-
-Usage:
-    python md_to_itch_html.py [options]
-
-Options:
-    --root PATH          Override the "two levels above" scan root.
-    --source-name NAME    Filename of the shared source (default: page.md).
-    --readme-name NAME    Filename to write the README-facing output as
-                          (default: README.md).
-    --out-dir PATH        Override where per-mod description.html folders
-                          are created (defaults to this script's own
-                          directory).
-    --repo-root PATH      Path to the git repo root (auto-detected by
-                          default).
-    --raw-base URL        Base raw.githubusercontent.com URL local
-                          references are resolved against.
-    --dry-run            Show what would happen without writing any files.
-    -v, --verbose         Print extra detail while converting.
-
-Requires:
-    pip install markdown pymdown-extensions beautifulsoup4
-"""
-
 from __future__ import annotations
 
 import argparse
+import base64
+import csv
+import hashlib
+import os
 import re
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-try:
-    import markdown
-except ImportError:
-    sys.exit(
-        "Missing dependency 'markdown'. Install with:\n"
-        "    pip install markdown pymdown-extensions beautifulsoup4"
-    )
-
-try:
-    from bs4 import BeautifulSoup
-except ImportError:
-    sys.exit(
-        "Missing dependency 'beautifulsoup4'. Install with:\n"
-        "    pip install markdown pymdown-extensions beautifulsoup4"
-    )
-
-
-# ---------------------------------------------------------------------------
-# Single-source directives: <!-- itch-only --> / <!-- readme-only -->
-# ---------------------------------------------------------------------------
-
-_ONLY_BLOCK_RE = re.compile(
-    r"<!--\s*(itch|readme)-only\s*-->(.*?)<!--\s*/\1-only\s*-->",
-    re.DOTALL | re.IGNORECASE,
-)
-_STRAY_MARKER_RE = re.compile(r"<!--\s*/?(?:itch|readme)-only\s*-->", re.IGNORECASE)
-
-
-def extract_for_target(source_text: str, target: str) -> tuple[str, list[str]]:
-    """Strip <!-- itch-only -->/<!-- readme-only --> blocks not meant for
-    `target` ("itch" or "readme"), unwrapping the ones that are. Returns
-    (text, warnings); a warning is emitted if any marker is left dangling
-    (unmatched open or close) rather than silently dropping content."""
-
-    def _repl(match: "re.Match[str]") -> str:
-        kind = match.group(1).lower()
-        body = match.group(2)
-        return body if kind == target else ""
-
-    result = _ONLY_BLOCK_RE.sub(_repl, source_text)
-
-    stray = _STRAY_MARKER_RE.findall(result)
-    warnings = []
-    if stray:
-        warnings.append(
-            f"{len(stray)} unmatched itch-only/readme-only marker(s) found "
-            f"(missing its opening or closing tag?) -- left as literal text"
-        )
-    return result, warnings
-
-
-def _tidy_blank_lines(text: str) -> str:
-    """Collapse runs of blank lines left behind by removed sections, and
-    normalize surrounding whitespace."""
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    return text.strip() + "\n"
-
-
-def render_markdown_for_target(source_text: str, target: str) -> tuple[str, list[str]]:
-    text, warnings = extract_for_target(source_text, target)
-    return _tidy_blank_lines(text), warnings
-
-
-# ---------------------------------------------------------------------------
-# Markdown -> HTML conversion
-# ---------------------------------------------------------------------------
-
-# Extensions chosen to cover everything markdown.css has rules for:
-#   tables               -> table/thead/tbody/th/td  (zebra striping, no borders)
-#   def_list              -> dl/dt/dd
-#   pymdownx.tilde         -> ~~strike~~ -> <del>
-#   pymdownx.tasklist      -> - [ ] / - [x] -> <input type="checkbox">
-#   pymdownx.superfences    -> fenced code blocks -> pre > code
-#   footnotes, abbr, attr_list -> general GFM-ish niceties
-#   sane_lists             -> more predictable list parsing
-#   toc                    -> adds ids to headings (nice for anchor links);
-#                              permalinks disabled so it doesn't inject markup
-#                              markdown.css doesn't style.
-#   Raw HTML (e.g. hand-written <details><summary>) passes through
-#   python-markdown untouched, which covers the details/summary styling
-#   without needing a dedicated extension.
-
-MD_EXTENSIONS = [
-    "md_in_html",
-    "tables",
-    "def_list",
-    "footnotes",
-    "abbr",
-    "attr_list",
-    "sane_lists",
-    "toc",
-    "pymdownx.tilde",
-    "pymdownx.tasklist",
-    "pymdownx.superfences",
-    "pymdownx.highlight",
-]
-
-MD_EXTENSION_CONFIGS = {
-    "pymdownx.tasklist": {
-        # Plain <input type="checkbox">, matching the
-        # `input[type="checkbox"]` rule in markdown.css, rather than
-        # pymdown's icon-font checkboxes.
-        "custom_checkbox": False,
-        "clickable_checkbox": False,
-    },
-    "toc": {
-        "permalink": False,
-    },
-    "pymdownx.highlight": {
-        # markdown.css only styles plain pre > code (background, padding,
-        # radius) and has no Pygments theme, so keep fenced code blocks as
-        # simple <pre><code> instead of Pygments' <div class="highlight">
-        # + syntax-highlighting spans, which would render as unstyled
-        # (colorless) markup on itch.io without an accompanying theme.
-        "use_pygments": False,
-    },
-}
-
-
 import subprocess
-import posixpath
-from urllib.parse import urlsplit, urlunsplit, quote
+import sys
+from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit
 
-# python-markdown treats raw HTML blocks as opaque by default: markdown
-# syntax *inside* a hand-written <details> (or other block tag) is left
-# untouched unless that tag carries markdown="1". Authors writing plain
-# <details><summary>...</summary>- list items</details> almost always
-# expect the inside to still be parsed as markdown, so we inject the
-# attribute automatically for the block tags markdown.css styles.
-_RAW_HTML_BLOCK_TAGS = ("details", "div", "section", "article", "aside")
-_RAW_HTML_OPEN_TAG_RE = re.compile(
-    r"<(" + "|".join(_RAW_HTML_BLOCK_TAGS) + r")((?:\s+[^>]*)?)>",
-    re.IGNORECASE,
-)
+import emoji
+from bs4 import BeautifulSoup, NavigableString
+from markdown_it import MarkdownIt
+from mdit_py_plugins.attrs import attrs_plugin
+from mdit_py_plugins.deflist import deflist_plugin
+from mdit_py_plugins.dollarmath import dollarmath_plugin
+from mdit_py_plugins.footnote import footnote_plugin
+from mdit_py_plugins.tasklists import tasklists_plugin
 
-
-def _enable_markdown_inside_raw_html_blocks(md_text: str) -> str:
-    def _add_attr(match: "re.Match[str]") -> str:
-        tag, attrs = match.group(1), match.group(2)
-        if re.search(r"\bmarkdown\s*=", attrs, re.IGNORECASE):
-            return match.group(0)  # author already set it explicitly
-        return f"<{tag}{attrs} markdown=\"1\">"
-
-    return _RAW_HTML_OPEN_TAG_RE.sub(_add_attr, md_text)
+REPO_URL = "https://github.com/onesuchkeeper/HuniePop2-BepInEx-Mods"
+__version__ = "2.2.0"
+# the hash changes on any script edit, even if the version isn't bumped
+SCRIPT_HASH = hashlib.sha256(
+    Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:8]
+BANNER = ("<!--\n  GENERATED FILE -- DO NOT EDIT. Source: {}\n"
+          f"  Generator: {__version__} ({SCRIPT_HASH})\n-->\n")
 
 
-def convert_markdown_to_html(md_text: str) -> str:
-    """Convert raw markdown text into the inner HTML for .custom-markdown."""
-    md_text = _enable_markdown_inside_raw_html_blocks(md_text)
-    html_body = markdown.markdown(
-        md_text,
-        extensions=MD_EXTENSIONS,
-        extension_configs=MD_EXTENSION_CONFIGS,
-        output_format="html5",
-    )
-    html_body = _wrap_standalone_images_in_figures(html_body)
-    return html_body
+def math_img(tex: str, options=None) -> str:
+    alt = tex.strip().replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    return f'<img alt="{alt}" src="https://latex.codecogs.com/png.image?{quote(tex.strip())}">'
 
 
-def _wrap_standalone_images_in_figures(html_body: str) -> str:
-    """
-    markdown.css styles <figure>/<figcaption>, but python-markdown emits a
-    bare <img> (wrapped in <p>) for image syntax. Any image that is the
-    sole content of its paragraph gets promoted to a <figure>, using the
-    image's title (or failing that, its alt text) as the caption.
-    """
-    soup = BeautifulSoup(html_body, "html.parser")
+def build_parser() -> MarkdownIt:
+    md = MarkdownIt("gfm-like", {"html": True, "linkify": True})
+    # fuzzy links would turn "page.md" into a web link (.md is a domain)
+    md.linkify.set({"fuzzy_link": False})
+    md.use(attrs_plugin).use(deflist_plugin).use(footnote_plugin).use(tasklists_plugin)
+    md.use(dollarmath_plugin, allow_space=False, allow_digits=False, renderer=math_img)
+    return md
+
+
+# ---- source preprocessing -------------------------------------------------
+
+def mask_code(text: str) -> tuple[str, list[str]]:
+    """Swap code blocks and code spans for placeholders."""
+    saved: list[str] = []
+
+    def stash(value: str) -> str:
+        saved.append(value)
+        return f"\x00{len(saved) - 1}\x00"
+
+    lines = text.split("\n")
+    spans = [t.map for t in MarkdownIt("commonmark").parse(text)
+             if t.type in ("fence", "code_block") and t.map]
+    for start, end in sorted(spans, reverse=True):
+        lines[start:end] = [stash("\n".join(lines[start:end]))]
+    masked = re.sub(r"(?<!`)(`+)(?!`)(?:(?!\n\s*\n).)+?(?<!`)\1(?!`)",
+                    lambda m: stash(m.group(0)), "\n".join(lines), flags=re.S)
+    return masked, saved
+
+
+def unmask(text: str, saved: list[str]) -> str:
+    return re.sub(r"\x00(\d+)\x00", lambda m: saved[int(m[1])], text)
+
+
+def load_mods(path: Path, repo: Path, pages: Path, source_name: str) -> dict:
+    """name,title,url[,cover] rows. A name matching a folder with a source
+    file is one of our mods; anything else is an external dependency."""
+    if not path.is_file():
+        return {}
+    mods = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f, skipinitialspace=True):
+            row = {k: (v or "").strip() for k, v in row.items() if k}
+            name = row.get("name")
+            if not name:
+                continue
+            cover = row.get("cover")
+            mods[name] = {
+                "title": row.get("title") or name,
+                "url": row.get("url", ""),
+                "cover": repo / cover if cover else pages / name / "cover.png",
+                "local": (repo / name / source_name).is_file(),
+            }
+    return mods
+
+
+def mod_link(name: str, target: str, page_dir: Path, repo: Path,
+             mods: dict, warnings: list[str]) -> str:
+    mod = mods[name]
+    if target == "readme" and mod["local"]:
+        return Path(os.path.relpath(repo / name / "README.md", page_dir)).as_posix()
+    if not mod["url"]:
+        warnings.append(f"'{name}' has no url in mods.csv")
+    return mod["url"]
+
+
+def find_mod(name: str, mods: dict) -> str | None:
+    return next((m for m in mods if m.lower() == name.lower()), None)
+
+
+def mod_grid(names: str | None, target: str, page_dir: Path, repo: Path,
+             mods: dict, warnings: list[str]) -> str:
+    wanted = ([n.strip() for n in names.split(",")] if names else
+              [m for m, v in mods.items() if v["local"] and m != page_dir.name])
+    cells = []
+    for wanted_name in wanted:
+        name = find_mod(wanted_name, mods)
+        if name is None:
+            warnings.append(f"mod-grid: '{wanted_name}' is not in mods.csv")
+            continue
+        mod = mods[name]
+        link = mod_link(name, target, page_dir, repo, mods, warnings)
+        cover = Path(os.path.relpath(mod["cover"], page_dir)).as_posix()
+        cells.append(f"[![{mod['title']}](<{cover}>)](<{link}>)")
+    return "\n".join(cells)
+
+
+def dependencies(body: str, target: str, page_dir: Path, repo: Path,
+                 mods: dict, warnings: list[str]) -> str:
+    items = []
+    for line in filter(None, (l.strip() for l in body.splitlines())):
+        name = find_mod(line, mods)
+        if name is None:
+            warnings.append(f"dependency '{line}' is not in mods.csv")
+            items.append(f"* **{line}**")
+            continue
+        link = mod_link(name, target, page_dir, repo, mods, warnings)
+        items.append(f"* [**{mods[name]['title']}**](<{link}>)")
+    return "## Dependencies\n\n" + "\n".join(items)
+
+
+def load_contributors(path: Path) -> dict:
+    """name,link[,label] rows, keyed by lowercased name."""
+    if not path.is_file():
+        return {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return {row["name"].strip().lower(): row
+                for row in csv.DictReader(f, skipinitialspace=True)
+                if row.get("name")}
+
+
+def contributions(body: str, contributors: dict, warnings: list[str]) -> str:
+    items = []
+    for line in body.splitlines():
+        name, _, role = (part.strip() for part in line.partition(":"))
+        if not name:
+            continue
+        row = contributors.get(name.lower())
+        link = (row.get("link") or "").strip() if row else ""
+        if link:
+            name = row["name"].strip()
+            host = urlsplit(link).netloc.removeprefix("www.")
+            label = (row.get("label") or "").strip() or host
+            entry = f"{name} ([{label}](<{link}>))"
+        else:
+            warnings.append(f"contributor '{name}' has no link in contributors.csv")
+            entry = name
+        items.append(f"* **{role}**: {entry}" if role else f"* {entry}")
+    return "## Contributions\n\n" + "\n".join(items)
+
+
+def preprocess(source: str, target: str, page_dir: Path, repo: Path,
+               mods: dict, contributors: dict, warnings: list[str]) -> str:
+    text, saved = mask_code(source)
+    text = re.sub(r"<!--\s*(itch|readme)-only\s*-->(.*?)<!--\s*/\1-only\s*-->",
+                  lambda m: m[2] if m[1].lower() == target else "", text,
+                  flags=re.S | re.I)
+    if re.search(r"<!--\s*/?(?:itch|readme)-only\s*-->", text, re.I):
+        warnings.append("unmatched itch-only/readme-only marker")
+    text = re.sub(r"<!--\s*mod-grid\s*(?::\s*(.*?))?\s*-->",
+                  lambda m: mod_grid(m[1], target, page_dir, repo, mods, warnings),
+                  text, flags=re.S)
+    text = re.sub(r"<!--\s*dependencies\b:?(.*?)-->",
+                  lambda m: dependencies(m[1], target, page_dir, repo, mods, warnings),
+                  text, flags=re.S)
+    text = re.sub(r"<!--\s*contributions\b:?(.*?)-->",
+                  lambda m: contributions(m[1], contributors, warnings),
+                  text, flags=re.S)
+    if target == "itch":
+        text = re.sub(r"<!--.*?-->", "", text, flags=re.S)  # keep notes private
+    # CommonMark needs blank lines for markdown inside <details>
+    text = re.sub(r"(</summary>)[ \t]*\n(?!\n)", r"\1\n\n", text)
+    text = re.sub(r"(?<!\n)\n([ \t]*</details>)", r"\n\n\1", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return unmask(text, saved).strip() + "\n"
+
+
+# ---- links ----------------------------------------------------------------
+
+def is_local(value: str) -> bool:
+    parts = urlsplit(value)
+    return bool(parts.path) and not parts.scheme and not parts.netloc
+
+
+def resolve(value: str, page_dir: Path, repo: Path, is_image: bool,
+            ref: str, mods: dict, warnings: list[str]) -> str:
+    parts = urlsplit(value)
+    path = unquote(parts.path)
+    base = repo if path.startswith("/") else page_dir
+    target = (base / path.lstrip("/")).resolve()
+    fragment = f"#{parts.fragment}" if parts.fragment else ""
+
+    if (not is_image and target.name.lower() in ("page.md", "readme.md")
+            and mods.get(target.parent.name, {}).get("url")):
+        return mods[target.parent.name]["url"] + fragment
+    if not target.is_relative_to(repo) or not target.exists():
+        warnings.append(f"missing or outside repo: {value}")
+        return value
+    rel = quote(target.relative_to(repo).as_posix())
+    if is_image:
+        raw = REPO_URL.replace("github.com", "raw.githubusercontent.com")
+        return f"{raw}/{ref}/{rel}"
+    kind = "tree" if target.is_dir() else "blob"
+    return f"{REPO_URL}/{kind}/{ref}/{rel}{fragment}"
+
+
+# ---- HTML post-processing -------------------------------------------------
+
+def slugify(text: str) -> str:
+    """Match GitHub's heading anchors."""
+    return re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+
+
+def autolink_and_emoji(soup: BeautifulSoup) -> None:
+    pattern = re.compile(
+        r"(?<![\w/.@-])(www\.[^\s<]*[\w/]|#\d+\b|@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?![\w.]))")
+    for node in list(soup.find_all(string=True)):
+        if type(node) is not NavigableString or node.find_parent(["code", "pre"]):
+            continue
+        text = emoji.emojize(str(node), language="alias")
+        pieces = [text] if node.find_parent("a") else pattern.split(text)
+        for i in range(1, len(pieces), 2):
+            word = pieces[i]
+            link = soup.new_tag("a")
+            link.string = word
+            if word.startswith("#"):
+                link["href"] = f"{REPO_URL}/issues/{word[1:]}"
+            elif word.startswith("@"):
+                link["href"] = f"https://github.com/{word[1:]}"
+            else:
+                link["href"] = f"https://{word}"
+            pieces[i] = link
+        node.replace_with(*[p for p in pieces if p != ""])
+
+
+def alerts(soup: BeautifulSoup) -> None:
+    icons = {"NOTE": "ℹ️", "TIP": "💡", "IMPORTANT": "❗", "WARNING": "⚠️", "CAUTION": "🛑"}
+    for quote_tag in soup.find_all("blockquote"):
+        first = quote_tag.find("p")
+        if not first or not first.contents or not isinstance(first.contents[0], str):
+            continue
+        match = re.match(r"\[!(\w+)\]\s*", first.contents[0])
+        if not match or match[1].upper() not in icons:
+            continue
+        kind = match[1].upper()
+        first.contents[0].replace_with(first.contents[0][match.end():])
+        label, title = soup.new_tag("p"), soup.new_tag("strong")
+        title.string = f"{icons[kind]} {kind.title()}"
+        label.append(title)
+        first.insert_before(label)
+        if not first.get_text(strip=True) and not first.find("img"):
+            first.decompose()
+
+
+def render_html(text: str, page_dir: Path, repo: Path, ref: str,
+                mods: dict, warnings: list[str]) -> str:
+    soup = BeautifulSoup(build_parser().render(text), "html.parser")
+
+    for code in soup.select("pre > code.language-mermaid"):
+        data = base64.urlsafe_b64encode(code.get_text().encode()).decode()
+        img = soup.new_tag("img", src=f"https://mermaid.ink/img/{data}", alt="Diagram")
+        code.parent.replace_with(img)
+
+    alerts(soup)
+
+    seen: dict[str, int] = {}
+    for heading in soup.find_all(re.compile(r"^h[1-6]$")):
+        slug = slugify(heading.get_text())
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        heading["id"] = f"{slug}-{count}" if count else slug
+
+    for tag_name, attr in (("img", "src"), ("a", "href")):
+        for tag in soup.find_all(tag_name):
+            value = tag.get(attr, "")
+            if not value:
+                warnings.append(f"empty {tag_name} {attr}: {tag.get_text() or tag.get('alt')}")
+            elif is_local(value):
+                tag[attr] = resolve(value, page_dir, repo, tag_name == "img",
+                                    ref, mods, warnings)
+
+    autolink_and_emoji(soup)
 
     for p in soup.find_all("p"):
-        non_whitespace_children = [
-            c for c in p.contents if not (isinstance(c, str) and not c.strip())
-        ]
-        if len(non_whitespace_children) == 1 and getattr(
-            non_whitespace_children[0], "name", None
-        ) == "img":
-            img = non_whitespace_children[0]
-            caption_text = (img.get("title") or img.get("alt") or "").strip()
-
+        kids = [c for c in p.contents if not (isinstance(c, str) and not c.strip())]
+        if len(kids) == 1 and kids[0].name == "img":
+            img = kids[0].extract()
             figure = soup.new_tag("figure")
-            img.extract()
             figure.append(img)
-
-            if caption_text:
+            caption = img.get("title") or img.get("alt")
+            if caption and not img["src"].startswith("https://latex."):
                 figcaption = soup.new_tag("figcaption")
-                figcaption.string = caption_text
+                figcaption.string = caption
                 figure.append(figcaption)
-
             p.replace_with(figure)
 
-    return str(soup)
+    return f'<div class="custom-markdown">\n{str(soup).strip()}\n</div>\n'
 
 
-# ---------------------------------------------------------------------------
-# Local reference -> GitHub raw URL rewriting
-# ---------------------------------------------------------------------------
-#
-# Once this HTML lives on itch.io, any path relative to the README (a
-# screenshot, a link to another doc in the repo, etc.) is dead. But because
-# this script itself lives in the GitHub repo, we know exactly where each
-# README sits relative to the repo root, so any local reference can be
-# rewritten into a stable raw.githubusercontent.com URL, e.g.:
-#
-#   https://raw.githubusercontent.com/<org>/<repo>/refs/heads/<branch>/<path-to-readme-dir>/<relative-ref>
+# ---- main -----------------------------------------------------------------
 
-DEFAULT_GITHUB_RAW_BASE = (
-    "https://raw.githubusercontent.com/onesuchkeeper/HuniePop2-BepInEx-Mods/refs/heads/main/"
-)
-
-_SKIP_SCHEMES = {"http", "https", "data", "mailto", "tel", "javascript"}
-
-
-def find_repo_root(start: Path) -> Path | None:
-    """Locate the git repository root containing `start`, if any."""
-    try:
-        result = subprocess.run(
-            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    top = result.stdout.strip()
-    return Path(top).resolve() if top else None
-
-
-def _is_local_reference(raw_value: str) -> bool:
-    """True for src/href values that point at a local file rather than an
-    external resource, an in-page anchor, or a non-http(s) protocol."""
-    if not raw_value:
-        return False
-    if raw_value.startswith("#"):
-        return False
-    parsed = urlsplit(raw_value)
-    if parsed.scheme and parsed.scheme.lower() in _SKIP_SCHEMES:
-        return False
-    if parsed.netloc:
-        # protocol-relative ("//example.com/x") or has a scheme we didn't
-        # already exclude above (still an external host either way)
-        return False
-    return bool(parsed.path)
-
-
-def _quote_url_path(url: str) -> str:
-    """Percent-encode spaces/unicode in the path of a URL without
-    double-encoding anything already percent-encoded."""
-    parts = urlsplit(url)
-    quoted_path = quote(parts.path, safe="/%")
-    return urlunsplit((parts.scheme, parts.netloc, quoted_path, parts.query, parts.fragment))
-
-
-def resolve_local_reference(
-    raw_value: str, readme_repo_rel_dir: str, raw_base: str
-) -> tuple[str, bool]:
-    """
-    Resolve a local src/href value found in a README into an absolute
-    raw.githubusercontent.com URL.
-
-    `readme_repo_rel_dir` is the POSIX path of the README's own directory,
-    relative to the repo root (e.g. "ItchPages/Hp2BaseMod"), or "" if the
-    README sits at the repo root.
-
-    Returns (resolved_url, escapes_repo_root). If escapes_repo_root is
-    True, the reference climbed above the repo root via "../" and the
-    caller should warn rather than trust the URL.
-    """
-    parts = urlsplit(raw_value)
-    path = parts.path
-
-    if path.startswith("/"):
-        # Path is already meant to be relative to the repo root.
-        target = posixpath.normpath(path.lstrip("/"))
-    else:
-        target = posixpath.normpath(posixpath.join(readme_repo_rel_dir, path))
-
-    escapes_repo_root = target == ".." or target.startswith("../")
-    if target == ".":
-        target = ""
-
-    base = raw_base if raw_base.endswith("/") else raw_base + "/"
-    resolved = base + target
-    resolved = urlunsplit(
-        (urlsplit(resolved).scheme, urlsplit(resolved).netloc, urlsplit(resolved).path,
-         parts.query, parts.fragment)
-    )
-    return _quote_url_path(resolved), escapes_repo_root
-
-
-def rewrite_local_references(
-    html_body: str, readme_repo_rel_dir: str, raw_base: str
-) -> tuple[str, list[str]]:
-    """Rewrite local <img src> and <a href> values to raw.githubusercontent.com
-    URLs. Returns (new_html, warnings) where warnings describe any
-    reference that couldn't be safely resolved (e.g. it climbs above the
-    repo root)."""
-    soup = BeautifulSoup(html_body, "html.parser")
-    warnings: list[str] = []
-
-    for tag_name, attr in (("img", "src"), ("a", "href")):
-        for tag in soup.find_all(tag_name):
-            value = tag.get(attr)
-            if not value or not _is_local_reference(value):
-                continue
-            resolved, escapes = resolve_local_reference(value, readme_repo_rel_dir, raw_base)
-            if escapes:
-                warnings.append(
-                    f'{tag_name}[{attr}="{value}"] resolves above the repo root; left unchanged'
-                )
-                continue
-            tag[attr] = resolved
-
-    return str(soup), warnings
-
-
-def find_local_references(html_body: str) -> list[str]:
-    """Fallback used when the repo root can't be determined: just report
-    local img/a references instead of rewriting them."""
-    soup = BeautifulSoup(html_body, "html.parser")
-    found = []
-    for tag_name, attr in (("img", "src"), ("a", "href")):
-        for tag in soup.find_all(tag_name):
-            value = tag.get(attr)
-            if value and _is_local_reference(value):
-                found.append(f"{tag_name}[{attr}] -> {value}")
-    return found
-
-
-def build_description_html(
-    md_text: str, readme_repo_rel_dir: str | None, raw_base: str
-) -> tuple[str, list[str]]:
-    """Return (full description.html contents, list of warning strings).
-
-    If `readme_repo_rel_dir` is None (repo root couldn't be determined),
-    local references are left as-is and merely reported as warnings.
-    """
-    inner_html = convert_markdown_to_html(md_text)
-
-    if readme_repo_rel_dir is None:
-        local_refs = find_local_references(inner_html)
-        warnings = [
-            f"repo root not found; left local reference unresolved: {ref}"
-            for ref in local_refs
-        ]
-    else:
-        inner_html, warnings = rewrite_local_references(inner_html, readme_repo_rel_dir, raw_base)
-
-    full_html = f'<div class="custom-markdown">\n{inner_html}\n</div>\n'
-    return full_html, warnings
-
-
-# ---------------------------------------------------------------------------
-# Directory scanning / file I/O
-# ---------------------------------------------------------------------------
-
-SCRIPT_NAME = Path(__file__).name
-
-
-def _generated_banner_lines(source_display: str, generated_at: str) -> list[str]:
-    return [
-        "GENERATED FILE -- DO NOT EDIT DIRECTLY.",
-        f"Generated by {SCRIPT_NAME} from {source_display}",
-        f"Generated at: {generated_at}",
-        "Edit the source file instead and re-run the generator.",
-    ]
-
-
-def _html_comment_block(lines: list[str]) -> str:
-    body = "\n".join(f"  {line}" for line in lines)
-    return f"<!--\n{body}\n-->"
-
-
-def _source_display_path(source_path: Path, repo_root: Path | None, scan_root: Path) -> str:
-    """Best-effort human-readable path to the source file for the banner:
-    repo-root-relative if we know it, else scan-root-relative, else just
-    the filename."""
-    resolved = source_path.resolve()
-    for base in (repo_root, scan_root):
-        if base is not None:
-            try:
-                return resolved.relative_to(base).as_posix()
-            except ValueError:
-                continue
-    return source_path.name
-
-
-def find_source_files(scan_root: Path, source_name: str) -> list[Path]:
-    """Find `source_name` (case-insensitive) directly inside each immediate
-    sub-directory of scan_root."""
-    sources = []
-    if not scan_root.is_dir():
-        return sources
-
-    candidate_names = {source_name, source_name.lower(), source_name.upper(), source_name.title()}
-
-    for entry in sorted(scan_root.iterdir()):
-        if not entry.is_dir():
-            continue
-        for candidate_name in candidate_names:
-            candidate = entry / candidate_name
-            if candidate.is_file():
-                sources.append(candidate)
-                break
-    return sources
-
-
-def process_mod_page(
-    source_path: Path,
-    out_dir: Path,
-    repo_root: Path | None,
-    scan_root: Path,
-    raw_base: str,
-    readme_name: str,
-    generated_at: str,
-    dry_run: bool,
-    verbose: bool,
-) -> None:
-    mod_name = source_path.parent.name
-    mod_dir = source_path.parent
-    readme_dest = mod_dir / readme_name
-    itch_dest_dir = out_dir / mod_name
-    itch_dest_file = itch_dest_dir / "description.html"
-
-    source_text = source_path.read_text(encoding="utf-8")
-
-    readme_text, readme_warnings = render_markdown_for_target(source_text, "readme")
-    itch_markdown, itch_warnings = render_markdown_for_target(source_text, "itch")
-
-    repo_rel_dir = None
-    if repo_root is not None:
-        repo_rel_dir = mod_dir.resolve().relative_to(repo_root).as_posix()
-        if repo_rel_dir == ".":
-            repo_rel_dir = ""
-
-    itch_html, rewrite_warnings = build_description_html(itch_markdown, repo_rel_dir, raw_base)
-
-    source_display = _source_display_path(source_path, repo_root, scan_root)
-    banner = _html_comment_block(_generated_banner_lines(source_display, generated_at))
-    readme_text = f"{banner}\n\n{readme_text}"
-    itch_html = f"{banner}\n{itch_html}"
-
-    warnings = (
-        [f"[readme] {w}" for w in readme_warnings]
-        + [f"[itch]   {w}" for w in itch_warnings]
-        + [f"[itch]   {w}" for w in rewrite_warnings]
-    )
-
-    if verbose or warnings:
-        print(f"[{mod_name}] {source_path}")
-        print(f"    -> {readme_dest}")
-        print(f"    -> {itch_dest_file}")
-    for warning in warnings:
-        print(f"  ! {warning}")
-
-    if dry_run:
+def write_if_changed(path: Path, content: str, dry_run: bool) -> None:
+    if path.is_file() and path.read_text(encoding="utf-8") == content:
         return
-
-    readme_dest.write_text(readme_text, encoding="utf-8")
-    itch_dest_dir.mkdir(parents=True, exist_ok=True)
-    itch_dest_file.write_text(itch_html, encoding="utf-8")
-
-
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
-
-def parse_args(argv: list[str]) -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parent
-    default_root = script_dir.parent
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=default_root,
-        help=f"Directory to scan for */<source-name> files (default: {default_root})",
-    )
-    parser.add_argument(
-        "--source-name",
-        default="page.md",
-        help="Filename of the shared source markdown in each mod directory "
-             "(default: page.md). This must NOT be README.md itself -- "
-             "writing the stripped-down README back over the only copy of "
-             "the source would permanently delete the itch-only content.",
-    )
-    parser.add_argument(
-        "--readme-name",
-        default="README.md",
-        help="Filename to write the README-facing output as, next to the "
-             "source file (default: README.md).",
-    )
-    parser.add_argument(
-        "--out-dir",
-        type=Path,
-        default=script_dir,
-        help=f"Where to create <ModName>/description.html output folders "
-             f"(default: this script's directory, {script_dir})",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Report what would be converted without writing files.",
-    )
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=None,
-        help="Path to the git repo root, used to compute each source file's "
-             "location for rewriting local references. Auto-detected via "
-             "`git rev-parse --show-toplevel` if not given.",
-    )
-    parser.add_argument(
-        "--raw-base",
-        default=DEFAULT_GITHUB_RAW_BASE,
-        help=f"Base raw.githubusercontent.com URL local references are "
-             f"resolved against (default: {DEFAULT_GITHUB_RAW_BASE})",
-    )
-    parser.add_argument(
-        "-v", "--verbose",
-        action="store_true",
-        help="Print each source file found/converted.",
-    )
-    return parser.parse_args(argv)
+    print(f"  {'would write' if dry_run else 'wrote'} {path}")
+    if not dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
 
 
-def main(argv: list[str]) -> int:
-    args = parse_args(argv)
-    scan_root = args.root.resolve()
-    out_dir = args.out_dir.resolve()
+def main() -> int:
+    here = Path(__file__).resolve().parent
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", type=Path, default=here.parent)
+    ap.add_argument("--out-dir", type=Path, default=here)
+    ap.add_argument("--repo-root", type=Path)
+    ap.add_argument("--mods", type=Path, default=here / "mods.csv")
+    ap.add_argument("--contributors", type=Path, default=here / "contributors.csv")
+    ap.add_argument("--source-name", default="page.md")
+    ap.add_argument("--ref", default="main", help="branch, tag or commit for links")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+    if args.source_name.lower() == "readme.md":
+        ap.error("the source can't be README.md, it would be overwritten")
 
-    if args.source_name.lower() == args.readme_name.lower():
-        sys.exit(
-            "--source-name and --readme-name can't be the same file: the "
-            "source needs to survive independently of the generated README, "
-            "or itch-only content would be lost the moment README.md is "
-            "regenerated."
-        )
+    repo = args.repo_root
+    if repo is None:
+        try:
+            repo = Path(subprocess.run(
+                ["git", "-C", str(args.root), "rev-parse", "--show-toplevel"],
+                capture_output=True, text=True, check=True).stdout.strip())
+        except (OSError, subprocess.CalledProcessError):
+            ap.error("can't find the git repo; pass --repo-root")
+    repo = repo.resolve()
 
-    repo_root = args.repo_root.resolve() if args.repo_root else find_repo_root(scan_root)
-    if repo_root is None:
-        print(
-            "! Could not determine the git repo root (not a git checkout, or "
-            "git isn't available). Local image/link references will be left "
-            "as-is and only reported, not rewritten. Pass --repo-root to fix "
-            "this."
-        )
-    elif args.verbose:
-        print(f"Repo root: {repo_root}")
-        print(f"Raw base:  {args.raw_base}")
+    mods = load_mods(args.mods, repo, args.out_dir.resolve(), args.source_name)
 
-    sources = find_source_files(scan_root, args.source_name)
+    contributors = load_contributors(args.contributors)
 
+    sources = sorted(args.root.resolve().glob(f"*/{args.source_name}"))
     if not sources:
-        print(f"No {args.source_name} files found in sub-directories of {scan_root}")
-        return 0
+        print(f"No {args.source_name} files found under {args.root}")
 
-    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-
-    print(f"Scanning {scan_root} -> found {len(sources)} {args.source_name} file(s)")
     for source_path in sources:
-        process_mod_page(
-            source_path, out_dir, repo_root, scan_root, args.raw_base, args.readme_name,
-            generated_at, args.dry_run, args.verbose,
-        )
+        page_dir = source_path.parent
+        source = source_path.read_text(encoding="utf-8-sig")
+        banner = BANNER.format(Path(os.path.relpath(source_path, repo)).as_posix())
+        warnings: list[str] = []
 
-    if args.dry_run:
-        print("(dry run: no files were written)")
-    else:
-        print(f"Done. description.html written under {out_dir}; "
-              f"README.md written next to each {args.source_name}")
+        readme = preprocess(source, "readme", page_dir, repo, mods,
+                            contributors, warnings)
+        # in the README, point page.md links at the generated README.md
+        masked, saved = mask_code(readme)
+        masked = re.sub(rf"(\]\([^)\s]*?){re.escape(args.source_name)}(?=[)#])",
+                        r"\1README.md", masked)
+        readme = unmask(masked, saved)
 
+        itch_md = preprocess(source, "itch", page_dir, repo, mods,
+                            contributors, warnings)
+        html = render_html(itch_md, page_dir, repo, args.ref, mods, warnings)
+
+        write_if_changed(page_dir / "README.md", f"{banner}\n{readme}", args.dry_run)
+        write_if_changed(args.out_dir / page_dir.name / "description.html",
+                         banner + html, args.dry_run)
+        for warning in dict.fromkeys(warnings):
+            print(f"  ! [{page_dir.name}] {warning}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    raise SystemExit(main())

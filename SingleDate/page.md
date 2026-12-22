@@ -15,6 +15,14 @@ With the [Digital Art Collection DLC](https://store.steampowered.com/app/1928520
 
 The single date cg's are currently all sketches. Art takes me a very long time, if you want to help me afford to pay other people to do it for me consider donating here or via [Patreon](https://www.patreon.com/onesuchkeeper).
 
+<!-- readme-only -->
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
+<!-- /readme-only -->
+
 <!-- itch-only -->
 ### Installation
 * Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
@@ -23,6 +31,6 @@ The single date cg's are currently all sketches. Art takes me a very long time, 
 (The folder must be `SingleDate`! If it's something like `SingleDate_v1.x.x`, take the `SingleDate` folder out of that one!)
 <!-- /itch-only -->
 
-## Contributions
-
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
+<!-- contributions
+OneSuchKeeper: Developer
+-->

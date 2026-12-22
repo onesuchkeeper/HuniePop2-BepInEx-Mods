@@ -8,6 +8,13 @@ On its own this mod doesn't affect gameplay, but it does provide handling and ut
 
 It is highly recommended you also install **Hp2BaseModTweaks**, which provides modded UI support and extra options. You should always use **Hp2BaseModTweaks** unless it conflicts with another mod.
 
+<!-- readme-only -->
+<!-- dependencies
+HuniePop2
+BepInEx
+-->
+<!-- /readme-only -->
+
 ## Installation
 
 The Hp2BaseMod is built on [BepInEx](https://docs.bepinex.dev/articles/user_guide/installation/index.html). You must install BepInEx to run it or any dependent mods. See [the tutorial](https://onesuchkeeper.itch.io/hp2basemod/devlog/1321045/hp2basemod-installation-guide) for more information.
@@ -24,15 +31,7 @@ Other mods based on the Hp2BaseMod must also be placed in:
 
 ## Dependent Mods
 
-[![HuniePop Ultimate](../ItchPages/HuniePopUltimate/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-huniepop-ultimate)
-[![Randomizer](../ItchPages/Randomizer/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-randomizer)
-[![Repeat Threesome](../ItchPages/RepeatThreesome/cover.png)](https://onesuchkeeper.itch.io/repeat-threesome)
-[![Anniversary Title](../ItchPages/AnniversaryTitle/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-anniversary-title)
-[![Xtra Locations](../ItchPages/ExtraLocations/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-xtra-locations)
-[![Single Date](../ItchPages/SingleDate/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-single-date)
-[![Expanded Wardrobe](../ItchPages/ExpandedWardrobe/cover.png)](https://scallycapfan.itch.io/expanded-wardrobe)
-[![Hiragana Logo](../ItchPages/HiraganaLogo/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-hiragana-logo)
-[![Mid Relationship Photos](../ItchPages/MidSingleDatePhotos/cover.png)](https://scallycapfan.itch.io/mid-relationship-photos)
+<!-- mod-grid -->
 
 <!-- itch-only -->
 ## Development
@@ -57,3 +56,7 @@ All money earned from donations will go towards paying artists and voice actors 
 You can donate here on itch, or [donate via Patreon](https://www.patreon.com/onesuchkeeper) to see in-development art/builds and vote on stuff.
 
 All of my fan projects will eventually be published for free. You do not need to donate.
+
+<!-- contributions
+OneSuchKeeper: Developer
+-->

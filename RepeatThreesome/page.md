@@ -7,8 +7,13 @@ Allows repeatable threesomes and more in the game [HuniePop 2 - Double Date](htt
 * Toggleable nudity during bonus rounds
 * Toggleable location requirement for threesomes
 
-## Installation
-To install, first download the Hp2BaseMod, then download, unzip and place the RepeatThreesome folder in BepInEx/plugins
+<!-- readme-only -->
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
+<!-- /readme-only -->
 
 <!-- itch-only -->
 ## Installation
@@ -18,7 +23,7 @@ To install, first download the Hp2BaseMod, then download, unzip and place the Re
 (The folder must be `RepeatThreesome`! If it's something like `RepeatThreesome_v1.x.x`, take the `RepeatThreesome` folder out of that one!)
 <!-- /itch-only -->
 
-## Contributions
-
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
-* **Artist**: SilverwoodWord ([Twitter](https://x.com/SilverwoodWork))
+<!-- contributions
+OneSuchKeeper: Developer & Ui
+SilverwoodWork: Polly Artist
+-->

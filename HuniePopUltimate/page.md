@@ -40,6 +40,14 @@ The first time the mod runs, it will take significantly longer to start while it
 On subsequent runs the mod still needs to process a lot of data, expect a longer startup time.
 For me it takes about 20 seconds, but your time will vary.
 
+<!-- readme-only -->
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
+<!-- /readme-only -->
+
 <!-- itch-only -->
 ## Installation
 * Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
@@ -54,9 +62,9 @@ HuniePop Ultimate works best when paired with [Single Date](https://onesuchkeepe
 
 Or with both!
 
-[![Single Date](../ItchPages/SingleDate/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-single-date)
-[![Randomizer](../ItchPages/Randomizer/cover.png)](https://onesuchkeeper.itch.io/huniepop-2-randomizer)
+<!-- mod-grid: SingleDate, Randomizer -->
 
-## Contributions
-
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
+<!-- contributions
+OneSuchKeeper: Developer
+SilverwoodWork: Hp1 Charm Artist
+-->

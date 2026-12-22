@@ -7,11 +7,11 @@ Adds a new logo featuring Hiragana to [HuniePop 2 - Double Date](https://huniepo
 * A new logo for the title screen
 
 <!-- readme-only -->
-## Dependencies
-
-* [**HuniePop 2 - Double Date**](https://huniepop2doubledate.com/)
-* [**BepInEx**](https://github.com/BepInEx/BepInEx/releases)
-* [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
+<!-- dependencies
+HuniePop2
+BepInEx
+Hp2BaseMod
+-->
 <!-- /readme-only -->
 
 <!-- itch-only -->
@@ -22,7 +22,7 @@ Adds a new logo featuring Hiragana to [HuniePop 2 - Double Date](https://huniepo
 (The folder must be `HiraganaLogo`! If it's something like `HiraganaLogo_v1.x.x`, take the `HiraganaLogo` folder out of that one!)
 <!-- /itch-only -->
 
-## Contributions
-
-* **Developer**: OneSuchKeeper ([Linktree](https://linktr.ee/onesuchkeeper))
-* **Artist**: SilverwoodWord ([Twitter](https://x.com/SilverwoodWork))
+<!-- contributions
+SilverwoodWork: Artist
+OneSuchKeeper: Developer
+-->

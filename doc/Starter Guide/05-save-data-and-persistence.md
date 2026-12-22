@@ -23,7 +23,7 @@ To solve this, `Hp2BaseMod` introduces an isolated save architecture:
 
 ## 2. Save/Load Lifecycle (Stripping & Injection)
 
-`Hp2BaseMod` uses Harmony patches on `GamePersistence` (`Save`, `Load`, `Reset`, `Init`) to automatically manage data stripping and injection.
+`Hp2BaseMod` uses Harmony patches (`GamePersistencePatches` on `GamePersistence.Save`, and `SaveFilePatches` on `SaveFile` / `SaveData` / `GamePersistence`) together with `SavePipeline` to automatically manage data stripping, injection, and cleaning.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -35,7 +35,7 @@ To solve this, `Hp2BaseMod` introduces an isolated save architecture:
   PreSave Event Raised (`ModEvents.PreGameSave`)
          │
          ▼
-  ModInterface.StripSave(saveData)
+  ModInterface.StripSave(saveData)  [internal]
    ├── Extract modded unlocked codes, extra save slots (>4), custom girls/pairs
    ├── Strip custom inventory items, store products, & finder slots
    └── Write isolated mod state to `ModSaveData.json`
@@ -57,11 +57,11 @@ To solve this, `Hp2BaseMod` introduces an isolated save architecture:
   Read vanilla `HP2SaveData1.dat`
          │
          ▼
-  ModInterface.InjectSave(saveData)
+  ModInterface.InjectSave(saveData)  [internal]
    └── Re-inject modded codes, extra files, inventory items, and girls from `ModSaveData.json`
          │
          ▼
-  CleanSave(saveData)
+  SavePipeline.Clean(saveData)
    └── Verify all runtime IDs against current `ModData`. Replace orphan/missing IDs with safe defaults.
 ```
 
@@ -69,7 +69,7 @@ To solve this, `Hp2BaseMod` introduces an isolated save architecture:
 
 ## 3. Custom Per-Mod Save Persistence
 
-In addition to automatically tracking custom game definitions (items, girls, locations), `Hp2BaseMod` allows dependant mods to write their own persistant state inside `ModSaveData.json`.
+In addition to automatically tracking custom game definitions (items, girls, locations), `Hp2BaseMod` allows dependant mods to write their own persistent state inside `ModSaveData.json`.
 
 ### `SetSourceSave` & `GetSourceSave`
 
@@ -89,7 +89,7 @@ public class MyModPlugin : Hp2BaseModPlugin
 {
     private MyModSaveState _saveState = new MyModSaveState();
 
-    public MyModPlugin() : base(MyPluginInfo.PLUGIN_NAME) { }
+    public MyModPlugin() : base(MyPluginInfo.PLUGIN_GUID) { }
 
     protected override void Awake()
     {
@@ -125,13 +125,13 @@ public class MyModPlugin : Hp2BaseModPlugin
 
 ## 4. Graceful Degradation & Fallback Defaults
 
-When a save file that previously used modded content is loaded without the corresponding mods active, `GamePersistencePatches.CleanSave` automatically sanitizes the `SaveData`:
+When a save file that previously used modded content is loaded without the corresponding mods active, `SavePipeline.Clean` automatically sanitizes the `SaveData`:
 
 | Modded Data Type | Clean/Fallback Strategy |
 | :--- | :--- |
-| **Wardrobe Girl ID** | Defaults to Ashley (`Girls.Ashley`) if modded girl ID cannot be resolved. |
-| **File Icon Girl ID** | Defaults to Kyu (`Girls.Kyu`) if modded girl ID is missing. |
-| **Current Location / Girl Pair** | If location or pair is missing/unresolved, resets location to Hotel Room (`Locations.HotelRoom`) and clears active pair. |
+| **Wardrobe Girl ID** | Defaults to Ashley (`GirlId.Ashley`) if modded girl ID cannot be resolved. |
+| **File Icon Girl ID** | Defaults to Kyu (`GirlId.Kyu`) if modded girl ID is missing. |
+| **Current Location / Girl Pair** | If location or pair is missing/unresolved, resets location to Hotel Room (`LocationId.HotelRoom`) and clears active pair. |
 | **Hairstyle / Outfit Index** | Defaults to the girl's `DefaultHairstyleIndex` or `DefaultOutfitIndex` if the index exceeds active body styles. |
 | **Inventory / Store Product** | Replaces unresolved modded item IDs with empty/invalid slots (`itemId = -1`). |
 | **Unlocked Codes / Questions** | Strips unresolvable code and question runtime IDs from the unlocked list. |

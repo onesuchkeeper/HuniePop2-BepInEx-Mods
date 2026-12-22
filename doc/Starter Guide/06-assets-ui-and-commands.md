@@ -1,6 +1,6 @@
 # Assets, UI, and Commands in Hp2BaseMod
 
-This guide covers working with internal and external assets using `AssetProvider`, creating custom in-game terminal commands via `ICommand`, and building safe UI modifications using `UiPatchController<T>` and `Hp2ButtonWrapper`.
+This guide covers working with internal and external assets using `AssetProvider`, creating custom in-game terminal commands via `ICommand`, and building safe UI modifications using `[UiHandler]` pools (`ModInterface.Ui`), `UiPatchController<T>`, and `Hp2ButtonWrapper`.
 
 ---
 
@@ -99,14 +99,17 @@ namespace MyCustomMod
         public bool Invoke(string[] inputs, out string result)
         {
             int amount = 1;
-            if (inputs.Length > 0 && int.TryParse(inputs[0], out int parsed))
+            if (inputs.Length > 0)
             {
-                amount = parsed;
-            }
-            else
-            {
-                result = $"Failed to parse {amount} as an integer.";
-                return false;
+                if (int.TryParse(inputs[0], out int parsed))
+                {
+                    amount = parsed;
+                }
+                else
+                {
+                    result = $"Failed to parse '{inputs[0]}' as an integer.";
+                    return false;
+                }
             }
 
             for (int i = 0; i < amount; i++)
@@ -141,9 +144,34 @@ In the HuniePop 2 Cellphone Code App:
 
 ## 3. UI Modification Framework
 
+### Priority-Claimed UI Handlers (`[UiHandler]` & `ModInterface.Ui`)
+
+For supported vanilla UI components (32 pools on `ModInterface.Ui`, including `FinderApp`, `FinderSlot`, `GirlSlot`, `PairSlot`, `GiftsApp`, `LevelMeter`, `TooltipItem`, `PhotosWindow`, and `BackgroundArt`), `Hp2BaseMod` eliminates the need for manual Harmony patches.
+
+1. Declare a `partial` class inheriting from the target pool's `UiHandler` base class (e.g., `LevelMeterUiHandler`).
+2. Decorate it with `[UiHandler(typeof(TargetUiType))]`.
+3. Ensure your `Hp2BaseModPlugin` class is declared `partial` and calls `base.Awake()`—the analyzer automatically registers the handler in `ModInterface.Ui`.
+4. Override `Priority` if your handler needs to outrank another mod's handler claiming the same UI instance.
+
+```csharp
+using Hp2BaseMod;
+
+[UiHandler(typeof(UiAppLevelMeter))]
+public partial class CustomLevelMeterHandler : LevelMeterUiHandler
+{
+    public override int Priority => 10;
+
+    public override void Populate(UiAppLevelMeter meter)
+    {
+        // _core is generated automatically by [UiHandler]
+        _core.meterFront.fillAmount = 0.5f;
+    }
+}
+```
+
 ### Asynchronous UI Management (`UiPatchController<T>`)
 
-Directly modifying Unity UI elements in standard Harmony patches can lead to layout timing glitches or missing references. `UiPatchController<T>` provides a safe, structured pipeline for attaching custom UI logic to base MonoBehaviours.
+For custom or unpooled UI components where `ModInterface.Ui` does not have a handler pool, modifying Unity UI elements in raw Harmony patches can cause layout timing glitches. `UiPatchController<T>` provides a structured coroutine pipeline for attaching custom UI logic to base MonoBehaviours.
 
 #### Pipeline Phases:
 1. **`Start()`**: Triggered via a Harmony prefix on `T.Start()`. Calls `OnAttach()`.
@@ -182,21 +210,14 @@ public class CustomPhoneAppController : UiPatchController<UiCellphoneApp>
 
 ### Button Wrappers (`Hp2ButtonWrapper`)
 
-`Hp2ButtonWrapper` provides reflection-based access to `ButtonBehavior` transition definitions (`f_overTransitions`, `f_downTransitions`, `f_disableTransitions`), allowing modders to easily override hover/click visual effects or attach custom sprites.
+`Hp2ButtonWrapper` wraps a `ButtonBehavior` and its Unity UI components (`GameObject`, `CanvasRenderer`, `RectTransform`, `Image`), and provides `MakeCellphoneButton` to construct a cellphone-style button with `OVER` sprite, `DOWN` scale, and `DISABLE` alpha transitions.
 
 ```csharp
 using Hp2BaseMod.Ui;
-using UnityEngine.UI;
+using UnityEngine;
 
-public void ModifyButtonVisuals(ButtonBehavior button, Sprite newHoverSprite)
+public Hp2ButtonWrapper CreateCustomButton(Sprite normalSprite, Sprite hoverSprite, AudioKlip pressedSfx)
 {
-    var wrapper = new Hp2ButtonWrapper(button);
-
-    // Modify or inspect button transition definitions safely
-    var overTransition = button.GetStateTransition(ButtonBehaviorState.OVER);
-    if (overTransition != null)
-    {
-        overTransition.sprite = newHoverSprite;
-    }
+    return Hp2ButtonWrapper.MakeCellphoneButton("CustomButton", normalSprite, hoverSprite, pressedSfx);
 }
 ```

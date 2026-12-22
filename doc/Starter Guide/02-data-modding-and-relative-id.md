@@ -47,8 +47,7 @@ The `AddDataMod` method accepts data mod instances (such as `LocationDataMod`, `
 ModInterface.DataMod.AddDataMod(new LocationDataMod(MyModLocations.SecretBeach, InsertStyle.replace)
 {
     LocationName = "Secret Beach",
-    LocationType = LocationType.DATE,
-    DefaultStyle = Styles.Water,
+    DefaultStyle = StyleId.Water,
     BgMusic = new AudioKlipInfo()
     {
         AudioClipInfo = new AudioClipInfo()
@@ -80,8 +79,8 @@ ModInterface.DataMod.AddDataMod(new LocationDataMod(MyModLocations.SecretBeach, 
 * `FavQuestionDataMod` (`GameDataType.Question`)
 * `PhotoDataMod`, `EnergyDataMod`, `DialogTriggerDataMod`, `DlcDataMod`
 
-### Registering Sub-Systems (`AddData`)
-For non-definition objects associated with a `RelativeId`, use `AddData`:
+### Registering Sub-Systems (`AddData` / `AddExp`)
+For non-definition objects associated with a `RelativeId`, use `AddData` (or `AddExp` for stat/EXP displays):
 * `AddData(RelativeId, IItemGiftHandler)`
 * `AddData(RelativeId, IItemStoreHandler)`
 * `AddData(RelativeId, IPuzzleResource)`
@@ -89,6 +88,9 @@ For non-definition objects associated with a `RelativeId`, use `AddData`:
 * `AddData(RelativeId, IAffection)`
 * `AddData(RelativeId, IPuzzleStatusGirlState)`
 * `AddData(RelativeId, UiDollSpecialEffect)`
+* `AddData<T>(RelativeId, IGameStateFactory<T>) where T : IGameStatePayload`
+* `AddData(RelativeId, IPuzzleStateFactory)`
+* `AddExp(IExpInfo)`
 
 ### Understanding `InsertStyle`
 When creating a `DataMod`, you specify an `InsertStyle` parameter which determines how properties are applied to target definitions:
@@ -117,15 +119,15 @@ Once data mods are applied, `ModInterface.GameData` provides a unified `GameDefi
 
 ```csharp
 // Looking up definitions by RelativeId
-GirlDefinition lola = ModInterface.GameData.GetGirl(Girls.Lola);
-LocationDefinition volcano = ModInterface.GameData.GetLocation(Locations.VolcanoTop);
+GirlDefinition lola = ModInterface.GameData.GetGirl(GirlId.Lola);
+LocationDefinition volcano = ModInterface.GameData.GetLocation(LocationId.VolcanoTop);
 ItemDefinition smoothie = ModInterface.GameData.GetItem(mySmoothieRelativeId);
 
 // Generic lookup by GameDataType and RelativeId
 Definition def = ModInterface.GameData.GetDefinition(GameDataType.Location, MyModLocations.SecretBeach);
 
-// Lookup by runtime integer ID
-GirlDefinition girlByRuntime = ModInterface.GameData.GetGirl(new RelativeId(-1, 1)); // Vanilla Lola
+// Lookup by RelativeId (Vanilla Lola)
+GirlDefinition girlByRuntime = ModInterface.GameData.GetGirl(new RelativeId(-1, 1));
 ```
 
 ### Specialized Sub-System Lookups
@@ -133,7 +135,7 @@ GirlDefinition girlByRuntime = ModInterface.GameData.GetGirl(new RelativeId(-1, 
 IAffection talentAffection = ModInterface.GameData.GetAffection(PuzzleAffectionId.Talent);
 IPuzzleResource movesResource = ModInterface.GameData.GetPuzzleResource(PuzzleResourceId.Moves);
 ITokenHandler tokenHandler = ModInterface.GameData.GetTokenHandler(TokenHandlerId.Default);
-IItemStoreHandler storeHandler = ModInterface.GameData.GetItemStoreHandler(ItemTypes.DateGift);
+IItemStoreHandler storeHandler = ModInterface.GameData.GetItemStoreHandler(ItemTypeId.DateGift);
 ```
 
 ### ID Translation Helpers
@@ -150,9 +152,7 @@ RelativeId relId = ModInterface.Data.GetDataId(GameDataType.Location, runtimeId)
 RelativeId girlRelId = ModInterface.Data.GetDataId(someGirlDefinition);
 ```
 
-GameData classes also have extensions in the Hp2BaseMod that make this easier when working from a base game instance
+GameData classes also have extensions in the Hp2BaseMod that make this easier when working from a base game instance:
 ```csharp
-
 RelativeId girlRelId = someGirlDefinition.ModId();
-
 ```
