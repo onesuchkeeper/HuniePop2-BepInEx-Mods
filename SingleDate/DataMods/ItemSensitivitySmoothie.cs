@@ -9,74 +9,77 @@ namespace SingleDate;
 /// The sensitivity smoothie, a store item the player gives to a girl in the sim to earn sensitivity EXP, plus the
 /// two display only items (EXP and level) used for the sensitivity tooltips. Ids are local to this mod.
 /// </summary>
-internal static class ItemSensitivitySmoothie
+[DataMod(typeof(ItemDefinition))]
+internal sealed class ItemSensitivitySmoothie : ItemDataMod
 {
     /// <summary>The smoothie the player buys and gives.</summary>
     public static RelativeId SmoothieId => _smoothieId;
-    private static RelativeId _smoothieId;
+    private static readonly RelativeId _smoothieId = new RelativeId(Plugin.ModId, 0);
 
     /// <summary>Display only item, the tooltip for sensitivity EXP.</summary>
     public static RelativeId Exp => _expId;
-    private static RelativeId _expId;
+    private static readonly RelativeId _expId = new RelativeId(Plugin.ModId, 1);
 
     /// <summary>Display only item, the plate for the current sensitivity level.</summary>
     public static RelativeId Level => _levelId;
-    private static RelativeId _levelId;
+    private static readonly RelativeId _levelId = new RelativeId(Plugin.ModId, 2);
 
-    /// <summary>Adds the smoothie, EXP and level items and registers the smoothie's gift handler.</summary>
-    public static void AddDataMods(AssetBundle assetBundle)
+    private static SpriteInfoSprite CreateSpriteInfo()
+        => new SpriteInfoSprite(Plugin.AssetBundle.LoadAsset<Sprite>("item_smoothie_sensitivity"));
+
+    /// <summary>Initializes the sensitivity smoothie item data mod.</summary>
+    public ItemSensitivitySmoothie() : base(SmoothieId, InsertStyle.replace)
     {
-        _smoothieId = new RelativeId(State.ModId, 0);
-        _expId = new RelativeId(State.ModId, 1);
-        _levelId = new RelativeId(State.ModId, 2);
+        ItemSpriteInfo = CreateSpriteInfo();
+        ItemName = "Sensitivity Smoothie";
+        ItemDescription = "+1 [[broken]@Sensitivity] EXP.";
+        // Tooltip color 6 is shared by all the sensitivity items so they match.
+        TooltipColorIndex = 6;
+        StoreCost = 5;
+        CategoryPrefix = "Smoothie";
+        CategoryDescription = "Sensitivity";
+        IsPerishable = true;
+        // Uses the base game's energy definition 6.
+        EnergyDefinitionID = new RelativeId(-1, 6);
+        // No store section preference.
+        StoreSectionPreference = false;
+        ItemGiftHandlerId = ItemGiftHandlers.SensitivitySmoothie;
+        ItemStoreHandlerId = ItemTypeId.Smoothie;
+    }
 
-        var spriteInfo = new SpriteInfoSprite(assetBundle.LoadAsset<Sprite>("item_smoothie_sensitivity"));
-
-        ModInterface.DataMod.AddData(ItemGiftHandlers.SensitivitySmoothie, new GiftHandler());
-
-        ModInterface.DataMod.AddDataMod(new ItemDataMod(_smoothieId, InsertStyle.replace)
+    /// <summary>Display only item, the tooltip for sensitivity EXP.</summary>
+    [DataMod(typeof(ItemDefinition))]
+    internal sealed class ExpItemDataMod : ItemDataMod
+    {
+        public ExpItemDataMod() : base(Exp, InsertStyle.replace)
         {
-            ItemSpriteInfo = spriteInfo,
-            ItemName = "Sensitivity Smoothie",
-            ItemDescription = "+1 [[broken]@Sensitivity] EXP.",
-            // Tooltip color 6 is shared by all the sensitivity items so they match.
-            TooltipColorIndex = 6,
-            StoreCost = 5,
-            CategoryPrefix = "Smoothie",
-            CategoryDescription = "Sensitivity",
-            IsPerishable = true,
-            // Uses the base game's energy definition 6.
-            EnergyDefinitionID = new RelativeId(-1, 6),
-            // No store section preference.
-            StoreSectionPreference = false,
-            ItemGiftHandlerId = ItemGiftHandlers.SensitivitySmoothie,
-            ItemStoreHandlerId = ItemTypeId.Smoothie,
-        });
+            ItemSpriteInfo = CreateSpriteInfo();
+            ItemName = "Sensitivity EXP";
+            ItemDescription = "Earn [[broken]@Sensitivity] EXP by giving [[broken]@Sensitivity] smoothies to girls.";
+            TooltipColorIndex = 6;
+            CategoryDescription = "+(NUM0) EXP until Level (NUM1)";
+        }
+    }
 
-        ModInterface.DataMod.AddDataMod(new ItemDataMod(_expId, InsertStyle.replace)
+    /// <summary>Display only item, the plate for the current sensitivity level.</summary>
+    [DataMod(typeof(ItemDefinition))]
+    internal sealed class LevelItemDataMod : ItemDataMod
+    {
+        public LevelItemDataMod() : base(Level, InsertStyle.replace)
         {
-            ItemSpriteInfo = spriteInfo,
-            ItemName = "Sensitivity EXP",
-            ItemDescription = "Earn [[broken]@Sensitivity] EXP by giving [[broken]@Sensitivity] smoothies to girls.",
-            TooltipColorIndex = 6,
-            CategoryDescription = "+(NUM0) EXP until Level (NUM1)"
-        });
-
-        ModInterface.DataMod.AddDataMod(new ItemDataMod(_levelId, InsertStyle.replace)
-        {
-            ItemName = "Sensitivity Level (LEVEL)",
-            ItemDescription = "[[broken]@Broken Heart] token matches will yield [[broken]-(13-(NUM0))%] Affection.",
-            TooltipColorIndex = 6,
-            CategoryPrefix = "Affection Level",
-            CategoryDescription = "Sensitivity"
-        });
+            ItemName = "Sensitivity Level (LEVEL)";
+            ItemDescription = "[[broken]@Broken Heart] token matches will yield [[broken]-(13-(NUM0))%] Affection.";
+            TooltipColorIndex = 6;
+            CategoryPrefix = "Affection Level";
+            CategoryDescription = "Sensitivity";
+        }
     }
 
     /// <summary>
     /// Handles giving the smoothie. Giving one adds one sensitivity EXP and costs the girl a stamina, and is only
     /// allowed in the sim while the girl has stamina and sensitivity isn't maxed.
     /// </summary>
-    private class GiftHandler : IItemGiftHandler
+    internal class GiftHandler : IItemGiftHandler
     {
         /// <summary>True in the sim, when the girl has stamina and sensitivity isn't maxed.</summary>
         public bool CanGive(ExpandedItemDefinition item, 

@@ -122,20 +122,6 @@ internal partial class Plugin : Hp2BaseModPlugin
         // Must be before anything that uses State.ModId.
         State.On_Plugin_Awake();
 
-        // girls
-        GirlNobody.AddDataMods();
-
-        // The sensitivity smoothie and the items used to display sensitivity EXP and level.
-        ItemSensitivitySmoothie.AddDataMods(_assetBundle);
-
-        // Cutscenes the single pairs use, see CutsceneIds.
-        SingleDateMeetingCutscene.AddDataMods();
-        SingleDateAttractCutscene.AddDataMods();
-        SingleDatePreSexCutscene.AddDataMods();
-        SingleDatePostSexCutscene.AddDataMods();
-        SingleDateSuccessCutscene.AddDataMods();
-        BonusRoundSuccessCutscene.AddDataMods();
-
         // Sex photos, the default is used by the single pairs and the others are each girl's own.
         AddPhotoMod(Photos.DefaultSex, "default");
         AddPhotoMod(Photos.AbiaSex, "abia");
@@ -377,6 +363,9 @@ internal partial class Plugin : Hp2BaseModPlugin
 
             ModInterface.DataMod.AddDataMod(mod);
         }
+
+        // Gift handler for the sensitivity smoothie.
+        ModInterface.DataMod.AddData(ItemGiftHandlers.SensitivitySmoothie, new ItemSensitivitySmoothie.GiftHandler());
 
         // states
         ModInterface.DataMod.AddData(PuzzleStatusGirlStateId.SingleDateUpset, new SingleDateUpsetGirlState());

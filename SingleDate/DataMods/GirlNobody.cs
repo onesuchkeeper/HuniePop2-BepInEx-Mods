@@ -11,10 +11,11 @@ namespace SingleDate;
 /// sprite empty, so she is never visible, and she is skipped by things like save data (see
 /// <see cref="SingleSaveFile.GetGirl(RelativeId)"/>).
 /// </summary>
-internal static class GirlNobody
+[DataMod(typeof(GirlDefinition))]
+internal sealed class GirlNobody : GirlDataMod
 {
-    /// <summary>Adds the Nobody girl with one body, expression, hairstyle and outfit that are all empty.</summary>
-    internal static void AddDataMods()
+    /// <summary>Initializes the Nobody girl with one body, expression, hairstyle and outfit that are all empty.</summary>
+    public GirlNobody() : base(Girls.Nobody, InsertStyle.replace)
     {
         // One empty part reused for every slot of the girl, with local id 0.
         var emptyPartId = new RelativeId(State.ModId, 0);
@@ -32,68 +33,65 @@ internal static class GirlNobody
         // Base game's neutral expression id, used as Nobody's only expression.
         var neutralExpressionId = new RelativeId(-1, (int)GirlExpressionType.NEUTRAL);
 
-        ModInterface.DataMod.AddDataMod(new GirlDataMod(Girls.Nobody, InsertStyle.replace)
+        GirlName = "Nobody";
+        // Marks her as a special character, this mod's save data skips these (see SingleSaveFile.GetGirl).
+        SpecialCharacter = true;
+
+        // Favorite and least favorite have to be something, Talent is arbitrary.
+        FavoriteAffectionId = Hp2BaseMod.PuzzleAffectionId.Talent;
+        LeastFavoriteAffectionId = Hp2BaseMod.PuzzleAffectionId.Talent;
+
+        bodies = new List<IGirlBodyDataMod>()
         {
-            GirlName = "Nobody",
-            // Marks her as a special character, this mod's save data skips these (see SingleSaveFile.GetGirl).
-            SpecialCharacter = true,
-
-            // Favorite and least favorite have to be something, Talent is arbitrary.
-            FavoriteAffectionId = Hp2BaseMod.PuzzleAffectionId.Talent,
-            LeastFavoriteAffectionId = Hp2BaseMod.PuzzleAffectionId.Talent,
-
-            bodies = new List<IGirlBodyDataMod>()
+            new GirlBodyDataMod(new RelativeId(State.ModId,0), InsertStyle.append)
             {
-                new GirlBodyDataMod(new RelativeId(State.ModId,0), InsertStyle.append)
-                {
-                    PartBody = emptyPart,
-                    PartBlink = emptyPart,
-                    PartBlushHeavy = emptyPart,
-                    PartBlushLight = emptyPart,
-                    PartMouthNeutral = emptyPart,
-                    PartNipples = emptyPart,
-                    DefaultExpressionId = neutralExpressionId,
-                    DefaultHairstyleId = emptyPartId,
-                    DefaultOutfitId = emptyPartId,
+                PartBody = emptyPart,
+                PartBlink = emptyPart,
+                PartBlushHeavy = emptyPart,
+                PartBlushLight = emptyPart,
+                PartMouthNeutral = emptyPart,
+                PartNipples = emptyPart,
+                DefaultExpressionId = neutralExpressionId,
+                DefaultHairstyleId = emptyPartId,
+                DefaultOutfitId = emptyPartId,
 
-                    expressions = new List<IBodySubDataMod<GirlExpressionSubDefinition>>(){
-                        new GirlExpressionDataMod(neutralExpressionId, InsertStyle.replace)
-                        {
-                            ExpressionType = GirlExpressionType.NEUTRAL,
-                            PartEyebrows = emptyPart,
-                            PartEyes = emptyPart,
-                            PartEyesGlow = emptyPart,
-                            PartMouthClosed = emptyPart,
-                            PartMouthOpen = emptyPart
-                        }
-                    },
-                    hairstyles = new List<IBodySubDataMod<GirlHairstyleSubDefinition>>(){
-                        new HairstyleDataMod(emptyPartId, InsertStyle.replace){
-                            Name = string.Empty,
-                            FrontHairPart = emptyPart,
-                            BackHairPart = emptyPart
-                        }
-                    },
-                    outfits = new List<IBodySubDataMod<GirlOutfitSubDefinition>>()
+                expressions = new List<IBodySubDataMod<GirlExpressionSubDefinition>>(){
+                    new GirlExpressionDataMod(neutralExpressionId, InsertStyle.replace)
                     {
-                        new OutfitDataMod(emptyPartId, InsertStyle.replace)
-                        {
-                            Name = string.Empty,
-                            OutfitPart = emptyPart
-                        }
+                        ExpressionType = GirlExpressionType.NEUTRAL,
+                        PartEyebrows = emptyPart,
+                        PartEyes = emptyPart,
+                        PartEyesGlow = emptyPart,
+                        PartMouthClosed = emptyPart,
+                        PartMouthOpen = emptyPart
+                    }
+                },
+                hairstyles = new List<IBodySubDataMod<GirlHairstyleSubDefinition>>(){
+                    new HairstyleDataMod(emptyPartId, InsertStyle.replace){
+                        Name = string.Empty,
+                        FrontHairPart = emptyPart,
+                        BackHairPart = emptyPart
+                    }
+                },
+                outfits = new List<IBodySubDataMod<GirlOutfitSubDefinition>>()
+                {
+                    new OutfitDataMod(emptyPartId, InsertStyle.replace)
+                    {
+                        Name = string.Empty,
+                        OutfitPart = emptyPart
                     }
                 }
-            },
+            }
+        };
 
-            HasAltStyles = false,
+        HasAltStyles = false;
 
-            // Empty sprites everywhere she could be shown in the cellphone.
-            CellphoneHead = emptySpriteInfo,
-            CellphoneHeadAlt = emptySpriteInfo,
-            CellphoneMiniHead = emptySpriteInfo,
-            CellphoneMiniHeadAlt = emptySpriteInfo,
-            CellphonePortrait = emptySpriteInfo,
-            CellphonePortraitAlt = emptySpriteInfo,
-        });
+        // Empty sprites everywhere she could be shown in the cellphone.
+        CellphoneHead = emptySpriteInfo;
+        CellphoneHeadAlt = emptySpriteInfo;
+        CellphoneMiniHead = emptySpriteInfo;
+        CellphoneMiniHeadAlt = emptySpriteInfo;
+        CellphonePortrait = emptySpriteInfo;
+        CellphonePortraitAlt = emptySpriteInfo;
     }
 }

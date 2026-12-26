@@ -9,22 +9,20 @@ namespace SingleDate;
 /// The cutscene (<see cref="CutsceneIds.Attract"/>) for when the pair becomes attracted: the girl says her
 /// "big move" line, then a photo from her date photo list is shown (see <see cref="ShowDatePhotoCutsceneStep"/>).
 /// </summary>
-public static class SingleDateAttractCutscene
+[DataMod(typeof(CutsceneDefinition))]
+public sealed class SingleDateAttractCutscene : CutsceneDataMod
 {
-    /// <summary>Adds the cutscene, replacing the pair's attract cutscene.</summary>
-    internal static void AddDataMods()
+    /// <summary>Initializes the cutscene, replacing the pair's attract cutscene.</summary>
+    public SingleDateAttractCutscene() : base(CutsceneIds.Attract, InsertStyle.replace)
     {
-        ModInterface.DataMod.AddDataMod(new CutsceneDataMod(CutsceneIds.Attract, InsertStyle.replace)
+        Name = "SingleDate_Attract";
+        CleanUpType = CutsceneCleanUpType.NONE;
+        Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
         {
-            Name = "SingleDate_Attract",
-            CleanUpType = CutsceneCleanUpType.NONE,
-            Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
-            {
-                // big move dialogue
-                CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.BigMove).TargetOrientation(DollOrientationType.RIGHT),
-                CutsceneStepUtility.MakeWaitInfo(0.5f),
-                new ShowDatePhotoCutsceneStep.Info()
-            }
-        });
+            // big move dialogue
+            CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.BigMove).TargetOrientation(DollOrientationType.RIGHT),
+            CutsceneStepUtility.MakeWaitInfo(0.5f),
+            new ShowDatePhotoCutsceneStep.Info()
+        };
     }
 }

@@ -9,22 +9,20 @@ namespace SingleDate;
 /// The cutscene (<see cref="CutsceneIds.PostSex"/>) after the sex date: a moan line, her date success line, then a
 /// short wait.
 /// </summary>
-public static class SingleDatePostSexCutscene
+[DataMod(typeof(CutsceneDefinition))]
+public sealed class SingleDatePostSexCutscene : CutsceneDataMod
 {
-    /// <summary>Adds the cutscene, replacing the pair's post sex cutscene.</summary>
-    internal static void AddDataMods()
+    /// <summary>Initializes the cutscene, replacing the pair's post sex cutscene.</summary>
+    public SingleDatePostSexCutscene() : base(CutsceneIds.PostSex, InsertStyle.replace)
     {
-        ModInterface.DataMod.AddDataMod(new CutsceneDataMod(CutsceneIds.PostSex, InsertStyle.replace)
+        Name = "SingleDate_PostSex";
+        CleanUpType = CutsceneCleanUpType.NONE;
+        Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
         {
-            Name = "SingleDate_PostSex",
-            CleanUpType = CutsceneCleanUpType.NONE,
-            Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
-            {
-                //moan 
-                CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.SexMoans1).TargetOrientation(DollOrientationType.RIGHT),
-                CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.DateSuccess).TargetOrientation(DollOrientationType.RIGHT),
-                CutsceneStepUtility.MakeWaitInfo(0.5f),
-            }
-        });
+            //moan 
+            CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.SexMoans1).TargetOrientation(DollOrientationType.RIGHT),
+            CutsceneStepUtility.MakeDialogTriggerInfo(Hp2BaseMod.DialogTriggerId.DateSuccess).TargetOrientation(DollOrientationType.RIGHT),
+            CutsceneStepUtility.MakeWaitInfo(0.5f),
+        };
     }
 }

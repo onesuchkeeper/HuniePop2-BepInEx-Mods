@@ -3,7 +3,7 @@
 Adds HuniePop 1 style single dates to [HuniePop 2 - Double Date](https://huniepop2doubledate.com/).
 
 ## Features
-* Hp1 style single dates with every girl, no fucus switching or stamina!
+* Hp1 style single dates with every girl, no focus switching or stamina!
 * Toggleable baggage on single dates
 * Customizable max relationship level
 * Derpy animated charms
@@ -24,9 +24,9 @@ Hp2BaseMod
 <!-- /readme-only -->
 
 <!-- itch-only -->
-### Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-single-date/purchase), unzip and place the `SingleDate` folder in `HuniePop 2 - Single Date/BepInEx/plugins`. 
+## Installation
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-single-date/purchase), unzip and place the `SingleDate` folder in `HuniePop 2 - Double Date/BepInEx/plugins`. 
 
 (The folder must be `SingleDate`! If it's something like `SingleDate_v1.x.x`, take the `SingleDate` folder out of that one!)
 <!-- /itch-only -->

@@ -9,33 +9,29 @@ namespace SingleDate;
 /// climaxes, the success banner shows, a sex photo is shown (see <see cref="ShowSexPhotoCutsceneStep"/>), then the lovers
 /// sub cutscene plays for the pair and the puzzle grid is hidden.
 /// </summary>
-public static class BonusRoundSuccessCutscene
+[DataMod(typeof(CutsceneDefinition))]
+public sealed class BonusRoundSuccessCutscene : CutsceneDataMod
 {
-    /// <summary>Adds the cutscene. It uses the append insert style where the other cutscenes replace, which is the same result as this id is only defined here.</summary>
-    internal static void AddDataMods()
+    /// <summary>Initializes the cutscene. It uses the append insert style where the other cutscenes replace, which is the same result as this id is only defined here.</summary>
+    public BonusRoundSuccessCutscene() : base(CutsceneIds.BonusSuccess, InsertStyle.append)
     {
-        var mod = new CutsceneDataMod(CutsceneIds.BonusSuccess, InsertStyle.append)
+        Name = "SingleDate_BonusRoundSuccess";
+        Steps = new()
         {
-            Name = "SingleDate_BonusRoundSuccess",
-            Steps = new()
-            {
-                CutsceneStepUtility.MakeDialogTriggerInfo(DialogTriggerId.SexClimax, CutsceneStepProceedType.INSTANT).TargetOrientation(DollOrientationType.RIGHT),
-                CutsceneStepUtility.MakeBannerTextInfo("BannerTextSuccess", 0, CutsceneStepProceedType.AUTOMATIC),
-                // Let the climax line and banner play before the photo.
-                CutsceneStepUtility.MakeWaitInfo(1.8f),
-                new ShowSexPhotoCutsceneStep.Info(),
-                CutsceneStepUtility.MakeBannerTextHideInfo(CutsceneStepProceedType.AUTOMATIC),
-                // The pair's lovers cutscene (the "now lovers" scene).
-                CutsceneStepUtility.MakeSubCutsceneGirlPairInfo(GirlPairRelationshipType.LOVERS, CutsceneStepProceedType.AUTOMATIC),
-                CutsceneStepUtility.MakeHidePuzzleGridInfo(CutsceneStepProceedType.AUTOMATIC),
-                CutsceneStepUtility.MakeWaitInfo(0.25f),
-            },
-            // -1 is not one of the CutsceneCleanUpType values. The game only resets the dolls, header and phone for EMPTY and
-// FULL, and skips all clean up for NONE, so -1 skips the doll/header/phone reset (which the sex scene doesn't want)
-// but still removes the banner text and particle emitter the cutscene created.
-            CleanUpType = (CutsceneCleanUpType)(-1)
+            CutsceneStepUtility.MakeDialogTriggerInfo(DialogTriggerId.SexClimax, CutsceneStepProceedType.INSTANT).TargetOrientation(DollOrientationType.RIGHT),
+            CutsceneStepUtility.MakeBannerTextInfo("BannerTextSuccess", 0, CutsceneStepProceedType.AUTOMATIC),
+            // Let the climax line and banner play before the photo.
+            CutsceneStepUtility.MakeWaitInfo(1.8f),
+            new ShowSexPhotoCutsceneStep.Info(),
+            CutsceneStepUtility.MakeBannerTextHideInfo(CutsceneStepProceedType.AUTOMATIC),
+            // The pair's lovers cutscene (the "now lovers" scene).
+            CutsceneStepUtility.MakeSubCutsceneGirlPairInfo(GirlPairRelationshipType.LOVERS, CutsceneStepProceedType.AUTOMATIC),
+            CutsceneStepUtility.MakeHidePuzzleGridInfo(CutsceneStepProceedType.AUTOMATIC),
+            CutsceneStepUtility.MakeWaitInfo(0.25f),
         };
-
-        ModInterface.DataMod.AddDataMod(mod);
+        // -1 is not one of the CutsceneCleanUpType values. The game only resets the dolls, header and phone for EMPTY and
+        // FULL, and skips all clean up for NONE, so -1 skips the doll/header/phone reset (which the sex scene doesn't want)
+        // but still removes the banner text and particle emitter the cutscene created.
+        CleanUpType = (CutsceneCleanUpType)(-1);
     }
 }
