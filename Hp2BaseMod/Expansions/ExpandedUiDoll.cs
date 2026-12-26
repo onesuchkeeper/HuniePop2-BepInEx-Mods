@@ -122,7 +122,7 @@ public partial class ExpandedUiDoll
 
         _isUnfocused = !focused;
 
-        if (ModInterface.GameState.CurrentState?.DollFocusIsInteractive ?? false)
+        if (ModInterface.Events.NotifyQueryDollBehavior(_core).FocusIsInteractive)
         {
             _core.focusButton.image.raycastTarget = _isUnfocused;
             _core.dropZoneCanvasGroup.blocksRaycasts = !_isUnfocused;
@@ -208,8 +208,7 @@ public partial class ExpandedUiDoll
         _dialogLetterDuration = Mathf.Min(_dialogDuration / text.Length, 0.05f);
         _dialogExpressionIndex = 0;
 
-        var state = ModInterface.GameState.CurrentState;
-        if (!Game.Session.gameCanvas.cellphone.IsShowing() || (state?.DialogIgnoresCellphone ?? false))
+        if (!Game.Session.gameCanvas.cellphone.IsShowing() || ModInterface.Events.NotifyQueryDollBehavior(_core).DialogIgnoresCellphone)
         {
             if (_core.slideLayer.anchoredPosition.x >= 0f)
             {

@@ -24,25 +24,9 @@ public class GameStateManagerAndConverterTests
         public RelativeId Id { get; set; }
         public bool Disposed { get; private set; }
         public bool IsSavable => true;
-        public bool AllowGifts => false;
-        public bool AllowsStore => false;
-        public bool StoreShowsNotice => false;
-        public bool AllowsPairApp => false;
-        public bool HasGirlsPresent => false;
-        public bool DialogIgnoresCellphone => false;
-        public bool DollFocusIsInteractive => false;
-        public bool HintsSimStaminaCost => false;
-        public bool AutosavesOnArrival => false;
-        public bool ShowsHubMenu => false;
-        public bool AllowsPause => false;
-        public bool UseStylesOnDatesFlag => false;
         public void DepartTransition(IGameStatePayload nextState, System.Action onFinish) { }
         public void DepartTransition(System.Action onFinish) { }
         public IGameStatePayload GeneratePayload() => null;
-        public string GetGiftError(ItemDefinition item) => null;
-        public bool HidesCellphone(UiCellphone cellphone) => false;
-        public FinderStatus GetFinderStatus() => default;
-        public bool OnFinderSlotChosen(UiCellphoneAppFinder finder, UiAppFinderSlot slot) => false;
         public void Dispose() => Disposed = true;
     }
 
@@ -157,5 +141,69 @@ public class GameStateManagerAndConverterTests
         // Unregistered payload type throws JsonSerializationException
         Assert.Throws<JsonSerializationException>(() =>
             JsonConvert.SerializeObject(new UnregisteredPayload(), typeof(IGameStatePayload), settings));
+    }
+
+    [Fact]
+    public void ModEvents_StateUiQueries_ReturnSafeDefaultsAndSupportTitleState()
+    {
+        ModInterface.ResetForTesting();
+
+        using var title = new GameStateTitle();
+        Assert.Equal(GameStateId.Title, title.Id);
+        Assert.False(title.IsSavable);
+
+        var cellphoneVis = ModInterface.Events.NotifyQueryCellphoneVisibility(null);
+        Assert.True(cellphoneVis.Hidden);
+
+        var finderStatus = ModInterface.Events.NotifyQueryFinderStatus();
+        Assert.False(finderStatus.Status.Available);
+        Assert.False(finderStatus.Status.SlotsReady);
+        Assert.Equal(3, finderStatus.Status.MessageIndex);
+
+        var finderChosen = ModInterface.Events.NotifyFinderSlotChosen(null, null);
+        Assert.False(finderChosen.Handled);
+
+        var storeArgs = ModInterface.Events.NotifyQueryStoreApp();
+        Assert.False(storeArgs.Allowed);
+        Assert.False(storeArgs.ShowNotice);
+
+        var pairArgs = ModInterface.Events.NotifyQueryPairApp();
+        Assert.False(pairArgs.Allowed);
+        Assert.False(pairArgs.ShowCurrentPair);
+
+        var giftArgs = ModInterface.Events.NotifyQueryGiftAvailability();
+        Assert.False(giftArgs.AllowGifts);
+        Assert.False(giftArgs.ShowGirlHeads);
+        Assert.False(giftArgs.FocusGirlOnGift);
+        Assert.Equal("There are no girls nearby to give gifts to.", giftArgs.DirectGiftError);
+
+        var dollArgs = ModInterface.Events.NotifyQueryDollBehavior(null);
+        Assert.False(dollArgs.DialogIgnoresCellphone);
+        Assert.False(dollArgs.FocusIsInteractive);
+
+        var arriveArgs = new LocationArriveArgs();
+        Assert.False(arriveArgs.autosave);
+    }
+
+    [Fact]
+    public void ModEvents_StateUiQueries_RespectSubscribersAndCleanup()
+    {
+        ModInterface.ResetForTesting();
+
+        void OnStore(StoreAppQueryArgs args)
+        {
+            args.Allowed = true;
+            args.ShowNotice = true;
+        }
+
+        ModInterface.Events.QueryStoreApp += OnStore;
+        var active = ModInterface.Events.NotifyQueryStoreApp();
+        Assert.True(active.Allowed);
+        Assert.True(active.ShowNotice);
+
+        ModInterface.Events.QueryStoreApp -= OnStore;
+        var afterDispose = ModInterface.Events.NotifyQueryStoreApp();
+        Assert.False(afterDispose.Allowed);
+        Assert.False(afterDispose.ShowNotice);
     }
 }

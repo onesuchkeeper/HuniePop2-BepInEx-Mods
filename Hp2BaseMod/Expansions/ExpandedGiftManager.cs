@@ -39,7 +39,7 @@ public partial class ExpandedGiftManager
         }
         else
         {
-            __result = ModInterface.GameState.CurrentState.GetGiftError(itemDef);
+            __result = ModInterface.Events.NotifyQueryGiftAvailability(itemDef).DirectGiftError;
         }
 
         return false;
@@ -53,8 +53,9 @@ public partial class ExpandedGiftManager
 		PlayerFileGirl playerFileGirl = Game.Persistence.playerFile.GetPlayerFileGirl(girlDefinition);
 		PuzzleStatusGirl statusGirl = Game.Session.Puzzle.puzzleStatus.GetStatusGirl(isAltGirl);
         var itemExp = itemDef.GetExpansion();
+        var giftArgs = ModInterface.Events.NotifyQueryGiftAvailability(itemDef);
 
-        var canGive = ModInterface.GameState.CurrentState.AllowGifts
+        var canGive = giftArgs.AllowGifts
             && itemExp.GiftHandler.CanGive(itemExp, girlExp, statusGirl, playerFileGirl, isAltGirl);
 
         //notify
@@ -87,7 +88,7 @@ public partial class ExpandedGiftManager
 		    __result = false;
         }
         
-		if (ModInterface.GameState.CurrentState.Id == GameStateId.Sim)
+		if (giftArgs.FocusGirlOnGift)
 		{
 			Game.Session.Puzzle.puzzleStatus.SetGirlFocus(isAltGirl);
 		}

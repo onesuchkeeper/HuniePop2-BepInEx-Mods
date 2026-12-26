@@ -3,8 +3,7 @@
 namespace Hp2BaseMod;
 
 /// <summary>
-/// What the cellphone's finder app shows, as decided by the current <see cref="IGameState"/>
-/// (see <see cref="IGameState.GetFinderStatus"/>).
+/// What the cellphone's finder app shows, as answered via <see cref="ModEvents.QueryFinderStatus"/>.
 /// </summary>
 public readonly struct FinderStatus
 {

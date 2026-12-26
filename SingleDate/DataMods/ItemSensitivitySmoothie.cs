@@ -90,7 +90,8 @@ internal sealed class ItemSensitivitySmoothie : ItemDataMod
         {
             var state = ModInterface.GameState.CurrentState;
             
-            if (!(state.HasGirlsPresent && state is not IPuzzleState)
+            if (state is IPuzzleState
+                || Game.Session.Location.currentGirlPair == null
                 || State.SaveFile.SensitivityExp >= State.MaxSensitivityExp
                 || statusGirl.stamina <= 0)
             {

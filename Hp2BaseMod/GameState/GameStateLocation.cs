@@ -12,14 +12,6 @@ public abstract class GameStateLocation : IGameStateLocation
 
     public abstract bool IsSavable { get; }
 
-    public virtual bool AllowGifts => true;
-
-    // ---- what the player can use here ----
-    //
-    // Abstract so that every state has to decide each of these. A state that doesn't answer would otherwise be handed a default
-    // that turns an app or a button off, which looks like a bug in the UI instead of a missing answer in the state.
-    // What each one means, who asks it and what the base states answer is on IGameState.
-
     /// <summary>The "there are no girls here" reason, for states with no girls to give a gift to.</summary>
     protected const string NoGirlsNearbyGiftError = "There are no girls nearby to give gifts to.";
 
@@ -28,47 +20,6 @@ public abstract class GameStateLocation : IGameStateLocation
 
     /// <summary>The reason during a date.</summary>
     protected const string DateGiftError = "Only date gifts can be given during a date.";
-
-    /// <inheritdoc cref="IGameState.GetGiftError"/>
-    public abstract string GetGiftError(ItemDefinition item);
-
-    /// <inheritdoc cref="IGameState.HidesCellphone"/>
-    public abstract bool HidesCellphone(UiCellphone cellphone);
-
-    /// <inheritdoc cref="IGameState.GetFinderStatus"/>
-    public abstract FinderStatus GetFinderStatus();
-
-    /// <inheritdoc cref="IGameState.OnFinderSlotChosen"/>
-    public abstract bool OnFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot);
-
-    /// <inheritdoc cref="IGameState.AllowsStore"/>
-    public abstract bool AllowsStore { get; }
-
-    /// <inheritdoc cref="IGameState.StoreShowsNotice"/>
-    public abstract bool StoreShowsNotice { get; }
-
-    /// <inheritdoc cref="IGameState.AllowsPairApp"/>
-    public abstract bool AllowsPairApp { get; }
-
-    /// <inheritdoc cref="IGameState.HasGirlsPresent"/>
-    public abstract bool HasGirlsPresent { get; }
-
-    /// <inheritdoc cref="IGameState.DialogIgnoresCellphone"/>
-    public abstract bool DialogIgnoresCellphone { get; }
-
-    /// <inheritdoc cref="IGameState.DollFocusIsInteractive"/>
-    public abstract bool DollFocusIsInteractive { get; }
-
-    /// <inheritdoc cref="IGameState.HintsSimStaminaCost"/>
-    public abstract bool HintsSimStaminaCost { get; }
-
-    /// <inheritdoc cref="IGameState.AllowsPause"/>
-    public abstract bool AllowsPause { get; }
-
-    public abstract bool AutosavesOnArrival { get; }
-    public abstract bool ShowsHubMenu { get; }
-
-    public abstract bool UseStylesOnDatesFlag {get;}
 
     /// <summary>
     /// Set by a state to request a transition on the next arrival (e.g. a UI

@@ -17,25 +17,9 @@ public class GameStateFactoryRegistryTests
         public string Value;
         public RelativeId Id => RelativeId.Default;
         public bool IsSavable => false;
-        public bool AllowGifts => false;
-        public bool AllowsStore => false;
-        public bool StoreShowsNotice => false;
-        public bool AllowsPairApp => false;
-        public bool HasGirlsPresent => false;
-        public bool DialogIgnoresCellphone => false;
-        public bool DollFocusIsInteractive => false;
-        public bool HintsSimStaminaCost => false;
-        public bool AutosavesOnArrival => false;
-        public bool ShowsHubMenu => false;
-        public bool AllowsPause => false;
-        public bool UseStylesOnDatesFlag => false;
         public void DepartTransition(IGameStatePayload nextState, Action onFinish) { }
         public void DepartTransition(Action onFinish) { }
         public IGameStatePayload GeneratePayload() => null;
-        public string GetGiftError(ItemDefinition item) => null;
-        public bool HidesCellphone(UiCellphone cellphone) => false;
-        public FinderStatus GetFinderStatus() => default;
-        public bool OnFinderSlotChosen(UiCellphoneAppFinder finder, UiAppFinderSlot slot) => false;
         public void Dispose() { }
     }
 

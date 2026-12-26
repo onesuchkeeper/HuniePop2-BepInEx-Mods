@@ -1,9 +1,9 @@
 using System;
 
-namespace Hp2BaseMod; 
+namespace Hp2BaseMod;
 
-public class GameStateTitle : IGameState 
-{ 
+public class GameStateTitle : IGameState
+{
     public class Factory : IGameStateFactory<Payload>
     {
         public IGameState Create(Payload payload) => new GameStateTitle();
@@ -20,20 +20,20 @@ public class GameStateTitle : IGameState
     [Serializable]
     public class Payload : IGameStatePayload
     {
-        
     }
 
-    public RelativeId Id => GameStateId.Title; 
-    
+    public RelativeId Id => GameStateId.Title;
+
     public bool IsSavable => false;
 
     private bool _disposed;
-    public GameStateTitle() 
-    { 
+
+    public GameStateTitle()
+    {
         ModInterface.Events.GameSessionBegan += OnGameSessionBegan;
     }
-    
-    public void Dispose() 
+
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
@@ -46,13 +46,13 @@ public class GameStateTitle : IGameState
 
         if (disposing)
         {
-            ModInterface.Events.GameSessionBegan -= OnGameSessionBegan; 
+            ModInterface.Events.GameSessionBegan -= OnGameSessionBegan;
         }
     }
-    
-    private void OnGameSessionBegan(GameSession gameSession) 
-    { 
-        var targetStatePayload = ModInterface.Save.GetCurrentFile().GameStatePayload ?? new GameStateHub.Payload(); 
+
+    private void OnGameSessionBegan(GameSession gameSession)
+    {
+        var targetStatePayload = ModInterface.Save.GetCurrentFile().GameStatePayload ?? new GameStateHub.Payload();
         ModInterface.GameState.ChangeState(targetStatePayload);
     }
 
@@ -67,33 +67,4 @@ public class GameStateTitle : IGameState
     }
 
     public IGameStatePayload GeneratePayload() => new Payload();
-
-    public bool AllowGifts => false;
-
-    // ---- what the player can use here ----
-    //
-    // The title has no session: there is no phone, no girls and nothing to buy. These are only asked if something
-    // reaches for them anyway, and the answer is always "no".
-
-    public bool HidesCellphone(UiCellphone cellphone) => throw new NotImplementedException();
-
-    public FinderStatus GetFinderStatus() => throw new NotImplementedException();
-
-    public bool OnFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot) => throw new NotImplementedException();
-
-    public bool AllowsStore => throw new NotImplementedException();
-    public bool StoreShowsNotice => throw new NotImplementedException();
-    public bool AllowsPairApp => throw new NotImplementedException();
-    public bool HasGirlsPresent => throw new NotImplementedException();
-
-    public string GetGiftError(ItemDefinition item) => throw new NotImplementedException();
-
-    public bool DialogIgnoresCellphone => throw new NotImplementedException();
-    public bool DollFocusIsInteractive => throw new NotImplementedException();
-    public bool HintsSimStaminaCost => throw new NotImplementedException();
-    public bool AllowsPause => throw new NotImplementedException();
-    public bool AutosavesOnArrival => throw new NotImplementedException();
-
-    public bool ShowsHubMenu => throw new NotImplementedException();
-    public bool UseStylesOnDatesFlag => throw new NotImplementedException();
 }

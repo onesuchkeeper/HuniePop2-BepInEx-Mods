@@ -161,5 +161,69 @@ namespace Hp2BaseMod
 
         public event Action<int> SaveFileReset;
         internal void NotifySaveFileReset(int index) => SaveFileReset?.Invoke(index);
+
+        public event Action<CellphoneVisibilityArgs> QueryCellphoneVisibility;
+        internal CellphoneVisibilityArgs NotifyQueryCellphoneVisibility(UiCellphone cellphone)
+        {
+            var args = new CellphoneVisibilityArgs(cellphone);
+            QueryCellphoneVisibility?.Invoke(args);
+            return args;
+        }
+
+        public event Action<FinderStatusQueryArgs> QueryFinderStatus;
+        internal FinderStatusQueryArgs NotifyQueryFinderStatus()
+        {
+            var args = new FinderStatusQueryArgs();
+            QueryFinderStatus?.Invoke(args);
+            return args;
+        }
+
+        public event Action<FinderSlotChosenArgs> FinderSlotChosen;
+        internal FinderSlotChosenArgs NotifyFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot)
+        {
+            var args = new FinderSlotChosenArgs(app, slot);
+            FinderSlotChosen?.Invoke(args);
+            return args;
+        }
+
+        public event Action<StoreAppQueryArgs> QueryStoreApp;
+        internal StoreAppQueryArgs NotifyQueryStoreApp()
+        {
+            var args = new StoreAppQueryArgs();
+            QueryStoreApp?.Invoke(args);
+            return args;
+        }
+
+        public event Action<PairAppQueryArgs> QueryPairApp;
+        internal PairAppQueryArgs NotifyQueryPairApp()
+        {
+            var args = new PairAppQueryArgs();
+            QueryPairApp?.Invoke(args);
+            return args;
+        }
+
+        public event Action<GiftAvailabilityArgs> QueryGiftAvailability;
+        internal GiftAvailabilityArgs NotifyQueryGiftAvailability(ItemDefinition item = null)
+        {
+            var args = new GiftAvailabilityArgs(item);
+            QueryGiftAvailability?.Invoke(args);
+            return args;
+        }
+
+        public event Action<DollBehaviorArgs> QueryDollBehavior;
+        internal DollBehaviorArgs NotifyQueryDollBehavior(UiDoll doll)
+        {
+            var args = new DollBehaviorArgs(doll);
+            QueryDollBehavior?.Invoke(args);
+            return args;
+        }
+
+        public event Action<StaminaHintQueryArgs> QueryStaminaHint;
+        internal StaminaHintQueryArgs NotifyQueryStaminaHint(UiPuzzleStaminaHint hint)
+        {
+            var args = new StaminaHintQueryArgs(hint);
+            QueryStaminaHint?.Invoke(args);
+            return args;
+        }
     }
 }

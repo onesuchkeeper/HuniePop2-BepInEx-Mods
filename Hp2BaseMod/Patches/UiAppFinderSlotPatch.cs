@@ -70,7 +70,7 @@ internal static class UiAppFinderSlotStatePatch
             slot.relationshipSlot.canvasGroup.blocksRaycasts = false;
 
             // the hub can't be picked from the hub
-            dimmed = !settled || ModInterface.GameState.CurrentState.ShowsHubMenu;
+            dimmed = !settled || Game.Session.Hub.GetExpansion().IsHubMenuVisible;
         }
         else
         {

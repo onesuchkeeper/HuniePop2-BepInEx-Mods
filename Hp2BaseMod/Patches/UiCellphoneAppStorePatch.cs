@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Utility;
@@ -10,14 +11,16 @@ internal static class UiCellphoneAppStoreStatePatch
     private static readonly AccessTools.FieldRef<UiCellphoneAppStore, UiAppFilterButton> SelectedFilterButton
         = AccessTools.FieldRefAccess<UiCellphoneAppStore, UiAppFilterButton>("_selectedFilterButton");
 
+    private static readonly HashSet<UiCellphoneAppStore> _subscribedStores = [];
+
     [HarmonyPatch("Start")]
     [HarmonyPrefix]
     private static bool Start(UiCellphoneAppStore __instance)
     {
         var store = __instance;
-        var state = ModInterface.GameState.CurrentState;
+        var storeArgs = ModInterface.Events.NotifyQueryStoreApp();
 
-        if (state.AllowsStore && Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED)
+        if (storeArgs.Allowed && Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED)
         {
             var selected = Game.Persistence.playerFile.GetFlagValue(Flags.STORE_FILTER_BUTTON);
             if (selected < 0)
@@ -52,9 +55,10 @@ internal static class UiCellphoneAppStoreStatePatch
             EventUtil.Subscribe(Game.Manager.DragDrop, "DragStartedEvent", store, "OnDragEvent");
             EventUtil.Subscribe(Game.Manager.DragDrop, "DragReleasedEvent", store, "OnDragEvent");
             EventUtil.Subscribe(Game.Manager.DragDrop, "DragEndedEvent", store, "OnDragEvent");
+            _subscribedStores.Add(store);
 
             // the store works but says it can only be browsed
-            if (state.StoreShowsNotice)
+            if (storeArgs.ShowNotice)
             {
                 store.ErrorMessage(0);
             }
@@ -77,7 +81,7 @@ internal static class UiCellphoneAppStoreStatePatch
     {
         var store = __instance;
 
-        if (ModInterface.GameState.CurrentState.AllowsStore && Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED)
+        if (_subscribedStores.Remove(store))
         {
             for (var i = 0; i < store.filterButtons.Count; i++)
             {

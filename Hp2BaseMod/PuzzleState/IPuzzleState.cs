@@ -100,8 +100,8 @@ public interface IPuzzleStatusRules
     /// version writes the focus directly and never goes through <c>SetGirlFocus</c>.</item>
     /// <item><c>UiPuzzleGrid.AttemptGirlFocusSwitch</c> refuses outright, so ailments are not even asked.</item>
     /// </list>
-    /// The lock overrides <see cref="IPuzzleState.SwitchesFocusInBonusRound"/>. A locked puzzle should also answer false to
-    /// <see cref="IGameState.DollFocusIsInteractive"/> (a <see cref="GameStatePuzzle"/> does that for the state it holds).
+    /// The lock overrides <see cref="IPuzzleState.SwitchesFocusInBonusRound"/>. A locked puzzle should also report non-interactive
+    /// focus via <see cref="ModEvents.QueryDollBehavior"/> (a <see cref="GameStatePuzzle"/> does that for the state it holds).
     /// <para>Read whenever the status is built or focus is touched, from the rules the status was reset with, so it is also
     /// asked of the rules a sim uses to build the status before a date: the locked girl is already focused when the date starts.</para>
     /// </remarks>
@@ -118,7 +118,7 @@ public interface IPuzzleStatusRules
 /// The rules of play and the lifecycle of a puzzle, as asked by the base game's puzzle code. A game state that implements this
 /// (<see cref="GameStatePuzzle"/> does, by forwarding to the <see cref="IFullPuzzleState"/> it holds) is how the rest of the game
 /// knows a puzzle is the thing being played: the puzzle grid only updates while the current state is an <see cref="IPuzzleState"/>,
-/// and the stamina hint shows the move's stamina cost for one (see <see cref="IGameState.HintsSimStaminaCost"/>). Nothing
+/// and the stamina hint shows the move's stamina cost when no custom sim hint overrides it. Nothing
 /// asks what <i>kind</i> of puzzle it is.
 /// </summary>
 public interface IPuzzleState : IPuzzleStatusRules

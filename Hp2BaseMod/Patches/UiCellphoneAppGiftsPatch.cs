@@ -17,6 +17,7 @@ internal static class UiCellphoneAppGiftsStatePatch
 
         var app = __instance;
         var state = ModInterface.GameState.CurrentState;
+        var giftArgs = ModInterface.Events.NotifyQueryGiftAvailability();
         var status = Game.Session.Puzzle.puzzleStatus;
 
         Tooltip(app) = Game.Manager.Ui.GetTooltip<UiTooltipSimple>(TooltipType.SIMPLE);
@@ -24,9 +25,9 @@ internal static class UiCellphoneAppGiftsStatePatch
         var pastTutorial = Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED;
 
         // A girl's head dims when gifts can't be given to her. While a puzzle is being played none can, whatever the state allows.
-        var dimmed = !state.AllowGifts || (state is IPuzzleState && Game.Session.Puzzle.isPuzzleActive);
+        var dimmed = !giftArgs.AllowGifts || (state is IPuzzleState && Game.Session.Puzzle.isPuzzleActive);
 
-        if (state.HasGirlsPresent && pastTutorial && status.girlStatusLeft != null && !status.girlStatusLeft.girlDefinition.specialCharacter)
+        if (giftArgs.ShowGirlHeads && pastTutorial && status.girlStatusLeft != null && !status.girlStatusLeft.girlDefinition.specialCharacter)
         {
             app.girlHeadLeftIcon.sprite = status.girlStatusLeft.girlDefinition.GetHead(false);
 
@@ -43,7 +44,7 @@ internal static class UiCellphoneAppGiftsStatePatch
             app.girlHeadLeft.Disable();
         }
 
-        if (state.HasGirlsPresent && pastTutorial && status.girlStatusRight != null && !status.girlStatusRight.girlDefinition.specialCharacter)
+        if (giftArgs.ShowGirlHeads && pastTutorial && status.girlStatusRight != null && !status.girlStatusRight.girlDefinition.specialCharacter)
         {
             app.girlHeadRightIcon.sprite = status.girlStatusRight.girlDefinition.GetHead(false);
 

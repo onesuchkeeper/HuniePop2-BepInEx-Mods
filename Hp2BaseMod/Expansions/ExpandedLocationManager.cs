@@ -250,7 +250,7 @@ public partial class ExpandedLocationManager
                 }
             }
 
-            if (!args.initialArrive && ModInterface.GameState.CurrentState.AutosavesOnArrival)
+            if (!args.initialArrive && args.autosave)
             {
                 Game.Persistence.Apply(loadedFile: true);
                 Game.Persistence.SaveGame();

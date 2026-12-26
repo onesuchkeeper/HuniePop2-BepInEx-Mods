@@ -18,7 +18,7 @@ internal static class UiCellphoneAppFinderStatePatch
     {
         // before the tutorial is done the finder is always off
         var status = Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED
-            ? ModInterface.GameState.CurrentState.GetFinderStatus()
+            ? ModInterface.Events.NotifyQueryFinderStatus().Status
             : FinderStatus.Unavailable(3);
 
         f_available.SetValue(__instance, status.Available);
@@ -81,7 +81,7 @@ internal static class UiCellphoneAppFinderStatePatch
         ModInterface.Events.NotifyFinderSlotSelected(finderSlot);
 
         // the state may handle the pick itself (the hub's first location choice)
-        if (ModInterface.GameState.CurrentState.OnFinderSlotChosen(__instance, finderSlot)) return false;
+        if (ModInterface.Events.NotifyFinderSlotChosen(__instance, finderSlot).Handled) return false;
 
         Game.Persistence.playerFile.daytimeElapsed++;
         Game.Manager.Audio.Play(AudioCategory.SOUND, __instance.sfxLocationSelect, __instance.cellphone.pauseBehavior.pauseDefinition);

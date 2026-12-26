@@ -21,6 +21,32 @@ public partial class ExpandedUiPuzzleStaminaHint
             => ExpandedUiPuzzleStaminaHint.Get(__instance).Refresh_Prefix();
     }
 
+    /// <summary>
+    /// Computes the stamina hint cost for talking or dragging a gift in a sim state.
+    /// </summary>
+    public static int GetSimStaminaHintCost(bool altGirl)
+    {
+        var talk = Game.Session.Talk;
+
+        if (talk.staminaHintCost != 0
+            && (talk.staminaHintDollIndex < 0
+                || (!altGirl && talk.staminaHintDollIndex == 0)
+                || (altGirl && talk.staminaHintDollIndex > 0)))
+        {
+            return talk.staminaHintCost;
+        }
+
+        var doll = Game.Session.gameCanvas.GetDoll(altGirl);
+        if (Game.Manager.DragDrop.IsDropZone(doll.dropZone))
+        {
+            var item = Game.Manager.DragDrop.currentDraggable.GetItemDefinition();
+            var itemExp = item.GetExpansion();
+            return itemExp.GiftHandler.GetStaminaHintCost(item, Game.Session.Puzzle.puzzleStatus.foodGiftCount, doll.girlDefinition);
+        }
+
+        return 0;
+    }
+
     private bool Refresh_Prefix()
     {
         var state = ModInterface.GameState.CurrentState;
@@ -29,23 +55,10 @@ public partial class ExpandedUiPuzzleStaminaHint
         var stamina = puzzle.puzzleStatus.GetStatusGirl(_core.altGirl).stamina;
         var cost = 0;
 
-        if (state != null && state.HintsSimStaminaCost)
+        var hintArgs = ModInterface.Events.NotifyQueryStaminaHint(_core);
+        if (hintArgs.CostOverride.HasValue)
         {
-            var talk = Game.Session.Talk;
-
-            if (talk.staminaHintCost != 0
-                && (talk.staminaHintDollIndex < 0
-                    || (!_core.altGirl && talk.staminaHintDollIndex == 0)
-                    || (_core.altGirl && talk.staminaHintDollIndex > 0)))
-            {
-                cost = talk.staminaHintCost;
-            }
-            else if (Game.Manager.DragDrop.IsDropZone(Game.Session.gameCanvas.GetDoll(_core.altGirl).dropZone))
-            {
-                var item = Game.Manager.DragDrop.currentDraggable.GetItemDefinition();
-                var itemExp = item.GetExpansion();
-                cost = itemExp.GiftHandler.GetStaminaHintCost(item, puzzle.puzzleStatus.foodGiftCount, Game.Session.gameCanvas.GetDoll(_core.altGirl).girlDefinition);
-            }
+            cost = hintArgs.CostOverride.Value;
         }
         else if (state is IPuzzleState)
         {

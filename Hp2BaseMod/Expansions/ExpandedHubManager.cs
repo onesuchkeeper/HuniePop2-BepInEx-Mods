@@ -42,6 +42,21 @@ public partial class ExpandedHubManager
     /// </summary>
     public event Action<IGameStatePayload> StateDeparting;
 
+    /// <summary>
+    /// Raised during <see cref="HubManager.PrepHub"/> so the active state can opt in to showing the hub menu.
+    /// </summary>
+    public event Action<PrepHubArgs> PrePrepHub;
+
+    /// <summary>
+    /// Raised during <see cref="HubManager.CanPause"/> so the active state can restrict pausing.
+    /// </summary>
+    public event Action<CanPauseArgs> QueryCanPause;
+
+    /// <summary>
+    /// Whether the hub menu was marked visible by the most recent <see cref="HubManager.PrepHub"/> call.
+    /// </summary>
+    public bool IsHubMenuVisible { get; private set; }
+
     private LocationDefinition[] _nonStopLocs;
 
     // Temporary tracing of the hub steps this class intercepts. Set to false once the hub flows are verified.
@@ -49,20 +64,24 @@ public partial class ExpandedHubManager
 
     private bool CanPause_Prefix(out bool __result)
     {
-        __result = ModInterface.GameState.CurrentState.AllowsPause;
+        var args = new CanPauseArgs();
+        QueryCanPause?.Invoke(args);
+        __result = args.CanPause;
         return false;
     }
 
     /// <summary>
-    /// Replaces the base game's PrepHub, which showed the hub's menu when the location was the hub's. The hub's menu is the
-    /// hub state's (<see cref="IGameState.ShowsHubMenu"/>), wherever the player is.
+    /// Replaces the base game's PrepHub, which showed the hub's menu when the location was the hub's.
+    /// States opt in via <see cref="PrePrepHub"/>.
     /// </summary>
     private bool PrepHub_Prefix()
     {
-        var showsMenu = ModInterface.GameState.CurrentState.ShowsHubMenu;
+        var args = new PrepHubArgs();
+        PrePrepHub?.Invoke(args);
+        IsHubMenuVisible = args.ShowHubMenu;
 
-        _core.hubMenuContainer.alpha = showsMenu ? 1f : 0f;
-        _core.hubMenuContainer.blocksRaycasts = showsMenu;
+        _core.hubMenuContainer.alpha = args.ShowHubMenu ? 1f : 0f;
+        _core.hubMenuContainer.blocksRaycasts = args.ShowHubMenu;
 
         Game.Manager.Time.KillTween(_hubMenuTweener, false, true);
         _hubMenuShowing = false;

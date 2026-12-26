@@ -43,6 +43,11 @@ public class LocationArriveArgs
     public bool initialArrive;
 
     /// <summary>
+    /// Whether arriving at this location should autosave the game (ignored on initial arrival).
+    /// </summary>
+    public bool autosave;
+
+    /// <summary>
     /// If the cellphone should be placed on the left when arriving
     /// </summary>
     public bool cellphoneOnLeft;
@@ -79,6 +84,11 @@ public class LocationArriveReadonlyArgs
     /// If this is the first arrival in the game session
     /// </summary>
     public bool initialArrive => _arriveArgs.initialArrive;
+
+    /// <summary>
+    /// Whether arriving at this location should autosave the game (ignored on initial arrival).
+    /// </summary>
+    public bool autosave => _arriveArgs.autosave;
 
     /// <summary>
     /// If the cellphone should be placed on the left when arriving

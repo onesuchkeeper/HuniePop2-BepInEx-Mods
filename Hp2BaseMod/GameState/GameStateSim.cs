@@ -37,56 +37,29 @@ public sealed class GameStateSim : GameStateLocation
         public RelativeId PairId = pairId;
     }
 
-    public override bool AutosavesOnArrival => true;
-
     public override RelativeId Id => GameStateId.Sim;
 
     public override bool IsSavable => true;
 
-    // ---- what the player can use here ----
-
-    public override bool HidesCellphone(UiCellphone cellphone) => false;
-
-    // the slots are ready once the talk and date bubbles are showing
-    public override FinderStatus GetFinderStatus()
-        => FinderStatus.Present(Game.Manager.Windows.IsWindowActive(Game.Session.Location.actionBubblesWindow, true, false), 0);
-
-    // picking a place just means leaving for it
-    public override bool OnFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot) => false;
-
-    public override bool AllowsStore => true;
-    public override bool StoreShowsNotice => false;
-    public override bool AllowsPairApp => true;
-    public override bool HasGirlsPresent => true;
-    public override bool ShowsHubMenu => false;
-    public override bool UseStylesOnDatesFlag => false;
-
-    public override string GetGiftError(ItemDefinition item)
-    {
-        if (Game.Session.Location.currentGirlPair == null) return NoGirlsNearbyGiftError;
-        if (!Game.Manager.Windows.IsWindowActive(Game.Session.Location.actionBubblesWindow, true, false)) return TalkingGiftError;
-        return null;
-    }
-
-    public override bool DialogIgnoresCellphone => false;
-
-    // gifts can go to either girl, and nobody is the focused one
-    public override bool DollFocusIsInteractive => false;
-
-    public override bool HintsSimStaminaCost => true;
-    public override bool AllowsPause => true;
-
     private bool _disposed;
-    public GameStateSim() 
+
+    public GameStateSim()
         : base()
     {
         var locationManager = Game.Session.Location.GetExpansion();
+        locationManager.PreLocationArrive += On_PreLocationArrive;
         locationManager.PostLocationSettled += OnPostLocationSettled;
         locationManager.ResolveDollStyles += OnResolveDollStyles;
         locationManager.LocationArrived += On_LocationArrived;
 
         ModInterface.Events.FinderSlotSelected += On_FinderSlotSelected;
         ModInterface.Events.DateLocationSelected += On_DateLocationSelected;
+        ModInterface.Events.QueryCellphoneVisibility += On_QueryCellphoneVisibility;
+        ModInterface.Events.QueryFinderStatus += On_QueryFinderStatus;
+        ModInterface.Events.QueryStoreApp += On_QueryStoreApp;
+        ModInterface.Events.QueryPairApp += On_QueryPairApp;
+        ModInterface.Events.QueryGiftAvailability += On_QueryGiftAvailability;
+        ModInterface.Events.QueryStaminaHint += On_QueryStaminaHint;
     }
 
     protected override void Dispose(bool disposing)
@@ -97,16 +70,76 @@ public sealed class GameStateSim : GameStateLocation
         if (disposing)
         {
             _pendingState = null;
-            var locationManager = Game.Session.Location.GetExpansion();
-            locationManager.PostLocationSettled -= OnPostLocationSettled;
-            locationManager.ResolveDollStyles -= OnResolveDollStyles;
-            locationManager.LocationArrived -= On_LocationArrived;
+
+            if (Game.Session?.Location != null)
+            {
+                var locationManager = Game.Session.Location.GetExpansion();
+                locationManager.PreLocationArrive -= On_PreLocationArrive;
+                locationManager.PostLocationSettled -= OnPostLocationSettled;
+                locationManager.ResolveDollStyles -= OnResolveDollStyles;
+                locationManager.LocationArrived -= On_LocationArrived;
+            }
 
             ModInterface.Events.FinderSlotSelected -= On_FinderSlotSelected;
             ModInterface.Events.DateLocationSelected -= On_DateLocationSelected;
+            ModInterface.Events.QueryCellphoneVisibility -= On_QueryCellphoneVisibility;
+            ModInterface.Events.QueryFinderStatus -= On_QueryFinderStatus;
+            ModInterface.Events.QueryStoreApp -= On_QueryStoreApp;
+            ModInterface.Events.QueryPairApp -= On_QueryPairApp;
+            ModInterface.Events.QueryGiftAvailability -= On_QueryGiftAvailability;
+            ModInterface.Events.QueryStaminaHint -= On_QueryStaminaHint;
         }
 
         base.Dispose(disposing);
+    }
+
+    private void On_PreLocationArrive(LocationArriveArgs args)
+    {
+        args.autosave = true;
+    }
+
+    private void On_QueryCellphoneVisibility(CellphoneVisibilityArgs args)
+    {
+        args.Hidden = false;
+    }
+
+    private void On_QueryFinderStatus(FinderStatusQueryArgs args)
+    {
+        // the slots are ready once the talk and date bubbles are showing
+        args.Status = FinderStatus.Present(
+            Game.Manager.Windows.IsWindowActive(Game.Session.Location.actionBubblesWindow, true, false),
+            0);
+    }
+
+    private void On_QueryStoreApp(StoreAppQueryArgs args)
+    {
+        args.Allowed = true;
+    }
+
+    private void On_QueryPairApp(PairAppQueryArgs args)
+    {
+        args.Allowed = true;
+        args.ShowCurrentPair = true;
+    }
+
+    private void On_QueryGiftAvailability(GiftAvailabilityArgs args)
+    {
+        args.AllowGifts = true;
+        args.ShowGirlHeads = true;
+        args.FocusGirlOnGift = true;
+        args.DirectGiftError = GetDirectGiftError();
+    }
+
+    private void On_QueryStaminaHint(StaminaHintQueryArgs args)
+    {
+        args.CostOverride = ExpandedUiPuzzleStaminaHint.GetSimStaminaHintCost(args.AltGirl);
+    }
+
+    private static string GetDirectGiftError()
+    {
+        if (Game.Session.Location.currentGirlPair == null) return NoGirlsNearbyGiftError;
+        if (!Game.Manager.Windows.IsWindowActive(Game.Session.Location.actionBubblesWindow, true, false)) return TalkingGiftError;
+        return null;
     }
 
     private void OnPostLocationSettled(LocationSettledArgs args)

@@ -30,65 +30,7 @@ public sealed class GameStateHub : GameStateLocation
     public override RelativeId Id => GameStateId.Hub;
     public override bool IsSavable => true;
 
-    // ---- what the player can use here ----
-
-    // The phone's own setting decides.
-    public override bool HidesCellphone(UiCellphone cellphone) => cellphone.hideOnHub;
-
-    /// <summary>
-    /// The finder is always there. Its slots are ready while the root menu is showing, or while the player still has to pick
-    /// the first location (the finder is how they do it).
-    /// </summary>
-    public override FinderStatus GetFinderStatus()
-    {
-        var rootMenuShowing = Game.Session.Hub.hubStepType == HubStepType.ROOT
-            && Game.Manager.Windows.IsWindowActive(Game.Session.Dialog.dialogOptionsWindow, true, false);
-
-        var firstLocationPending = Game.Persistence.playerFile.GetFlagValue(Game.Session.Hub.firstLocationFlag) < 0;
-
-        return FinderStatus.Present(rootMenuShowing || firstLocationPending, 2);
-    }
-
-    /// <summary>
-    /// The first location pick is only recorded: the flag is set to the place and the phone closes, and the player stays.
-    /// Every pick after that has the player leave, after the hub has been wound down.
-    /// </summary>
-    public override bool OnFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot)
-    {
-        if (Game.Persistence.playerFile.GetFlagValue(Game.Session.Hub.firstLocationFlag) < 0)
-        {
-            Game.Persistence.playerFile.SetFlagValue(Game.Session.Hub.firstLocationFlag, slot.locationDefinition.id);
-            app.cellphone.Close();
-            return true;
-        }
-
-        Game.Session.Hub.BailHub();
-        return false;
-    }
-
-    public override bool AllowsStore => true;
-    public override bool StoreShowsNotice => false;
-    public override bool AllowsPairApp => true;
-    public override bool HasGirlsPresent => false;
-
-    public override string GetGiftError(ItemDefinition item) => NoGirlsNearbyGiftError;
-
-    // the hub girl talks beside the phone as much as without it
-    public override bool DialogIgnoresCellphone => true;
-
-    public override bool DollFocusIsInteractive => false;
-    public override bool HintsSimStaminaCost => false;
-
-    // the menus can only be opened from the root menu
-    public override bool AutosavesOnArrival => true;
-
-    public override bool AllowsPause => Game.Session.Hub.hubStepType == HubStepType.ROOT;
-
-    public override bool ShowsHubMenu => true;
-
-    public override bool UseStylesOnDatesFlag => false;
-
-    public GameStateHub() 
+    public GameStateHub()
         : base()
     {
         var locationManager = Game.Session.Location.GetExpansion();
@@ -97,30 +39,122 @@ public sealed class GameStateHub : GameStateLocation
         locationManager.PreLocationSettled += OnPreLocationSettled;
         locationManager.ResolveDollStyles += OnResolveDollStyles;
 
-        Game.Session.Hub.GetExpansion().StateDeparting += On_StateDeparting;
+        var hubManager = Game.Session.Hub.GetExpansion();
+        hubManager.StateDeparting += On_StateDeparting;
+        hubManager.PrePrepHub += On_PrePrepHub;
+        hubManager.QueryCanPause += On_QueryCanPause;
 
         ModInterface.Events.FinderSlotSelected += On_FinderSlotSelected;
+        ModInterface.Events.QueryCellphoneVisibility += On_QueryCellphoneVisibility;
+        ModInterface.Events.QueryFinderStatus += On_QueryFinderStatus;
+        ModInterface.Events.FinderSlotChosen += On_FinderSlotChosen;
+        ModInterface.Events.QueryStoreApp += On_QueryStoreApp;
+        ModInterface.Events.QueryPairApp += On_QueryPairApp;
+        ModInterface.Events.QueryDollBehavior += On_QueryDollBehavior;
     }
 
     protected override void Dispose(bool disposing)
     {
-        _pendingState = null;
-        var locationManager = Game.Session.Location.GetExpansion();
-        locationManager.PreLocationArrive -= On_PreLocationArrive;
-        locationManager.LocationArrived -= On_LocationArrived;
-        locationManager.PreLocationSettled -= OnPreLocationSettled;
-        locationManager.ResolveDollStyles -= OnResolveDollStyles;
+        if (disposing)
+        {
+            _pendingState = null;
 
-        Game.Session.Hub.GetExpansion().StateDeparting -= On_StateDeparting;
+            if (Game.Session?.Location != null)
+            {
+                var locationManager = Game.Session.Location.GetExpansion();
+                locationManager.PreLocationArrive -= On_PreLocationArrive;
+                locationManager.LocationArrived -= On_LocationArrived;
+                locationManager.PreLocationSettled -= OnPreLocationSettled;
+                locationManager.ResolveDollStyles -= OnResolveDollStyles;
+            }
 
-        ModInterface.Events.FinderSlotSelected -= On_FinderSlotSelected;
+            if (Game.Session?.Hub != null)
+            {
+                var hubManager = Game.Session.Hub.GetExpansion();
+                hubManager.StateDeparting -= On_StateDeparting;
+                hubManager.PrePrepHub -= On_PrePrepHub;
+                hubManager.QueryCanPause -= On_QueryCanPause;
+            }
+
+            ModInterface.Events.FinderSlotSelected -= On_FinderSlotSelected;
+            ModInterface.Events.QueryCellphoneVisibility -= On_QueryCellphoneVisibility;
+            ModInterface.Events.QueryFinderStatus -= On_QueryFinderStatus;
+            ModInterface.Events.FinderSlotChosen -= On_FinderSlotChosen;
+            ModInterface.Events.QueryStoreApp -= On_QueryStoreApp;
+            ModInterface.Events.QueryPairApp -= On_QueryPairApp;
+            ModInterface.Events.QueryDollBehavior -= On_QueryDollBehavior;
+        }
 
         base.Dispose(disposing);
+    }
+
+    private void On_PrePrepHub(PrepHubArgs args)
+    {
+        args.ShowHubMenu = true;
+    }
+
+    private void On_QueryCanPause(CanPauseArgs args)
+    {
+        args.CanPause = Game.Session.Hub.hubStepType == HubStepType.ROOT;
+    }
+
+    private void On_QueryCellphoneVisibility(CellphoneVisibilityArgs args)
+    {
+        args.Hidden = args.Cellphone.hideOnHub;
+    }
+
+    /// <summary>
+    /// The finder is always there. Its slots are ready while the root menu is showing, or while the player still has to pick
+    /// the first location (the finder is how they do it).
+    /// </summary>
+    private void On_QueryFinderStatus(FinderStatusQueryArgs args)
+    {
+        var rootMenuShowing = Game.Session.Hub.hubStepType == HubStepType.ROOT
+            && Game.Manager.Windows.IsWindowActive(Game.Session.Dialog.dialogOptionsWindow, true, false);
+
+        var firstLocationPending = Game.Persistence.playerFile.GetFlagValue(Game.Session.Hub.firstLocationFlag) < 0;
+
+        args.Status = FinderStatus.Present(rootMenuShowing || firstLocationPending, 2);
+    }
+
+    /// <summary>
+    /// The first location pick is only recorded: the flag is set to the place and the phone closes, and the player stays.
+    /// Every pick after that has the player leave, after the hub has been wound down.
+    /// </summary>
+    private void On_FinderSlotChosen(FinderSlotChosenArgs args)
+    {
+        if (Game.Persistence.playerFile.GetFlagValue(Game.Session.Hub.firstLocationFlag) < 0)
+        {
+            Game.Persistence.playerFile.SetFlagValue(Game.Session.Hub.firstLocationFlag, args.Slot.locationDefinition.id);
+            args.App.cellphone.Close();
+            args.Handled = true;
+            return;
+        }
+
+        Game.Session.Hub.BailHub();
+    }
+
+    private void On_QueryStoreApp(StoreAppQueryArgs args)
+    {
+        args.Allowed = true;
+    }
+
+    private void On_QueryPairApp(PairAppQueryArgs args)
+    {
+        args.Allowed = true;
+        args.ShowCurrentPair = false;
+    }
+
+    private void On_QueryDollBehavior(DollBehaviorArgs args)
+    {
+        // the hub girl talks beside the phone as much as without it
+        args.DialogIgnoresCellphone = true;
     }
 
     private void On_PreLocationArrive(LocationArriveArgs args)
     {
         args.cellphoneOnLeft = true;
+        args.autosave = true;
     }
 
     private void OnPreLocationSettled(LocationSettledArgs args)

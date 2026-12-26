@@ -13,11 +13,11 @@ internal static class UiCellphoneAppPairStatePatch
     {
         ModInterface.Ui.PairApp.ClaimSession(__instance, h => h.Claim(__instance))?.PreStart(__instance);
         var app = __instance;
-        var state = ModInterface.GameState.CurrentState;
+        var pairArgs = ModInterface.Events.NotifyQueryPairApp();
 
-        if (state.AllowsPairApp && Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED)
+        if (pairArgs.Allowed && Game.Persistence.playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_WINGS_COLLECTED)
         {
-            if (state.HasGirlsPresent)
+            if (pairArgs.ShowCurrentPair)
             {
                 var pair = Game.Session.Location.currentGirlPair;
                 var status = Game.Session.Puzzle.puzzleStatus;

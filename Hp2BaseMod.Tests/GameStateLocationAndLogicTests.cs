@@ -12,22 +12,7 @@ public class GameStateLocationAndLogicTests
     {
         public override RelativeId Id => new RelativeId(1, 1);
         public override bool IsSavable => true;
-        public override bool AllowsStore => false;
-        public override bool StoreShowsNotice => false;
-        public override bool AllowsPairApp => true;
-        public override bool HasGirlsPresent => true;
-        public override bool DialogIgnoresCellphone => false;
-        public override bool DollFocusIsInteractive => true;
-        public override bool HintsSimStaminaCost => false;
-        public override bool AutosavesOnArrival => true;
-        public override bool ShowsHubMenu => false;
-        public override bool AllowsPause => true;
-        public override bool UseStylesOnDatesFlag => false;
         public override void DepartTransition(IGameStatePayload payload, Action continueTransitionCallback) { }
-        public override FinderStatus GetFinderStatus() => default;
-        public override string GetGiftError(ItemDefinition item) => null;
-        public override bool HidesCellphone(UiCellphone cellphone) => false;
-        public override bool OnFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot) => false;
         public override IGameStatePayload GeneratePayload() => null;
     }
 

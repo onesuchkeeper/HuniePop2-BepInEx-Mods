@@ -20,7 +20,7 @@ public static class RandomizeStyles
 
         var playerFileGirl = Game.Persistence.playerFile.GetPlayerFileGirl(args.Def);
 
-        if (ModInterface.GameState.CurrentState.UseStylesOnDatesFlag
+        if (ModInterface.GameState.CurrentState is IPuzzleState
             && (playerFileGirl == null || !playerFileGirl.stylesOnDates))
         {
             return;

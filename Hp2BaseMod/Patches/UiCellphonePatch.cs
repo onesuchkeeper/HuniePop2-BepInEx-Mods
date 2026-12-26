@@ -18,9 +18,9 @@ internal static class UiCellphoneStatePatch
     private static readonly AccessTools.FieldRef<UiCellphone, Sequence> PhoneSequence = AccessTools.FieldRefAccess<UiCellphone, Sequence>("_phoneSequence");
     private static readonly MethodInfo m_onCloseComplete = AccessTools.Method(typeof(UiCellphone), "OnCloseComplete");
 
-    /// <summary>Whether the phone is kept off screen while closed: the state's call. Without a session there is no state.</summary>
+    /// <summary>Whether the phone is kept off screen while closed: answered via <see cref="ModEvents.QueryCellphoneVisibility"/>. Without a session it is hidden.</summary>
     private static bool IsHidden(UiCellphone phone)
-        => Game.Session == null || ModInterface.GameState.CurrentState.HidesCellphone(phone);
+        => Game.Session == null || ModInterface.Events.NotifyQueryCellphoneVisibility(phone).Hidden;
 
     [HarmonyPatch(nameof(UiCellphone.Close))]
     [HarmonyPrefix]

@@ -43,8 +43,6 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
 
     public override bool IsSavable => false;
 
-    public override bool AllowGifts => _puzzleState.AllowsGift;
-
     public bool UnlocksStylesAfterRewards => _puzzleState.UnlocksStylesAfterRewards;
 
     public bool CreatesReplacementTokens => _puzzleState.CreatesReplacementTokens;
@@ -55,52 +53,27 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
 
     public bool SwitchesFocusInBonusRound => _puzzleState.SwitchesFocusInBonusRound;
 
-    // ---- what the player can use here ----
-    //
-    // Every kind of puzzle answers these the same way, except where the puzzle state has a say: the focus buttons (see
-    // DollFocusIsInteractive). A kind of puzzle that needs more can be given its own members on IPuzzleState and forwarded here.
-
-    public override bool HidesCellphone(UiCellphone cellphone) => false;
-
-    // the slots are ready once the date is over
-    public override FinderStatus GetFinderStatus()
-        => FinderStatus.Present(Game.Session.Puzzle.puzzleStatus.gameOver, 1);
-
-    public override bool OnFinderSlotChosen(UiCellphoneAppFinder app, UiAppFinderSlot slot) => false;
-
-    // the store can be browsed, and says so
-    public override bool AllowsStore => true;
-    public override bool StoreShowsNotice => true;
-
-    public override bool AllowsPairApp => true;
-    public override bool HasGirlsPresent => true;
-
-    public override string GetGiftError(ItemDefinition item) => DateGiftError;
-
-    public override bool DialogIgnoresCellphone => false;
-
-    // A puzzle whose focus is locked has no focus button to press: the player would be offered a button that does nothing.
-    public override bool DollFocusIsInteractive => _puzzleState.LockedAltGirlFocus == null;
-
-    public override bool HintsSimStaminaCost => false;
-
-    // the puzzle manager has its own say (PuzzleManager.CanPause), this state adds nothing
-    public override bool AllowsPause => true;
-
     private bool _disposed;
 
     public GameStatePuzzle(RelativeId initialPuzzleState)
-        :base()
+        : base()
     {
-        SetPuzzleState(initialPuzzleState);
-
         var locationManager = Game.Session.Location.GetExpansion();
+        locationManager.PreLocationArrive += On_PreLocationArrive;
         locationManager.PreLocationSettled += OnPreLocationSettled;
         locationManager.ResolveDollStyles += OnResolveDollStyles;
         locationManager.ArrivalCompleted += On_ArrivalCompleted;
         locationManager.LocationArrived += On_LocationArrived;
 
         ModInterface.Events.FinderSlotSelected += On_FinderSlotSelected;
+        ModInterface.Events.QueryCellphoneVisibility += On_QueryCellphoneVisibility;
+        ModInterface.Events.QueryFinderStatus += On_QueryFinderStatus;
+        ModInterface.Events.QueryStoreApp += On_QueryStoreApp;
+        ModInterface.Events.QueryPairApp += On_QueryPairApp;
+        ModInterface.Events.QueryGiftAvailability += On_QueryGiftAvailability;
+        ModInterface.Events.QueryDollBehavior += On_QueryDollBehavior;
+
+        SetPuzzleState(initialPuzzleState);
     }
 
     protected override void Dispose(bool disposing)
@@ -111,19 +84,73 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
         if (disposing)
         {
             _pendingState = null;
-            var locationManager = Game.Session.Location.GetExpansion();
-            locationManager.PreLocationSettled -= OnPreLocationSettled;
-            locationManager.ResolveDollStyles -= OnResolveDollStyles;
-            locationManager.ArrivalCompleted -= On_ArrivalCompleted;
-            locationManager.LocationArrived -= On_LocationArrived;
+
+            if (Game.Session?.Location != null)
+            {
+                var locationManager = Game.Session.Location.GetExpansion();
+                locationManager.PreLocationArrive -= On_PreLocationArrive;
+                locationManager.PreLocationSettled -= OnPreLocationSettled;
+                locationManager.ResolveDollStyles -= OnResolveDollStyles;
+                locationManager.ArrivalCompleted -= On_ArrivalCompleted;
+                locationManager.LocationArrived -= On_LocationArrived;
+            }
 
             ModInterface.Events.FinderSlotSelected -= On_FinderSlotSelected;
+            ModInterface.Events.QueryCellphoneVisibility -= On_QueryCellphoneVisibility;
+            ModInterface.Events.QueryFinderStatus -= On_QueryFinderStatus;
+            ModInterface.Events.QueryStoreApp -= On_QueryStoreApp;
+            ModInterface.Events.QueryPairApp -= On_QueryPairApp;
+            ModInterface.Events.QueryGiftAvailability -= On_QueryGiftAvailability;
+            ModInterface.Events.QueryDollBehavior -= On_QueryDollBehavior;
 
-            _puzzleState.Dispose();
+            _puzzleState?.Dispose();
             _puzzleState = null;
         }
 
         base.Dispose(disposing);
+    }
+
+    private void On_PreLocationArrive(LocationArriveArgs args)
+    {
+        args.autosave = true;
+    }
+
+    private void On_QueryCellphoneVisibility(CellphoneVisibilityArgs args)
+    {
+        args.Hidden = false;
+    }
+
+    private void On_QueryFinderStatus(FinderStatusQueryArgs args)
+    {
+        // the slots are ready once the date is over
+        args.Status = FinderStatus.Present(Game.Session.Puzzle.puzzleStatus.gameOver, 1);
+    }
+
+    private void On_QueryStoreApp(StoreAppQueryArgs args)
+    {
+        // the store can be browsed, and says so
+        args.Allowed = true;
+        args.ShowNotice = true;
+    }
+
+    private void On_QueryPairApp(PairAppQueryArgs args)
+    {
+        args.Allowed = true;
+        args.ShowCurrentPair = true;
+    }
+
+    private void On_QueryGiftAvailability(GiftAvailabilityArgs args)
+    {
+        args.AllowGifts = _puzzleState.AllowsGift;
+        args.ShowGirlHeads = true;
+        args.FocusGirlOnGift = false;
+        args.DirectGiftError = DateGiftError;
+    }
+
+    private void On_QueryDollBehavior(DollBehaviorArgs args)
+    {
+        // A puzzle whose focus is locked has no focus button to press: the player would be offered a button that does nothing.
+        args.FocusIsInteractive = _puzzleState.LockedAltGirlFocus == null;
     }
 
     private void OnPreLocationSettled(LocationSettledArgs args)
@@ -256,7 +283,4 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
     public bool MatchesTutorialCondition(bool requireScripted) => _puzzleState.MatchesTutorialCondition(requireScripted);
 
     public bool? LockedAltGirlFocus => _puzzleState.LockedAltGirlFocus;
-    public override bool AutosavesOnArrival => true;
-    public override bool ShowsHubMenu => false;
-    public override bool UseStylesOnDatesFlag => true;
 }
