@@ -1,0 +1,110 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.2",
+    "GirlName": "Jessie",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "OUTFIT",
+        "PartName": "businesscasualOutfitjessie",
+        "X": 454,
+        "Y": 722,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "jessie_outfit_businesscasual.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "OUTFIT",
+        "PartName": "milfOutfitJessie",
+        "X": 454,
+        "Y": 756,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "jessie_outfit_milf.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "FRONTHAIR",
+        "PartName": "marlenaFronthairjessie",
+        "X": 511,
+        "Y": 993,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "jessie_fronthair_marlena.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "BACKHAIR",
+        "PartName": "marlenaBackhairjessie",
+        "X": 515,
+        "Y": 881,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "jessie_backhair_marlena.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "OUTFIT",
+        "PartName": "marlenaOutfitjessie",
+        "X": 458,
+        "Y": 577,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "jessie_outfit_marlena.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Office Siren",
+        "OutfitPartId": "0.0",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "MILF",
+        "OutfitPartId": "0.1",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Bombshell",
+        "OutfitPartId": "0.4",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Bombshell",
+        "FrontHairPartId": "0.2",
+        "BackHairPartId": "0.3",
+        "PairOutfitId": "0.2",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

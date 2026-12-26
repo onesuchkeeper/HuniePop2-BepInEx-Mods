@@ -1,0 +1,110 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.9",
+    "GirlName": "Brooke",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "OUTFIT",
+        "PartName": "plasticOutfitbrooke",
+        "X": 380,
+        "Y": 726,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "brooke_outfit_plastic.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "FRONTHAIR",
+        "PartName": "warcrimesFronthairbrooke",
+        "X": 541,
+        "Y": 998,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "brooke_fronthair_warCrimes.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "BACKHAIR",
+        "PartName": "warcrimesBackhairbrooke",
+        "X": 636,
+        "Y": 845,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "brooke_backhair_warCrimes.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "OUTFIT",
+        "PartName": "warcrimesOutfitbrooke",
+        "X": 422,
+        "Y": 691,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "brooke_outfit_warCrimes.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "OUTFIT",
+        "PartName": "toplessOutfitbrooke",
+        "X": 483,
+        "Y": 317,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "brooke_outfit_topless.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Plastic",
+        "OutfitPartId": "0.0",
+        "TightlyPaired": false,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "M. R. E.",
+        "OutfitPartId": "0.3",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Jubblies",
+        "OutfitPartId": "0.4",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "M. R. E.",
+        "FrontHairPartId": "0.1",
+        "BackHairPartId": "0.2",
+        "PairOutfitId": "0.1",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

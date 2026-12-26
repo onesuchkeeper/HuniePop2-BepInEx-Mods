@@ -1,0 +1,90 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.1",
+    "GirlName": "Lola",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "FRONTHAIR",
+        "PartName": "nostalgiaFronthairlola",
+        "X": 578,
+        "Y": 992,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lola_fronthair_nostalgia.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "BACKHAIR",
+        "PartName": "nostalgiaBackhairlola",
+        "X": 480,
+        "Y": 1035,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lola_backhair_nostalgia.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "OUTFIT",
+        "PartName": "nostalgiaOutfitlola",
+        "X": 438,
+        "Y": 701,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lola_outfit_nostalgia.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "OUTFIT",
+        "PartName": "toplessOutfitlola",
+        "X": 410,
+        "Y": 310,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lola_outfit_topless.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Nostalgia",
+        "OutfitPartId": "0.2",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Tits",
+        "OutfitPartId": "0.3",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Nostalgia",
+        "FrontHairPartId": "0.0",
+        "BackHairPartId": "0.1",
+        "PairOutfitId": "0.0",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

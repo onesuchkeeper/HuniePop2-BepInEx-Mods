@@ -1,0 +1,110 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.8",
+    "GirlName": "Nora",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "OUTFIT",
+        "PartName": "hotlineOutfitnora",
+        "X": 467,
+        "Y": 716,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "nora_outfit_hotline.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "OUTFIT",
+        "PartName": "toplessOutfitnora",
+        "X": 454,
+        "Y": 156,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "nora_outfit_topless.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "FRONTHAIR",
+        "PartName": "cowFronthairnora",
+        "X": 476,
+        "Y": 1008,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "nora_fronthair_cow.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "BACKHAIR",
+        "PartName": "cowBackhairnora",
+        "X": 478,
+        "Y": 966,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "nora_backhair_cow.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "OUTFIT",
+        "PartName": "cowOutfitnora",
+        "X": 470,
+        "Y": 715,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "nora_outfit_cow.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Hotline",
+        "OutfitPartId": "0.0",
+        "TightlyPaired": false,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Melons",
+        "OutfitPartId": "0.1",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Texas",
+        "OutfitPartId": "0.4",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Texas",
+        "FrontHairPartId": "0.2",
+        "BackHairPartId": "0.3",
+        "PairOutfitId": "0.2",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

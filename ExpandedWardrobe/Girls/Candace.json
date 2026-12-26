@@ -1,0 +1,194 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.7",
+    "GirlName": "Candace",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "FRONTHAIR",
+        "PartName": "himeFronthaircandace",
+        "X": 524,
+        "Y": 1007,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_fronthair_hime.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "BACKHAIR",
+        "PartName": "himeBackhaircandace",
+        "X": 498,
+        "Y": 922,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_backhair_hime.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "OUTFIT",
+        "PartName": "himeOutfitcandace",
+        "X": 455,
+        "Y": 788,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_outfit_hime.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "FRONTHAIR",
+        "PartName": "backwoodsFronthaircandace",
+        "X": 540,
+        "Y": 1030,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_fronthair_backwoods.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "BACKHAIR",
+        "PartName": "backwoodsBackhaircandace",
+        "X": 599,
+        "Y": 859,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_backhair_backwoods.png"
+      },
+      {
+        "Id": "0.5",
+        "PartType": "OUTFIT",
+        "PartName": "backwoodsOutfitcandace",
+        "X": 455,
+        "Y": 695,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_outfit_backwoods.png"
+      },
+      {
+        "Id": "0.6",
+        "PartType": "FRONTHAIR",
+        "PartName": "clownFronthaircandace",
+        "X": 558,
+        "Y": 1050,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_fronthair_clown.png"
+      },
+      {
+        "Id": "0.7",
+        "PartType": "BACKHAIR",
+        "PartName": "clownBackhaircandace",
+        "X": 803,
+        "Y": 769,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_backhair_clown.png"
+      },
+      {
+        "Id": "0.8",
+        "PartType": "OUTFIT",
+        "PartName": "clownOutfitcandace",
+        "X": 346,
+        "Y": 804,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_outfit_clown.png"
+      },
+      {
+        "Id": "0.9",
+        "PartType": "OUTFIT",
+        "PartName": "toplessOutfitcandace",
+        "X": 555,
+        "Y": 724,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "candace_outfit_topless.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Hime",
+        "OutfitPartId": "0.2",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Backwoods Bottom",
+        "OutfitPartId": "0.5",
+        "PairHairstyleId": "0.1",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Clussy",
+        "OutfitPartId": "0.8",
+        "PairHairstyleId": "0.2",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.3",
+        "Name": "Boobs",
+        "OutfitPartId": "0.9",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Hime",
+        "FrontHairPartId": "0.0",
+        "BackHairPartId": "0.1",
+        "PairOutfitId": "0.0",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Backwoods Bottom",
+        "FrontHairPartId": "0.3",
+        "BackHairPartId": "0.4",
+        "PairOutfitId": "0.1",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Clussy",
+        "FrontHairPartId": "0.6",
+        "BackHairPartId": "0.7",
+        "PairOutfitId": "0.2",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

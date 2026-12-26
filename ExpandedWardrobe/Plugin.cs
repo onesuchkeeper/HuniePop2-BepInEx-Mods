@@ -1,10 +1,11 @@
-﻿using System.IO;
+﻿using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using Hp2BaseMod;
+using Hp2BaseMod.JsonData.Girls;
 using Hp2BaseMod.Utility;
-using UnityEngine;
 
 namespace ExpandedWardrobe;
 
@@ -63,12 +64,20 @@ internal class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> UnlockAll => _unlockAll;
     private static ConfigEntry<bool> _unlockAll;
 
-    public static readonly string ROOT_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
-    public static readonly string IMAGES_DIR = Path.Combine(ROOT_DIR, "images");
+    public static int ModId => _modId;
+    private static int _modId = -1;
+
+    private string _rootDir;
+    private string _imagesDir;
+    private string _girlsDir;
+    private List<(ConfigEntry<bool> toggle, string fileName)> _girlStyleFiles;
 
     private void Awake()
     {
-        Ids.Init();
+        _modId = ModInterface.GetSourceId(MyPluginInfo.PLUGIN_GUID);
+        _rootDir = Path.GetDirectoryName(Info.Location) ?? Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
+        _imagesDir = Path.Combine(_rootDir, "images");
+        _girlsDir = Path.Combine(_rootDir, "Girls");
 
         _abiaStyles = Config.Bind(CONFIG_CAT_STYLES, "Abia Styles", true, "If all Abia's styles should be added.");
         _ashleyStyles = Config.Bind(CONFIG_CAT_STYLES, "Ashley Styles", true, "If all Ashley's styles should be added.");
@@ -88,44 +97,51 @@ internal class Plugin : BaseUnityPlugin
 
         _unlockAll = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, "Unlock All Styles", true, "If all expanded wardrobe outfits and hairstyles should be automatically unlocked.");
 
-        var bundle = AssetBundle.LoadFromFile(Path.Combine(ROOT_DIR, "expandedwardrobe_assetbundle"));
+        _girlStyleFiles =
+        [
+            (_abiaStyles, "Abia.json"),
+            (_ashleyStyles, "Ashley.json"),
+            (_brookeStyles, "Brooke.json"),
+            (_candaceStyles, "Candace.json"),
+            (_jessieStyles, "Jessie.json"),
+            (_jewnStyles, "Jewn.json"),
+            (_kyuStyles, "Kyu.json"),
+            (_lailaniStyles, "Lailani.json"),
+            (_lillianStyles, "Lillian.json"),
+            (_lolaStyles, "Lola.json"),
+            (_moxieStyles, "Moxie.json"),
+            (_noraStyles, "Nora.json"),
+            (_pollyStyles, "Polly.json"),
+            (_sarahStyles, "Sarah.json"),
+            (_zoeyStyles, "Zoey.json"),
+        ];
 
-        if (bundle == null)
-        {
-            ModInterface.Log.Error("Failed to load AssetBundle");
-            return;
-        }
-
-        if (_abiaStyles.Value) Styles.AddAbiaStyles(bundle);
-        if (_ashleyStyles.Value) Styles.AddAshleyStyles(bundle);
-        if (_brookeStyles.Value) Styles.AddBrookeStyles(bundle);
-        if (_candaceStyles.Value) Styles.AddCandaceStyles(bundle);
-        if (_jessieStyles.Value) Styles.AddJessieStyles(bundle);
-        if (_jewnStyles.Value) Styles.AddJewnStyles(bundle);
-        if (_kyuStyles.Value) Styles.AddKyuStyles(bundle);
-        if (_lailaniStyles.Value) Styles.AddLailaniStyles(bundle);
-        if (_lillianStyles.Value) Styles.AddLillianStyles(bundle);
-        if (_lolaStyles.Value) Styles.AddLolaStyles(bundle);
-        if (_moxieStyles.Value) Styles.AddMoxieStyles(bundle);
-        if (_noraStyles.Value) Styles.AddNoraStyles(bundle);
-        if (_pollyStyles.Value) Styles.AddPollyStyles(bundle);
-        if (_sarahStyles.Value) Styles.AddSarahStyles(bundle);
-        if (_zoeyStyles.Value) Styles.AddZoeyStyles(bundle);
-
-        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
+        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "CreditsLogo.png"), true), [
             (
-                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits.png"), true),
-                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits_over.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "ScallyCapFan_credits.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "ScallyCapFan_credits_over.png"), true),
                 "https://www.reddit.com/user/scallycapfan/"
             ),
             (
-                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_art.png"), true),
-                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_art_over.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "onesuchKeeper_credits_art.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "onesuchKeeper_credits_art_over.png"), true),
                 "https://linktr.ee/onesuchkeeper"
             ),
         ]);
 
+        ModInterface.Events.PreDataMods += OnPreDataMods;
         ModInterface.Events.PreLoadPlayerFile += On_PreLoadPlayerFile;
+    }
+
+    private void OnPreDataMods()
+    {
+        foreach (var (toggle, fileName) in _girlStyleFiles)
+        {
+            if (toggle.Value)
+            {
+                GirlFileManager.LoadFromFile(Path.Combine(_girlsDir, fileName));
+            }
+        }
     }
 
     // unlock all expanded wardrobe styles
@@ -137,12 +153,12 @@ internal class Plugin : BaseUnityPlugin
             {
                 var expansion = fileGirl.girlDefinition.GetExpansion();
 
-                foreach (var outfitId in expansion.OutfitLookup.Ids.Where(x => x.SourceId == Ids.ModId))
+                foreach (var outfitId in expansion.OutfitLookup.Ids.Where(x => x.SourceId == _modId))
                 {
                     fileGirl.UnlockOutfit(expansion.OutfitLookup[outfitId]);
                 }
 
-                foreach (var hairstyleId in expansion.HairstyleLookup.Ids.Where(x => x.SourceId == Ids.ModId))
+                foreach (var hairstyleId in expansion.HairstyleLookup.Ids.Where(x => x.SourceId == _modId))
                 {
                     fileGirl.UnlockHairstyle(expansion.HairstyleLookup[hairstyleId]);
                 }

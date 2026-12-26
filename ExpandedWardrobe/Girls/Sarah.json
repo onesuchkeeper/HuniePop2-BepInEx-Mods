@@ -1,0 +1,142 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.5",
+    "GirlName": "Sarah",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "OUTFIT",
+        "PartName": "tsuyomeOutfitsarah",
+        "X": 414,
+        "Y": 645,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_outfit_tsuyome.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "FRONTHAIR",
+        "PartName": "yamanbaFronthairsarah",
+        "X": 533,
+        "Y": 979,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_fronthair_yamanba.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "BACKHAIR",
+        "PartName": "yamanbaBackhairsarah",
+        "X": 413,
+        "Y": 1000,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_backhair_yamanba.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "OUTFIT",
+        "PartName": "yamanbaOutfitsarah",
+        "X": 432,
+        "Y": 835,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_outfit_yamanba.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "FRONTHAIR",
+        "PartName": "momoFronthairsarah",
+        "X": 502,
+        "Y": 1007,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_fronthair_momo.png"
+      },
+      {
+        "Id": "0.5",
+        "PartType": "BACKHAIR",
+        "PartName": "momoBackhairsarah",
+        "X": 567,
+        "Y": 856,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_backhair_momo.png"
+      },
+      {
+        "Id": "0.6",
+        "PartType": "OUTFIT",
+        "PartName": "momoOutfitsarah",
+        "X": 403,
+        "Y": 808,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "sarah_outfit_momo.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Tsuyome",
+        "OutfitPartId": "0.0",
+        "TightlyPaired": false,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Yamanba",
+        "OutfitPartId": "0.3",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Neko",
+        "OutfitPartId": "0.6",
+        "PairHairstyleId": "0.1",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Yamanba",
+        "FrontHairPartId": "0.1",
+        "BackHairPartId": "0.2",
+        "PairOutfitId": "0.1",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Neko",
+        "FrontHairPartId": "0.4",
+        "BackHairPartId": "0.5",
+        "PairOutfitId": "0.2",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

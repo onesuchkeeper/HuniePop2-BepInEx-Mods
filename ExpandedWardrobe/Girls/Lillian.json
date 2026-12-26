@@ -1,0 +1,172 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.3",
+    "GirlName": "Lillian",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "FRONTHAIR",
+        "PartName": "sceneQueenFronthairlillian",
+        "X": 546,
+        "Y": 949,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_fronthair_sceneQueen.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "BACKHAIR",
+        "PartName": "sceneQueenBackhairlillian",
+        "X": 506,
+        "Y": 991,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_backhair_sceneQueen.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "OUTFIT",
+        "PartName": "sceneQueenOutfitlillian",
+        "X": 418,
+        "Y": 710,
+        "MirroredPartId": "0.3",
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_outfit_scenequeen.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "OUTFIT",
+        "PartName": "sceneQueenOutfitLillianMirror",
+        "X": 418,
+        "Y": 710,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_outfit_sceneQueen_mirror.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "FRONTHAIR",
+        "PartName": "lolitaFronthairlillian",
+        "X": 428,
+        "Y": 985,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_fronthair_lolita.png"
+      },
+      {
+        "Id": "0.5",
+        "PartType": "BACKHAIR",
+        "PartName": "lolitaBackhairlillian",
+        "X": 387,
+        "Y": 733,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_backhair_lolita.png"
+      },
+      {
+        "Id": "0.6",
+        "PartType": "OUTFIT",
+        "PartName": "lolitaOutfitlillian",
+        "X": 286,
+        "Y": 691,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_outfit_lolita.png"
+      },
+      {
+        "Id": "0.7",
+        "PartType": "OUTFIT",
+        "PartName": "toplessOutfitlillian",
+        "X": 433,
+        "Y": 693,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_outfit_topless.png"
+      },
+      {
+        "Id": "0.8",
+        "PartType": "OUTFIT",
+        "PartName": "batMicroOutfitlillian",
+        "X": 438,
+        "Y": 715,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lillian_outfit_batMicro.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Scene Queen",
+        "OutfitPartId": "0.2",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Lolita",
+        "OutfitPartId": "0.6",
+        "PairHairstyleId": "0.1",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Double D's",
+        "OutfitPartId": "0.7",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.3",
+        "Name": "Anarchy",
+        "OutfitPartId": "0.8",
+        "TightlyPaired": false,
+        "HideNipples": true,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Scene Queen",
+        "FrontHairPartId": "0.0",
+        "BackHairPartId": "0.1",
+        "PairOutfitId": "0.0",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Lolita",
+        "FrontHairPartId": "0.4",
+        "BackHairPartId": "0.5",
+        "PairOutfitId": "0.1",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

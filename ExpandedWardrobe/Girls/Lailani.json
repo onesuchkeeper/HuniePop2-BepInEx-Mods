@@ -1,0 +1,57 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.6",
+    "GirlName": "Lailani",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "OUTFIT",
+        "PartName": "keyWestOutfitlailani",
+        "X": 421,
+        "Y": 682,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lailani_outfit_keywest.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "OUTFIT",
+        "PartName": "toplessOutfitlailani",
+        "X": 446,
+        "Y": 647,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "lailani_outfit_topless.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Key West",
+        "OutfitPartId": "0.0",
+        "TightlyPaired": false,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Chest Puppies",
+        "OutfitPartId": "0.1",
+        "TightlyPaired": false,
+        "HideNipples": false,
+        "IsNSFW": true,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": []
+  }
+}

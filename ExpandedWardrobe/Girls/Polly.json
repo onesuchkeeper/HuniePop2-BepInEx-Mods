@@ -1,0 +1,70 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.12",
+    "GirlName": "Polly",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "FRONTHAIR",
+        "PartName": "finalGirlFronthairpolly",
+        "X": 540,
+        "Y": 984,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "polly_fronthair_finalGirl.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "BACKHAIR",
+        "PartName": "finalGirlBackhairpolly",
+        "X": 571,
+        "Y": 807,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "polly_backhair_finalGirl.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "OUTFIT",
+        "PartName": "finalGirlOutfitpolly",
+        "X": 437,
+        "Y": 704,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "polly_outfit_finalGirl.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Final Girl",
+        "OutfitPartId": "0.2",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Final Girl",
+        "FrontHairPartId": "0.0",
+        "BackHairPartId": "0.1",
+        "PairOutfitId": "0.0",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.10",
+    "GirlName": "Ashley",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "OUTFIT",
+        "PartName": "bikerlacesOutfitashley",
+        "X": 387,
+        "Y": 868,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "ashley_outfit_bikerlaces.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "FRONTHAIR",
+        "PartName": "junkoFronthairashley",
+        "X": 592,
+        "Y": 977,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "ashley_fronthair_junko.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "BACKHAIR",
+        "PartName": "junkoBackhairashley",
+        "X": 432,
+        "Y": 1066,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "ashley_backhair_junko.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "OUTFIT",
+        "PartName": "junkoOutfitashley",
+        "X": 383,
+        "Y": 865,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "ashley_outfit_junko.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Biker Laces",
+        "OutfitPartId": "0.0",
+        "TightlyPaired": false,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Junko",
+        "OutfitPartId": "0.3",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Junko",
+        "FrontHairPartId": "0.1",
+        "BackHairPartId": "0.2",
+        "PairOutfitId": "0.1",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}

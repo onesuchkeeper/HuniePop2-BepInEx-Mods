@@ -1,0 +1,174 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExpandedWardrobe"
+  },
+  "Data": {
+    "GirlId": "-1.4",
+    "GirlName": "Zoey",
+    "BodyId": "-1.0",
+    "LoadPriority": 0,
+    "Parts": [
+      {
+        "Id": "0.0",
+        "PartType": "FRONTHAIR",
+        "PartName": "extraterrestrialFronthairzoey",
+        "X": 548,
+        "Y": 921,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_fronthair_extraterrestrial.png"
+      },
+      {
+        "Id": "0.1",
+        "PartType": "BACKHAIR",
+        "PartName": "extraterrestrialBackhairzoey",
+        "X": 587,
+        "Y": 933,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_backhair_extraterrestrial.png"
+      },
+      {
+        "Id": "0.2",
+        "PartType": "OUTFIT",
+        "PartName": "extraterrestrialOutfitzoey",
+        "X": 519,
+        "Y": 685,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_outfit_extraterrestrial.png"
+      },
+      {
+        "Id": "0.3",
+        "PartType": "FRONTHAIR",
+        "PartName": "freakshitFronthairzoey",
+        "X": 545,
+        "Y": 919,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_fronthair_freakShit.png"
+      },
+      {
+        "Id": "0.4",
+        "PartType": "BACKHAIR",
+        "PartName": "freakshitBackhairzoey",
+        "X": 527,
+        "Y": 946,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_backhair_freakShit.png"
+      },
+      {
+        "Id": "0.5",
+        "PartType": "OUTFIT",
+        "PartName": "freakshitOutfitzoey",
+        "X": 511,
+        "Y": 653,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_outfit_freakShit.png"
+      },
+      {
+        "Id": "0.6",
+        "PartType": "FRONTHAIR",
+        "PartName": "tropicalFronthairzoey",
+        "X": 535,
+        "Y": 971,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_fronthair_tropical.png"
+      },
+      {
+        "Id": "0.7",
+        "PartType": "BACKHAIR",
+        "PartName": "tropicalBackhairzoey",
+        "X": 643,
+        "Y": 971,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_backhair_tropical.png"
+      },
+      {
+        "Id": "0.8",
+        "PartType": "OUTFIT",
+        "PartName": "tropicalOutfitzoey",
+        "X": 514,
+        "Y": 691,
+        "SpriteBundlePath": "../expandedwardrobe_assetbundle",
+        "SpriteAssetName": "zoey_outfit_tropical.png"
+      }
+    ],
+    "Outfits": [
+      {
+        "Id": "0.0",
+        "Name": "Extraterrestrial",
+        "OutfitPartId": "0.2",
+        "PairHairstyleId": "0.0",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Freak Shit",
+        "OutfitPartId": "0.5",
+        "PairHairstyleId": "0.1",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Tropical",
+        "OutfitPartId": "0.8",
+        "PairHairstyleId": "0.2",
+        "TightlyPaired": true,
+        "HideNipples": true,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ],
+    "Hairstyles": [
+      {
+        "Id": "0.0",
+        "Name": "Extraterrestrial",
+        "FrontHairPartId": "0.0",
+        "BackHairPartId": "0.1",
+        "PairOutfitId": "0.0",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.1",
+        "Name": "Freak Shit",
+        "FrontHairPartId": "0.3",
+        "BackHairPartId": "0.4",
+        "PairOutfitId": "0.1",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      },
+      {
+        "Id": "0.2",
+        "Name": "Tropical",
+        "FrontHairPartId": "0.6",
+        "BackHairPartId": "0.7",
+        "PairOutfitId": "0.2",
+        "TightlyPaired": true,
+        "HideSpecials": false,
+        "IsNSFW": false,
+        "IsCodeUnlocked": false,
+        "IsPurchased": false,
+        "HideSpecial": false
+      }
+    ]
+  }
+}
