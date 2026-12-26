@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using DataLoader.Cutscenes.Ui;
 using Hp2BaseMod.JsonData.Common;
+using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,22 @@ namespace DataLoader.Ui;
 /// </summary>
 internal static class EditorUiHelpers
 {
+    public static GameObject CreateListRow(Transform parent, string name, float height = 26f, float spacing = 4f)
+    {
+        var row = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        row.transform.SetParent(parent, false);
+        var le = row.AddComponent<LayoutElement>();
+        le.minHeight = height;
+        le.preferredHeight = height;
+        le.flexibleHeight = 0f;
+        var hlg = row.GetComponent<HorizontalLayoutGroup>();
+        hlg.spacing = spacing;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = false;
+        return row;
+    }
+
     public static Text CreateSectionHeader(Transform parent, string title)
     {
         var txt = UiFactory.CreateText($"Hdr_{title}", parent, title, 14, TextAnchor.MiddleLeft, UiFactory.TextPrimary, FontStyle.Bold);
@@ -244,7 +261,7 @@ internal static class EditorUiHelpers
         MakeComp("A", cur.a, v => { cur.a = v; return cur; });
     }
 
-    public static void BuildSpritePickerRow(Transform parent, Transform modalHost, string label, Sprite current, Action<Sprite> onChanged, float labelWidth = 155f)
+    public static void BuildSpritePickerRow(Transform parent, Transform modalHost, string label, Sprite current, Action<Sprite> onChanged, float labelWidth = 155f, string jsonDirectory = null, Action onRemove = null)
     {
         var row = UiFactory.CreateLabeledRow(parent, label, labelWidth);
         var le = row.AddComponent<LayoutElement>();
@@ -266,7 +283,13 @@ internal static class EditorUiHelpers
             img.preserveAspect = true;
         }
 
-        var nameLbl = UiFactory.CreateText("Name", row.transform, current != null ? current.name : "(None)", 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary);
+        var displayName = current != null ? current.name : "(None)";
+        if (ModAssetCatalog.TryGetSpriteJsonSpec(current, out var spSpec))
+        {
+            if (!string.IsNullOrWhiteSpace(spSpec.CachePath)) displayName = $"{displayName} [Cached]";
+            else if (!string.IsNullOrWhiteSpace(spSpec.Path) && PathTokenResolver.TryParseToken(spSpec.Path, out _, out _)) displayName = $"{displayName} ({spSpec.Path})";
+        }
+        var nameLbl = UiFactory.CreateText("Name", row.transform, displayName, 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary);
         nameLbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
         UiFactory.CreateButton("Pick", row.transform, "Pick...", () =>
@@ -275,15 +298,142 @@ internal static class EditorUiHelpers
             {
                 onChanged(sp);
             });
-        }, UiFactory.BgButtonAccent, 11, 64f, 24f);
+        }, UiFactory.BgButtonAccent, 11, 56f, 24f);
+
+        var hasAdv = AssetOptionsModal.HasAdvancedSpriteOptions(current);
+        UiFactory.CreateButton("Opts", row.transform, hasAdv ? "Opts*" : "Opts...", () =>
+        {
+            AssetOptionsModal.OpenSpriteOptions(modalHost, current, jsonDirectory, (resolved, _) =>
+            {
+                onChanged(resolved);
+            });
+        }, hasAdv ? UiFactory.BgButtonAccent : UiFactory.BgButton, 11, 56f, 24f);
 
         UiFactory.CreateButton("Clear", row.transform, "Clear", () =>
         {
             onChanged(null);
-        }, UiFactory.BgButton, 11, 52f, 24f);
+        }, UiFactory.BgButton, 11, 48f, 24f);
+
+        if (onRemove != null)
+        {
+            UiFactory.CreateButton("Rem", row.transform, "-", () => onRemove(), UiFactory.BgButtonDanger, 11, 24f, 24f);
+        }
     }
 
-    public static void BuildAudioKlipRow(Transform parent, Transform modalHost, string label, AudioKlip klip, Action<AudioKlip> onChanged, Action refreshUi, float labelWidth = 155f)
+    public static void BuildSpriteListSection(
+        Transform parent,
+        Transform modalHost,
+        string title,
+        List<Sprite> list,
+        Action markDirty,
+        Action refreshUi,
+        string jsonDirectory = null,
+        string addButtonLabel = null)
+    {
+        if (list == null) return;
+        CreateSectionHeader(parent, $"{title} ({list.Count})");
+        for (int i = 0; i < list.Count; i++)
+        {
+            var idx = i;
+            BuildSpritePickerRow(
+                parent,
+                modalHost,
+                $"#{idx}:",
+                list[idx],
+                sp =>
+                {
+                    list[idx] = sp;
+                    markDirty?.Invoke();
+                    refreshUi?.Invoke();
+                },
+                70f,
+                jsonDirectory,
+                () =>
+                {
+                    list.RemoveAt(idx);
+                    markDirty?.Invoke();
+                    refreshUi?.Invoke();
+                });
+        }
+
+        UiFactory.CreateButton($"Add_{title}", parent, addButtonLabel ?? $"+ Add {title}", () =>
+        {
+            list.Add(null);
+            markDirty?.Invoke();
+            refreshUi?.Invoke();
+        }, UiFactory.BgButton, 11, 160f, 24f);
+    }
+
+    public static void BuildAudioClipRow(Transform parent, Transform modalHost, string label, AudioClip clip, Action<AudioClip> onChanged, Action refreshUi, float labelWidth = 155f, string jsonDirectory = null)
+    {
+        BuildAudioRowCore(
+            parent,
+            modalHost,
+            label,
+            labelWidth,
+            clip,
+            klip: null,
+            includeVolume: false,
+            onVolumeChanged: null,
+            onClipPicked: picked =>
+            {
+                ModAssetCatalog.RegisterAudioJsonSpec(picked, null);
+                onChanged?.Invoke(picked);
+            },
+            onOptionsApplied: resolved => onChanged?.Invoke(resolved),
+            onClear: () => onChanged?.Invoke(null),
+            refreshUi: refreshUi,
+            jsonDirectory: jsonDirectory);
+    }
+
+    public static void BuildAudioKlipRow(Transform parent, Transform modalHost, string label, AudioKlip klip, Action<AudioKlip> onChanged, Action refreshUi, float labelWidth = 155f, string jsonDirectory = null)
+    {
+        BuildAudioRowCore(
+            parent,
+            modalHost,
+            label,
+            labelWidth,
+            klip?.clip,
+            klip,
+            includeVolume: true,
+            onVolumeChanged: v =>
+            {
+                klip ??= new AudioKlip();
+                klip.volume = v;
+                onChanged?.Invoke(klip);
+            },
+            onClipPicked: picked =>
+            {
+                klip ??= new AudioKlip { volume = 1f };
+                klip.clip = picked;
+                ModAssetCatalog.RegisterAudioKlipSpec(klip, null);
+                onChanged?.Invoke(klip);
+            },
+            onOptionsApplied: resolved =>
+            {
+                klip ??= new AudioKlip { volume = 1f };
+                klip.clip = resolved;
+                onChanged?.Invoke(klip);
+            },
+            onClear: () => onChanged?.Invoke(null),
+            refreshUi: refreshUi,
+            jsonDirectory: jsonDirectory);
+    }
+
+    private static void BuildAudioRowCore(
+        Transform parent,
+        Transform modalHost,
+        string label,
+        float labelWidth,
+        AudioClip clip,
+        AudioKlip klip,
+        bool includeVolume,
+        Action<float> onVolumeChanged,
+        Action<AudioClip> onClipPicked,
+        Action<AudioClip> onOptionsApplied,
+        Action onClear,
+        Action refreshUi,
+        string jsonDirectory)
     {
         var row = UiFactory.CreateLabeledRow(parent, label, labelWidth);
         var le = row.AddComponent<LayoutElement>();
@@ -291,39 +441,66 @@ internal static class EditorUiHelpers
         le.preferredHeight = 26f;
         le.flexibleHeight = 0f;
 
-        var clip = klip?.clip;
-        var clipLbl = UiFactory.CreateText("ClipName", row.transform, clip != null ? clip.name : "(None)", 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary);
+        var clipText = FormatAudioSummary(klip, clip);
+        var clipLbl = UiFactory.CreateText("ClipName", row.transform, clipText, 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary);
         clipLbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        UiFactory.CreateText("VolLbl", row.transform, "Vol:", 11, TextAnchor.MiddleRight, UiFactory.TextMuted)
-            .gameObject.AddComponent<LayoutElement>().preferredWidth = 28f;
-        var volInput = UiFactory.CreateInputField("VolIn", row.transform, (klip?.volume ?? 1f).ToString("0.##", CultureInfo.InvariantCulture), s =>
+        if (includeVolume)
         {
-            if (float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+            UiFactory.CreateText("VolLbl", row.transform, "Vol:", 11, TextAnchor.MiddleRight, UiFactory.TextMuted)
+                .gameObject.AddComponent<LayoutElement>().preferredWidth = 28f;
+            var volInput = UiFactory.CreateInputField("VolIn", row.transform, (klip?.volume ?? 1f).ToString("0.##", CultureInfo.InvariantCulture), s =>
             {
-                klip ??= new AudioKlip();
-                klip.volume = v;
-                onChanged(klip);
-            }
-        }, false, 24f);
-        volInput.gameObject.AddComponent<LayoutElement>().preferredWidth = 48f;
+                if (float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+                {
+                    onVolumeChanged?.Invoke(v);
+                }
+            }, false, 24f);
+            volInput.gameObject.AddComponent<LayoutElement>().preferredWidth = 48f;
+        }
 
         UiFactory.CreateButton("Pick", row.transform, "Pick...", () =>
         {
             AssetPickerModal.OpenAudioPicker(modalHost, clip, picked =>
             {
-                klip ??= new AudioKlip { volume = 1f };
-                klip.clip = picked;
-                onChanged(klip);
+                onClipPicked?.Invoke(picked);
                 refreshUi?.Invoke();
             });
-        }, UiFactory.BgButtonAccent, 11, 60f, 24f);
+        }, UiFactory.BgButtonAccent, 11, 56f, 24f);
+
+        var hasAdv = AssetOptionsModal.HasAdvancedAudioOptions(klip, clip);
+        UiFactory.CreateButton("Opts", row.transform, hasAdv ? "Opts*" : "Opts...", () =>
+        {
+            AssetOptionsModal.OpenAudioOptions(modalHost, clip, klip, jsonDirectory, (resolved, _) =>
+            {
+                onOptionsApplied?.Invoke(resolved);
+                refreshUi?.Invoke();
+            });
+        }, hasAdv ? UiFactory.BgButtonAccent : UiFactory.BgButton, 11, 56f, 24f);
 
         UiFactory.CreateButton("Clear", row.transform, "Clear", () =>
         {
-            onChanged(null);
+            onClear?.Invoke();
             refreshUi?.Invoke();
         }, UiFactory.BgButton, 11, 48f, 24f);
+    }
+
+    private static string FormatAudioSummary(AudioKlip klip, AudioClip clip)
+    {
+        var clipText = clip != null ? clip.name : "(None)";
+        if ((klip != null && ModAssetCatalog.TryGetAudioKlipSpec(klip, out var clipSpec))
+            || ModAssetCatalog.TryGetAudioJsonSpec(clip, out clipSpec))
+        {
+            if (clipSpec.Fallback != null && !string.IsNullOrWhiteSpace(clipSpec.Path))
+            {
+                return $"{clipText} [{clipSpec.Path} -> {clipSpec.Fallback.Path}]";
+            }
+            if (!string.IsNullOrWhiteSpace(clipSpec.Path) && PathTokenResolver.TryParseToken(clipSpec.Path, out _, out _))
+            {
+                return $"{clipText} ({clipSpec.Path})";
+            }
+        }
+        return clipText;
     }
 
     public static void BuildMaterialDropdown(Transform parent, string label, Material current, Action<Material> onChanged, float labelWidth = 155f)
@@ -573,6 +750,12 @@ internal static class EditorUiHelpers
     public static string FormatPairLabel(GirlPairDefinition pair)
     {
         if (pair == null) return "(None)";
+        var expGirls = pair.GetExpansion()?.GetGirls()?.Where(g => g != null).Select(g => g.girlName).ToList();
+        if (expGirls != null && expGirls.Count > 0)
+        {
+            return string.Join(" x ", expGirls);
+        }
+
         var g1 = pair.girlDefinitionOne != null ? pair.girlDefinitionOne.girlName : "?";
         var g2 = pair.girlDefinitionTwo != null ? pair.girlDefinitionTwo.girlName : "?";
         return $"{g1} x {g2}";

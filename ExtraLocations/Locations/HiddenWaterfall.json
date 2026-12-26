@@ -1,0 +1,107 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExtraLocations"
+  },
+  "Data": {
+    "Id": "0.0",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "LocationName": "Hidden Waterfall",
+    "BgMusic": {
+      "AudioClip": {
+        "Path": "${ost}/33 Hidden Waterfall (Bonus).wav",
+        "IsExternal": true,
+        "Fallback": {
+          "Path": "bgm_secret_grotto",
+          "IsExternal": false
+        }
+      },
+      "Volume": 0.8
+    },
+    "FinderLocationIcon": {
+      "Path": "item_unique_hot_stones",
+      "IsExternal": false,
+      "CachePath": "../images/hiddenWaterfall_Icon.png",
+      "ReadOnly": true,
+      "RenderSteps": [
+        {
+          "Type": "CELLPHONE_OUTLINE",
+          "BlueRadius": 4.0,
+          "BlackRadius": 0.0,
+          "OutlineAlpha": 1.0
+        }
+      ]
+    },
+    "Backgrounds": [
+      {
+        "Path": "${dac}/Misc/Cut Locations/Waterfall/Morning.jpg",
+        "IsExternal": true,
+        "CachePath": "../images/hiddenWaterfall_Morning.png",
+        "FilterMode": "Bilinear",
+        "RenderSteps": [
+          {
+            "Type": "SCALE",
+            "TargetSize": {
+              "X": 2008.0,
+              "Y": 1130.0
+            }
+          }
+        ]
+      },
+      {
+        "Path": "${dac}/Misc/Cut Locations/Waterfall/Afternoon.jpg",
+        "IsExternal": true,
+        "CachePath": "../images/hiddenWaterfall_Afternoon.png",
+        "FilterMode": "Bilinear",
+        "RenderSteps": [
+          {
+            "Type": "SCALE",
+            "TargetSize": {
+              "X": 2008.0,
+              "Y": 1130.0
+            }
+          }
+        ]
+      },
+      {
+        "Path": "${dac}/Misc/Cut Locations/Waterfall/Evening.jpg",
+        "IsExternal": true,
+        "CachePath": "../images/hiddenWaterfall_Evening.png",
+        "FilterMode": "Bilinear",
+        "RenderSteps": [
+          {
+            "Type": "SCALE",
+            "TargetSize": {
+              "X": 2008.0,
+              "Y": 1130.0
+            }
+          }
+        ]
+      },
+      {
+        "Path": "${dac}/Misc/Cut Locations/Waterfall/Night.jpg",
+        "IsExternal": true,
+        "CachePath": "../images/hiddenWaterfall_Night.png",
+        "FilterMode": "Bilinear",
+        "RenderSteps": [
+          {
+            "Type": "SCALE",
+            "TargetSize": {
+              "X": 2008.0,
+              "Y": 1130.0
+            }
+          }
+        ]
+      }
+    ],
+    "SpecialLabels": [],
+    "ArriveBundleList": [],
+    "DepartBundleList": [],
+    "DateTimes": [],
+    "AllowSim": true,
+    "AllowNormal": false,
+    "AllowNonStop": false,
+    "DefaultStyle": "-1.4"
+  }
+}

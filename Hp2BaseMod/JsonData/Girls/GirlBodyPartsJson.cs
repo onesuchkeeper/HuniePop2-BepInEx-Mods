@@ -22,6 +22,8 @@ public class GirlPartOffsetJson
     public int Y { get; set; }
     public int? MirroredPartIndex { get; set; }
     public int? AltPartIndex { get; set; }
+    public RelativeId? MirroredPartId { get; set; }
+    public RelativeId? AltPartId { get; set; }
     public string SpritePath { get; set; }
     public string SpriteBundlePath { get; set; }
     public string SpriteAssetName { get; set; }
@@ -315,7 +317,7 @@ public class GirlBodyPartsJson
         public new void SetData(GirlDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider)
         {
             base.SetData(def, gameDataProvider, assetProvider);
-            if (def == null) return;
+            if (ReferenceEquals(def, null)) return;
 
             var c = _source.Character;
             if (c == null) return;
@@ -556,7 +558,7 @@ public class GirlBodyPartsJson
             AssetProvider assetProvider,
             GirlDefinition girlDef)
         {
-            if (def == null) return;
+            if (ReferenceEquals(def, null)) return;
             ValidatedSet.SetValue(ref def.Scale, _source.Scale);
 
             var bp = _source.BodyProperties;
@@ -647,13 +649,28 @@ public class GirlBodyPartsJson
             GirlDefinition girlDef,
             GirlBodySubDefinition bodyDef)
         {
-            if (def == null) return;
+            if (ReferenceEquals(def, null)) return;
             if (_data.PartType.HasValue) def.partType = _data.PartType.Value;
             if (_data.PartName != null) def.partName = _data.PartName;
             def.x = _data.X;
             def.y = _data.Y;
-            if (_data.MirroredPartIndex.HasValue) def.mirroredPartIndex = _data.MirroredPartIndex.Value;
-            if (_data.AltPartIndex.HasValue) def.altPartIndex = _data.AltPartIndex.Value;
+            if (_data.MirroredPartId.HasValue)
+            {
+                def.mirroredPartIndex = ResolveOptionalIndex(bodyDef.PartLookup, _data.MirroredPartId);
+            }
+            else if (_data.MirroredPartIndex.HasValue)
+            {
+                def.mirroredPartIndex = _data.MirroredPartIndex.Value;
+            }
+
+            if (_data.AltPartId.HasValue)
+            {
+                def.altPartIndex = ResolveOptionalIndex(bodyDef.PartLookup, _data.AltPartId);
+            }
+            else if (_data.AltPartIndex.HasValue)
+            {
+                def.altPartIndex = _data.AltPartIndex.Value;
+            }
 
             if (!string.IsNullOrWhiteSpace(_data.SpriteBundlePath))
             {
@@ -690,7 +707,7 @@ public class GirlBodyPartsJson
             GirlDefinition girlDef,
             GirlBodySubDefinition bodyDef)
         {
-            if (def == null || bodyDef == null || girlDef == null) return;
+            if (def == null || bodyDef == null || ReferenceEquals(girlDef, null)) return;
             if (_data.Name != null) def.outfitName = _data.Name;
             def.partIndexOutfit = ResolveOptionalIndex(bodyDef.PartLookup, _data.OutfitPartId);
             def.pairHairstyleIndex = ResolveOptionalIndex(girlDef.GetExpansion().HairstyleLookup, _data.PairHairstyleId);
@@ -725,7 +742,7 @@ public class GirlBodyPartsJson
             GirlDefinition girlDef,
             GirlBodySubDefinition bodyDef)
         {
-            if (def == null || bodyDef == null || girlDef == null) return;
+            if (def == null || bodyDef == null || ReferenceEquals(girlDef, null)) return;
             if (_data.Name != null) def.hairstyleName = _data.Name;
             def.partIndexFronthair = ResolveOptionalIndex(bodyDef.PartLookup, _data.FrontHairPartId);
             def.partIndexBackhair = ResolveOptionalIndex(bodyDef.PartLookup, _data.BackHairPartId);
@@ -820,38 +837,50 @@ public static class GirlFileManager
 
         foreach (var file in Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories))
         {
+            LoadFromFile(file);
+        }
+    }
+
+    public static bool LoadFromFile(string file)
+    {
+        if (string.IsNullOrWhiteSpace(file) || !File.Exists(file))
+        {
+            return false;
+        }
+
+        try
+        {
+            var json = File.ReadAllText(file);
+            var bodyPatch = DataSerializer.Deserialize<GirlBodyPartsJson>(json);
+            if (bodyPatch == null)
+            {
+                ModInterface.Log.Warning($"DataLoader: Skipped empty character body file '{file}'.");
+                return false;
+            }
+
+            ModPathUtility.CurrentJsonDirectory = Path.GetDirectoryName(file);
             try
             {
-                var json = File.ReadAllText(file);
-                var bodyPatch = DataSerializer.Deserialize<GirlBodyPartsJson>(json);
-                if (bodyPatch == null)
-                {
-                    ModInterface.Log.Warning($"DataLoader: Skipped empty character body file '{file}'.");
-                    continue;
-                }
-
-                ModPathUtility.CurrentJsonDirectory = Path.GetDirectoryName(file);
-                try
-                {
-                    ModInterface.DataMod.AddDataMod(bodyPatch.ToDataMod());
-                }
-                finally
-                {
-                    ModPathUtility.CurrentJsonDirectory = null;
-                }
-                var count = (bodyPatch.Parts?.Count ?? 0)
-                            + (bodyPatch.Outfits?.Count ?? 0)
-                            + (bodyPatch.Hairstyles?.Count ?? 0)
-                            + (bodyPatch.Expressions?.Count ?? 0)
-                            + (bodyPatch.SpecialParts?.Count ?? 0)
-                            + (bodyPatch.BodyProperties != null ? 1 : 0)
-                            + (bodyPatch.Character != null ? 1 : 0);
-                ModInterface.Log.Message($"DataLoader: Loaded character/body overrides for girl {bodyPatch.GirlId} body {bodyPatch.BodyId} ({count} entries) from '{file}'.");
+                ModInterface.DataMod.AddDataMod(bodyPatch.ToDataMod());
             }
-            catch (Exception ex)
+            finally
             {
-                ModInterface.Log.Error($"DataLoader: Failed to load character body file '{file}': {ex}");
+                ModPathUtility.CurrentJsonDirectory = null;
             }
+            var count = (bodyPatch.Parts?.Count ?? 0)
+                        + (bodyPatch.Outfits?.Count ?? 0)
+                        + (bodyPatch.Hairstyles?.Count ?? 0)
+                        + (bodyPatch.Expressions?.Count ?? 0)
+                        + (bodyPatch.SpecialParts?.Count ?? 0)
+                        + (bodyPatch.BodyProperties != null ? 1 : 0)
+                        + (bodyPatch.Character != null ? 1 : 0);
+            ModInterface.Log.Message($"DataLoader: Loaded character/body overrides for girl {bodyPatch.GirlId} body {bodyPatch.BodyId} ({count} entries) from '{file}'.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ModInterface.Log.Error($"DataLoader: Failed to load character body file '{file}': {ex}");
+            return false;
         }
     }
 
@@ -1023,6 +1052,8 @@ public static class GirlFileManager
                     Y = part.y,
                     MirroredPartIndex = part.mirroredPartIndex,
                     AltPartIndex = part.altPartIndex,
+                    MirroredPartId = TryGetOptionalId(body.PartLookup, part.mirroredPartIndex),
+                    AltPartId = TryGetOptionalId(body.PartLookup, part.altPartIndex),
                     SpritePath = spritePath,
                     SpriteBundlePath = spriteBundlePath,
                     SpriteAssetName = spriteAssetName

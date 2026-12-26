@@ -27,6 +27,10 @@ public class HpPartsExtractor
         Hp2BaseMod.StyleId.Bonus4,
     };
 
+    // Indexed by HP1's GirlExpressionType
+    private static readonly string[] HP1_EXPRESSION_NAMES =
+        ["Happy", "Sad", "Angry", "Excited", "Shy", "Confused", "Horny", "Sick"];
+
     private readonly HpSpriteCache _sprites;
     private int _partCount = 0;
     private int _expressionCount = 0;
@@ -44,7 +48,7 @@ public class HpPartsExtractor
     /// </summary>
     public RelativeId NextPartId() => new RelativeId(Plugin.ModId, _partCount++);
 
-    public GirlPartDataMod MergeParts(string cachePath, (GirlPartDataMod, SpriteInfoTexture)[] parts)
+    public GirlPartDataMod MergeParts(string cachePath, string assetName, (GirlPartDataMod, SpriteInfoTexture)[] parts)
     {
         if (parts.Length == 0)
         {
@@ -74,14 +78,14 @@ public class HpPartsExtractor
 
         var merged = new GirlPartDataMod(new RelativeId(Plugin.ModId, _partCount++), InsertStyle.replace);
 
-        merged.SpriteInfo = new SpriteInfoTexture(new TextureInfoCache(cachePath,
+        merged.SpriteInfo = new NamedSpriteInfo(assetName, new TextureInfoCache(cachePath,
             new TextureInfoRender(
                 new TextureInfoComposite(topRight - bottomLeft, false,
                     parts.Select(x => (
                         (ITextureInfo)new TextureInfoSprite(x.Item2, false),
                         new Vector2Int(x.Item1.X.Value - 1, Mathf.FloorToInt(x.Item1.Y.Value - x.Item2._rect.Value.height) - 1) - bottomLeft))),
                 false,
-                [new TextureRsPad(1)])));
+                [new TextureRsPad(1)])), ownsTexture: true);
 
         merged.X = bottomLeft.x;
         merged.Y = topRight.y;
@@ -94,6 +98,7 @@ public class HpPartsExtractor
         OrderedDictionary girlPieceArt,
         Dictionary<string, OrderedDictionary> spriteLookup,
         TextureInfoRaw spriteTextureInfo,
+        string assetName,
         out GirlPartDataMod part,
         out SpriteInfoTexture spriteInfo)
     {
@@ -111,7 +116,7 @@ public class HpPartsExtractor
                 }
 
                 if (spriteLookup.TryGetValue(spriteName, out var spriteDef)
-                    && _sprites.TryMakeSpriteInfo(spriteDef, spriteTextureInfo, out spriteInfo))
+                    && _sprites.TryMakeSpriteInfo(spriteDef, spriteTextureInfo, assetName, out spriteInfo))
                 {
                     part = new(new RelativeId(Plugin.ModId, _partCount++), InsertStyle.append);
                     part.X = x - 400;
@@ -140,6 +145,7 @@ public class HpPartsExtractor
         OrderedDictionary piece,
         Dictionary<string, OrderedDictionary> spriteLookup,
         TextureInfoRaw spriteTextureInfo,
+        string assetPrefix,
         out GirlExpressionDataMod expression,
         out GirlPartDataMod brows,
         out GirlPartDataMod eyes,
@@ -152,10 +158,17 @@ public class HpPartsExtractor
         face = null;
         expression = new GirlExpressionDataMod(new RelativeId(Plugin.ModId, _expressionCount++), InsertStyle.append);
 
-        if (piece.TryGetValue("expressionType", out int expressionType)
-            && expressionType == 3) // excited has eyes closed
+        var assetName = $"{assetPrefix}_Expression";
+        if (piece.TryGetValue("expressionType", out int expressionType))
         {
-            expression.EyesClosed = true;
+            if (expressionType == 3) // excited has eyes closed
+            {
+                expression.EyesClosed = true;
+            }
+
+            assetName = expressionType >= 0 && expressionType < HP1_EXPRESSION_NAMES.Length
+                ? $"{assetPrefix}_{HP1_EXPRESSION_NAMES[expressionType]}"
+                : $"{assetName}{expressionType}";
         }
 
         if (!piece.TryGetValue("art", out List<object> artCollection))
@@ -173,25 +186,25 @@ public class HpPartsExtractor
         if (!it.MoveNext()) return false;
         var faceArt = it.Current;
 
-        if (!TryMakePartDataMod(GirlPartType.EYEBROWS, browArt, spriteLookup, spriteTextureInfo, out brows, out _))
+        if (!TryMakePartDataMod(GirlPartType.EYEBROWS, browArt, spriteLookup, spriteTextureInfo, $"{assetName}_Eyebrows", out brows, out _))
         {
             return false;
         }
         expression.PartEyebrows = brows;
 
-        if (!TryMakePartDataMod(GirlPartType.EYES, eyeArt, spriteLookup, spriteTextureInfo, out eyes, out _))
+        if (!TryMakePartDataMod(GirlPartType.EYES, eyeArt, spriteLookup, spriteTextureInfo, $"{assetName}_Eyes", out eyes, out _))
         {
             return false;
         }
         expression.PartEyes = eyes;
 
-        if (!TryMakePartDataMod(GirlPartType.MOUTH, mouthArt, spriteLookup, spriteTextureInfo, out mouth, out _))
+        if (!TryMakePartDataMod(GirlPartType.MOUTH, mouthArt, spriteLookup, spriteTextureInfo, $"{assetName}_Mouth", out mouth, out _))
         {
             return false;
         }
         expression.PartMouthClosed = mouth;
 
-        if (!TryMakePartDataMod(GirlPartType.BLUSHLIGHT, faceArt, spriteLookup, spriteTextureInfo, out face, out _))
+        if (!TryMakePartDataMod(GirlPartType.BLUSHLIGHT, faceArt, spriteLookup, spriteTextureInfo, $"{assetName}_Face", out face, out _))
         {
             return false;
         }
@@ -199,3 +212,4 @@ public class HpPartsExtractor
         return true;
     }
 }
+

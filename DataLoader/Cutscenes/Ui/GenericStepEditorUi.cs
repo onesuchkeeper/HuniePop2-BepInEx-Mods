@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using DataLoader.Cutscenes.Registry;
+using DataLoader.Ui;
 using Hp2BaseMod;
+using Hp2BaseMod.JsonData.Common;
 using Hp2BaseMod.ModGameData;
 using UnityEngine;
 using UnityEngine.UI;
@@ -257,132 +259,22 @@ public class GenericStepEditorUi : ICutsceneStepEditorUi
     }
 
     public static void BuildGirlPicker(Transform parent, string label, GirlDefinition current, Action<GirlDefinition> onChanged)
-    {
-        var girls = Game.Data?.Girls?.GetAll() ?? new List<GirlDefinition>();
-        var options = new List<string> { "(None)" };
-        var selected = 0;
-        for (int i = 0; i < girls.Count; i++)
-        {
-            var g = girls[i];
-            var relId = g != null ? (g.GetExpansion()?.Id ?? ModInterface.Data.GetDataId(g)) : RelativeId.Default;
-            options.Add($"[{relId}] {g?.girlName}");
-            if (g == current) selected = i + 1;
-        }
-
-        var row = UiFactory.CreateLabeledRow(parent, label);
-        var dd = UiFactory.CreateDropdown("GirlDd", row.transform, options, selected, idx =>
-        {
-            onChanged?.Invoke(idx <= 0 ? null : girls[idx - 1]);
-        });
-        dd.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-    }
+        => EditorUiHelpers.BuildDefinitionDropdown(parent, label, current, Game.Data?.Girls?.GetAll(), g => g.girlName, onChanged);
 
     public static void BuildCutscenePicker(Transform parent, string label, CutsceneDefinition current, Action<CutsceneDefinition> onChanged)
-    {
-        var cutscenes = Game.Data?.Cutscenes?.GetAll() ?? new List<CutsceneDefinition>();
-        var options = new List<string> { "(None)" };
-        var selected = 0;
-        for (int i = 0; i < cutscenes.Count; i++)
-        {
-            var c = cutscenes[i];
-            var relId = c != null ? (c.GetExpansion()?.Id ?? ModInterface.Data.GetDataId(c)) : RelativeId.Default;
-            options.Add($"[{relId}] {c?.name}");
-            if (c == current) selected = i + 1;
-        }
-
-        var row = UiFactory.CreateLabeledRow(parent, label);
-        var dd = UiFactory.CreateDropdown("CutsceneDd", row.transform, options, selected, idx =>
-        {
-            onChanged?.Invoke(idx <= 0 ? null : cutscenes[idx - 1]);
-        });
-        dd.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-    }
+        => EditorUiHelpers.BuildDefinitionDropdown(parent, label, current, Game.Data?.Cutscenes?.GetAll(), c => c.name, onChanged);
 
     public static void BuildDialogTriggerPicker(Transform parent, string label, DialogTriggerDefinition current, Action<DialogTriggerDefinition> onChanged)
-    {
-        var triggers = Game.Data?.DialogTriggers?.GetAll() ?? new List<DialogTriggerDefinition>();
-        var options = new List<string> { "(None)" };
-        var selected = 0;
-        for (int i = 0; i < triggers.Count; i++)
-        {
-            var t = triggers[i];
-            var relId = t != null ? (t.GetExpansion()?.Id ?? ModInterface.Data.GetDataId(t)) : RelativeId.Default;
-            options.Add($"[{relId}] {t?.name}");
-            if (t == current) selected = i + 1;
-        }
-
-        var row = UiFactory.CreateLabeledRow(parent, label);
-        var dd = UiFactory.CreateDropdown("TriggerDd", row.transform, options, selected, idx =>
-        {
-            onChanged?.Invoke(idx <= 0 ? null : triggers[idx - 1]);
-        });
-        dd.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-    }
+        => EditorUiHelpers.BuildDefinitionDropdown(parent, label, current, Game.Data?.DialogTriggers?.GetAll(), t => t.name, onChanged);
 
     public static void BuildLocationPicker(Transform parent, string label, LocationDefinition current, Action<LocationDefinition> onChanged)
-    {
-        var locations = Game.Data?.Locations?.GetAll() ?? new List<LocationDefinition>();
-        var options = new List<string> { "(None)" };
-        var selected = 0;
-        for (int i = 0; i < locations.Count; i++)
-        {
-            var l = locations[i];
-            var relId = l != null ? (l.GetExpansion()?.Id ?? ModInterface.Data.GetDataId(l)) : RelativeId.Default;
-            options.Add($"[{relId}] {l?.locationName}");
-            if (l == current) selected = i + 1;
-        }
-
-        var row = UiFactory.CreateLabeledRow(parent, label);
-        var dd = UiFactory.CreateDropdown("LocationDd", row.transform, options, selected, idx =>
-        {
-            onChanged?.Invoke(idx <= 0 ? null : locations[idx - 1]);
-        });
-        dd.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-    }
+        => EditorUiHelpers.BuildDefinitionDropdown(parent, label, current, Game.Data?.Locations?.GetAll(), l => l.locationName, onChanged);
 
     public static void BuildGirlPairPicker(Transform parent, string label, GirlPairDefinition current, Action<GirlPairDefinition> onChanged)
-    {
-        var pairs = Game.Data?.GirlPairs?.GetAll() ?? new List<GirlPairDefinition>();
-        var options = new List<string> { "(None)" };
-        var selected = 0;
-        for (int i = 0; i < pairs.Count; i++)
-        {
-            var p = pairs[i];
-            var relId = p != null ? (p.GetExpansion()?.Id ?? ModInterface.Data.GetDataId(p)) : RelativeId.Default;
-            var g1 = p?.girlDefinitionOne?.girlName ?? "?";
-            var g2 = p?.girlDefinitionTwo?.girlName ?? "?";
-            options.Add($"[{relId}] {g1} + {g2}");
-            if (p == current) selected = i + 1;
-        }
-
-        var row = UiFactory.CreateLabeledRow(parent, label);
-        var dd = UiFactory.CreateDropdown("GirlPairDd", row.transform, options, selected, idx =>
-        {
-            onChanged?.Invoke(idx <= 0 ? null : pairs[idx - 1]);
-        });
-        dd.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-    }
+        => EditorUiHelpers.BuildDefinitionDropdown(parent, label, current, Game.Data?.GirlPairs?.GetAll(), EditorUiHelpers.FormatPairLabel, onChanged);
 
     public static void BuildItemPicker(Transform parent, string label, ItemDefinition current, Action<ItemDefinition> onChanged)
-    {
-        var items = Game.Data?.Items?.GetAll() ?? new List<ItemDefinition>();
-        var options = new List<string> { "(None)" };
-        var selected = 0;
-        for (int i = 0; i < items.Count; i++)
-        {
-            var item = items[i];
-            var relId = item != null ? (item.GetExpansion()?.Id ?? ModInterface.Data.GetDataId(item)) : RelativeId.Default;
-            options.Add($"[{relId}] {item?.itemName}");
-            if (item == current) selected = i + 1;
-        }
-
-        var row = UiFactory.CreateLabeledRow(parent, label);
-        var dd = UiFactory.CreateDropdown("ItemDd", row.transform, options, selected, idx =>
-        {
-            onChanged?.Invoke(idx <= 0 ? null : items[idx - 1]);
-        });
-        dd.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-    }
+        => EditorUiHelpers.BuildDefinitionDropdown(parent, label, current, Game.Data?.Items?.GetAll(), item => item.itemName, onChanged);
 
     private void BuildField(Transform parent, StepFieldBinding field)
     {
@@ -532,9 +424,13 @@ public class GenericStepEditorUi : ICutsceneStepEditorUi
             case StepFieldKind.AudioKlip:
                 {
                     var klip = val as AudioKlip;
-                    var row = UiFactory.CreateLabeledRow(parent, field.Label);
-                    var clipName = klip?.clip != null ? klip.clip.name : "(none)";
-                    UiFactory.CreateText("ClipName", row.transform, $"Clip: {clipName}  Vol: {(klip?.volume ?? 1f):0.##}", 13);
+                    var modalHost = parent.GetComponentInParent<Canvas>()?.transform ?? parent;
+                    EditorUiHelpers.BuildAudioKlipRow(parent, modalHost, $"{field.Label}:", klip, k =>
+                    {
+                        field.Setter?.Invoke(_step, k);
+                        _context?.MarkDirty?.Invoke();
+                        _context?.RefreshStepList?.Invoke();
+                    }, Rebuild, 130f, Plugin.OverridesCutscenesDir);
                     break;
                 }
 

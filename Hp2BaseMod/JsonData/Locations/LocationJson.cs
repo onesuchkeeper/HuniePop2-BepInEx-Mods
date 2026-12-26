@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Hp2BaseMod.JsonData.Common;
+using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
+using UnityEngine;
 
 namespace Hp2BaseMod.JsonData.Locations;
 
@@ -74,15 +76,28 @@ public class LocationJson
         };
     }
 
-    public IGameDataMod<LocationDefinition> ToDataMod() => new LocationMod(this);
+    public IGameDataMod<LocationDefinition> ToDataMod() => ToDataMod(null);
 
-    public static void LoadFromDirectory(string dir)
+    public IGameDataMod<LocationDefinition> ToDataMod(IPathResolver pathResolver) => new LocationMod(this, pathResolver);
+
+    public static void LoadFromDirectory(string dir) => LoadFromDirectory(dir, null);
+
+    public static void LoadFromDirectory(string dir, IPathResolver pathResolver)
     {
         GameDataJsonUtility.LoadDirectory<LocationJson>(dir, "Location", (m, f) =>
         {
-            ModInterface.DataMod.AddDataMod(m.ToDataMod());
+            ModInterface.DataMod.AddDataMod(m.ToDataMod(pathResolver));
             ModInterface.Log.Message($"DataLoader: Loaded Location {m.Id} ({m.LocationName}) from '{f}'.");
-        });
+        }, pathResolver);
+    }
+
+    public static bool LoadFromFile(string file, IPathResolver pathResolver = null)
+    {
+        return GameDataJsonUtility.LoadFile<LocationJson>(file, "Location", (m, f) =>
+        {
+            ModInterface.DataMod.AddDataMod(m.ToDataMod(pathResolver));
+            ModInterface.Log.Message($"DataLoader: Loaded Location {m.Id} ({m.LocationName}) from '{f}'.");
+        }, pathResolver);
     }
 
     public static string SaveToFile(LocationDefinition def, string dir, InsertStyle insertStyle = InsertStyle.replace, int priority = 0)
@@ -105,8 +120,35 @@ public class LocationJson
     private sealed class LocationMod : Hp2BaseMod.GameDataInfo.DataMod, IGameDataMod<LocationDefinition>
     {
         private readonly LocationJson _src;
+        private readonly IGameDefinitionInfo<AudioKlip> _bgMusicInfo;
+        private readonly IGameDefinitionInfo<Sprite> _finderLocationIconInfo;
+        private readonly List<IGameDefinitionInfo<Sprite>> _backgroundInfos;
+        private readonly List<IGameDefinitionInfo<LogicBundle>> _arriveBundleInfos;
+        private readonly List<IGameDefinitionInfo<LogicBundle>> _departBundleInfos;
 
-        public LocationMod(LocationJson src) : base(src.Id, src.InsertStyle, src.LoadPriority) => _src = src;
+        public LocationMod(LocationJson src, IPathResolver pathResolver)
+            : base(src.Id, src.InsertStyle, src.LoadPriority)
+        {
+            _src = src;
+
+            var prevResolver = ModPathUtility.CurrentPathResolver;
+            if (pathResolver != null)
+            {
+                ModPathUtility.CurrentPathResolver = pathResolver;
+            }
+            try
+            {
+                _bgMusicInfo = _src.BgMusic?.ToInfo();
+                _finderLocationIconInfo = _src.FinderLocationIcon?.ToInfo();
+                _backgroundInfos = _src.Backgrounds?.Select(s => s?.ToInfo()).ToList();
+                _arriveBundleInfos = _src.ArriveBundleList?.Select(b => b?.ToInfo()).ToList();
+                _departBundleInfos = _src.DepartBundleList?.Select(b => b?.ToInfo()).ToList();
+            }
+            finally
+            {
+                ModPathUtility.CurrentPathResolver = prevResolver;
+            }
+        }
 
         public void SetData(LocationDefinition def, GameDefinitionProvider gameData, AssetProvider assetProvider)
         {
@@ -122,11 +164,11 @@ public class LocationJson
             }).ToList();
             ValidatedSet.SetValue(ref def.specialLabels, labels, InsertStyle);
 
-            ValidatedSet.SetValue(ref def.bgMusic, _src.BgMusic?.ToInfo(), InsertStyle, gameData, assetProvider);
-            ValidatedSet.SetValue(ref def.finderLocationIcon, _src.FinderLocationIcon?.ToInfo(), InsertStyle, gameData, assetProvider);
-            ValidatedSet.SetListValue(ref def.backgrounds, _src.Backgrounds?.Select(s => s?.ToInfo()).ToList(), InsertStyle, gameData, assetProvider);
-            ValidatedSet.SetListValue(ref def.arriveBundleList, _src.ArriveBundleList?.Select(b => b?.ToInfo()).ToList(), InsertStyle, gameData, assetProvider);
-            ValidatedSet.SetListValue(ref def.departBundleList, _src.DepartBundleList?.Select(b => b?.ToInfo()).ToList(), InsertStyle, gameData, assetProvider);
+            ValidatedSet.SetValue(ref def.bgMusic, _bgMusicInfo, InsertStyle, gameData, assetProvider);
+            ValidatedSet.SetValue(ref def.finderLocationIcon, _finderLocationIconInfo, InsertStyle, gameData, assetProvider);
+            ValidatedSet.SetListValue(ref def.backgrounds, _backgroundInfos, InsertStyle, gameData, assetProvider);
+            ValidatedSet.SetListValue(ref def.arriveBundleList, _arriveBundleInfos, InsertStyle, gameData, assetProvider);
+            ValidatedSet.SetListValue(ref def.departBundleList, _departBundleInfos, InsertStyle, gameData, assetProvider);
 
             var exp = def.GetExpansion();
             ValidatedSet.SetValue(ref exp.AllowSim, _src.AllowSim);
@@ -140,11 +182,11 @@ public class LocationJson
 
         public void RequestInternals(AssetProvider assetProvider)
         {
-            _src.BgMusic?.ToInfo()?.RequestInternals(assetProvider);
-            _src.FinderLocationIcon?.ToInfo()?.RequestInternals(assetProvider);
-            _src.Backgrounds?.ForEach(s => s?.ToInfo()?.RequestInternals(assetProvider));
-            _src.ArriveBundleList?.ForEach(b => b?.ToInfo()?.RequestInternals(assetProvider));
-            _src.DepartBundleList?.ForEach(b => b?.ToInfo()?.RequestInternals(assetProvider));
+            _bgMusicInfo?.RequestInternals(assetProvider);
+            _finderLocationIconInfo?.RequestInternals(assetProvider);
+            _backgroundInfos?.ForEach(s => s?.RequestInternals(assetProvider));
+            _arriveBundleInfos?.ForEach(b => b?.RequestInternals(assetProvider));
+            _departBundleInfos?.ForEach(b => b?.RequestInternals(assetProvider));
         }
     }
 }

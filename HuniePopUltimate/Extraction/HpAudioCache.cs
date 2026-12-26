@@ -17,7 +17,10 @@ namespace HuniePopUltimate;
 public class HpAudioCache
 {
     // Per-(file, path) memoisation of already-opened slices.
-    private readonly Dictionary<SerializedFile, Dictionary<UnityAssetPath, AudioClipInfoCached>> _resolved = new();
+    private readonly Dictionary<SerializedFile, Dictionary<UnityAssetPath, PcmSliceHandle>> _handles = new();
+
+    // A clip used for several purposes gets one info per name, all sharing one slice.
+    private readonly Dictionary<SerializedFile, Dictionary<(UnityAssetPath, string), AudioClipInfoCached>> _resolved = new();
 
     private readonly AudioPcmCacheReader _reader;
 
@@ -79,11 +82,12 @@ public class HpAudioCache
     public bool TryExtractAudioDef(
         OrderedDictionary audioDef,
         SerializedFile file,
+        string clipName,
         out AudioClipInfoCached clipInfo)
     {
         if (audioDef.TryGetValue("clip", out OrderedDictionary clip)
             && UnityAssetPath.TryExtract(clip, out var path)
-            && TryGetClipInfo(file, path, out clipInfo))
+            && TryGetClipInfo(file, path, clipName, out clipInfo))
         {
             return true;
         }
@@ -101,34 +105,32 @@ public class HpAudioCache
     public bool TryGetClipInfo(
         SerializedFile file,
         UnityAssetPath path,
+        string clipName,
         out AudioClipInfoCached clipInfo)
     {
         var perFile = _resolved.GetOrNew(file);
-        if (perFile.TryGetValue(path, out clipInfo)) return true;
+        if (perFile.TryGetValue((path, clipName), out clipInfo)) return true;
 
-        if (_reader == null)
+        var handles = _handles.GetOrNew(file);
+        if (!handles.TryGetValue(path, out var handle))
         {
-            HpDebugLog.AudioWarning("TryGetClipInfo called but cache reader is null (no Ogg clips found during build?).");
-            clipInfo = null;
-            return false;
+            if (_reader == null)
+            {
+                HpDebugLog.AudioWarning("TryGetClipInfo called but cache reader is null (no Ogg clips found during build?).");
+                return false;
+            }
+
+            var targetFile = ResolveFile(file, path);
+            if (targetFile == null) return false;
+
+            handle = _reader.OpenSlice(targetFile, path.PathId);
+            if (handle == null) return false;
+
+            handles[path] = handle;
         }
 
-        var targetFile = ResolveFile(file, path);
-        if (targetFile == null)
-        {
-            clipInfo = null;
-            return false;
-        }
-
-        var handle = _reader.OpenSlice(targetFile, path.PathId);
-        if (handle == null)
-        {
-            clipInfo = null;
-            return false;
-        }
-
-        clipInfo = new AudioClipInfoCached(handle, path.ToString());
-        perFile[path] = clipInfo;
+        clipInfo = new AudioClipInfoCached(handle, clipName);
+        perFile[(path, clipName)] = clipInfo;
         return true;
     }
 
@@ -160,3 +162,4 @@ public class HpAudioCache
         return resolved;
     }
 }
+

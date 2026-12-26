@@ -11,6 +11,8 @@ namespace Hp2BaseMod;
 /// 
 /// Provides automatic registration for:
 /// Interop methods (via [InteropMethod] on methods)
+/// UI handlers (via [UiHandler] on classes)
+/// Data mods (via [DataMod] on classes)
 /// 
 /// Your plugin class must be declared as 'partial' to use these features.
 /// </summary>
@@ -28,7 +30,8 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
     /// <summary>
     /// Initializes the plugin with automatic config registration.
     /// Config properties are registered immediately.
-    /// Interop methods are registered on first Awake() call.
+    /// Interop methods and UI handlers are registered on first Awake() call,
+    /// and data mods are registered on PreDataMods.
     /// </summary>
     /// <param name="pluginGuid">The BepInEx plugin GUID (typically MyPluginInfo.PLUGIN_GUID)</param>
     protected Hp2BaseModPlugin(string pluginGuid)
@@ -38,7 +41,7 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
 
     /// <summary>
     /// Called by Unity when the plugin is loaded.
-    /// Registers interop methods and UI handlers on first call.
+    /// Registers interop methods and UI handlers on first call, and schedules data mod registration for PreDataMods.
     /// Override this method to add your own initialization, but make sure to call base.Awake()!
     /// </summary>
     protected virtual void Awake()
@@ -53,6 +56,18 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
                 RegisterInteropMethods();
                 RegisterUiHandlers();
             }
+
+            ModInterface.Events.PreDataMods += OnPreDataMods;
+        }
+    }
+
+    private void OnPreDataMods()
+    {
+        ModInterface.Events.PreDataMods -= OnPreDataMods;
+
+        using (ModInterface.Log.MakeIndent())
+        {
+            RegisterDataMods();
         }
     }
 
@@ -70,6 +85,15 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
     /// The source generator provides an override if [UiHandler] classes exist.
     /// </summary>
     protected virtual void RegisterUiHandlers()
+    {
+        // No-op by default
+    }
+
+    /// <summary>
+    /// Registers data mods. Override this if you need custom registration logic.
+    /// The source generator provides an override if [DataMod] classes exist.
+    /// </summary>
+    protected virtual void RegisterDataMods()
     {
         // No-op by default
     }

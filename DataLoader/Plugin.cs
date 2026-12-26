@@ -2,6 +2,7 @@ using DataLoader.GameData.Metadata;
 using System.IO;
 using BepInEx;
 using DataLoader.Cutscenes.Registry;
+using DataLoader.Ui.RenderSteps;
 using Hp2BaseMod.JsonData.Abilities;
 using Hp2BaseMod.JsonData.Ailments;
 using Hp2BaseMod.JsonData.Codes;
@@ -61,6 +62,7 @@ public partial class Plugin : Hp2BaseModPlugin
     public static string OverridesTokensDir => Path.Combine(OverridesRootDir, "Tokens");
 
     public static CutsceneStepRegistry StepRegistry { get; private set; }
+    public static TextureRenderStepUiRegistry RenderStepUiRegistry { get; private set; }
 
     public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
 
@@ -69,6 +71,7 @@ public partial class Plugin : Hp2BaseModPlugin
         base.Awake();
 
         StepRegistry = BuiltInStepDescriptors.CreateDefaultRegistry();
+        RenderStepUiRegistry = TextureRenderStepUiRegistry.CreateDefault();
 
         string[] dirs =
         {

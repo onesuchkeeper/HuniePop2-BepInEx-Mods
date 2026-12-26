@@ -53,10 +53,12 @@ public class HpItemCache
 
     private bool TryExtractItem(OrderedDictionary def, RelativeId id, Dictionary<string, OrderedDictionary> spriteLookup, TextureInfoRaw textureInfo, out ItemDataMod mod)
     {
+        def.TryGetValue("name", out string itemName);
+
         if (def.TryGetValue("iconName", out string iconName)
             && def.TryGetValue("description", out string description)
             && spriteLookup.TryGetValue(iconName, out var iconSpriteDef)
-            && _spriteCache.TryMakeSpriteInfo(iconSpriteDef, textureInfo, out var spriteInfo)
+            && _spriteCache.TryMakeSpriteInfo(iconSpriteDef, textureInfo, $"HPU_Item_{itemName ?? iconName}", out var spriteInfo)
             && def.TryGetValue("name", out string name))
         {
             mod = new ItemDataMod(id, Hp2BaseMod.Utility.InsertStyle.append, 0)
@@ -73,3 +75,5 @@ public class HpItemCache
         return false;
     }
 }
+
+

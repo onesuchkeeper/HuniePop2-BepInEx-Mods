@@ -23,6 +23,8 @@ public static class AssetPickerModal
         All,
         AllFolders,
         SpecificFolder,
+        AllPathRoots,
+        SpecificPathRoot,
         AllBundles,
         SpecificBundle,
         BaseGame
@@ -33,6 +35,7 @@ public static class AssetPickerModal
         public string Label;
         public SourceFilterKind Kind;
         public string TargetPath;
+        public string TargetToken;
     }
 
     public static void OpenAudioPicker(Transform canvasParent, AudioClip current, Action<AudioClip> onPicked)
@@ -100,7 +103,7 @@ public static class AssetPickerModal
             {
                 foreach (var entry in ModAssetCatalog.AudioEntries)
                 {
-                    if (!MatchesSourceFilter(entry.FullFilePath, entry.BundlePath, filter)) continue;
+                    if (!MatchesSourceFilter(entry.FullFilePath, entry.BundlePath, entry.TokenName, filter)) continue;
                     if (q != null && entry.DisplayName.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     var captured = entry;
                     matched.Add((entry.DisplayName, entry.CachedClip == current && current != null,
@@ -226,7 +229,7 @@ public static class AssetPickerModal
             {
                 foreach (var entry in ModAssetCatalog.SpriteEntries)
                 {
-                    if (!MatchesSourceFilter(entry.FullFilePath, entry.BundlePath, filter)) continue;
+                    if (!MatchesSourceFilter(entry.FullFilePath, entry.BundlePath, entry.TokenName, filter)) continue;
                     if (q != null && entry.DisplayName.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     var captured = entry;
                     matched.Add((entry.DisplayName, entry.CachedSprite == current && current != null, () =>
@@ -493,6 +496,19 @@ public static class AssetPickerModal
             });
         }
 
+        opts.Add(new SourceFilterOption { Label = "All Path Roots", Kind = SourceFilterKind.AllPathRoots });
+
+        foreach (var kv in ModMetadataManager.ResolvedPathRoots.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(kv.Key)) continue;
+            opts.Add(new SourceFilterOption
+            {
+                Label = $"Root: ${{{kv.Key}}}",
+                Kind = SourceFilterKind.SpecificPathRoot,
+                TargetToken = kv.Key
+            });
+        }
+
         opts.Add(new SourceFilterOption { Label = "All Asset Bundles", Kind = SourceFilterKind.AllBundles });
 
         foreach (var bundle in ModMetadataManager.ResolvedAssetBundles)
@@ -510,18 +526,23 @@ public static class AssetPickerModal
         return opts;
     }
 
-    private static bool MatchesSourceFilter(string fullFilePath, string bundlePath, SourceFilterOption filter)
+    private static bool MatchesSourceFilter(string fullFilePath, string bundlePath, string tokenName, SourceFilterOption filter)
     {
         switch (filter.Kind)
         {
             case SourceFilterKind.All:
                 return true;
             case SourceFilterKind.AllFolders:
-                return string.IsNullOrEmpty(bundlePath) && !string.IsNullOrEmpty(fullFilePath);
+                return string.IsNullOrEmpty(bundlePath) && string.IsNullOrEmpty(tokenName) && !string.IsNullOrEmpty(fullFilePath);
             case SourceFilterKind.SpecificFolder:
                 return string.IsNullOrEmpty(bundlePath)
+                       && string.IsNullOrEmpty(tokenName)
                        && !string.IsNullOrEmpty(fullFilePath)
                        && Path.GetFullPath(fullFilePath).StartsWith(filter.TargetPath, StringComparison.OrdinalIgnoreCase);
+            case SourceFilterKind.AllPathRoots:
+                return !string.IsNullOrEmpty(tokenName);
+            case SourceFilterKind.SpecificPathRoot:
+                return string.Equals(tokenName, filter.TargetToken, StringComparison.OrdinalIgnoreCase);
             case SourceFilterKind.AllBundles:
                 return !string.IsNullOrEmpty(bundlePath);
             case SourceFilterKind.SpecificBundle:

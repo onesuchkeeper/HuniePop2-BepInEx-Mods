@@ -1,0 +1,44 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExtraLocations"
+  },
+  "Data": {
+    "Id": "0.4",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "LocationName": "Airplane Bathroom",
+    "NonStopOptionText": "I think the [[highlight]AIRPLANE BATHROOM] may have awoken something in me... Not sure how I feel about that...",
+    "BgMusic": {
+      "AudioClip": {
+        "Path": "bgm_airplane_bathroom",
+        "IsExternal": false
+      },
+      "Volume": 0.8
+    },
+    "Backgrounds": [
+      {
+        "Path": "loc_bg_date_airplanebath_0",
+        "IsExternal": false
+      },
+      {
+        "Path": "loc_bg_date_airplanebath_1",
+        "IsExternal": false
+      }
+    ],
+    "SpecialLabels": [],
+    "ArriveBundleList": [],
+    "DepartBundleList": [],
+    "DateTimes": [
+      "MORNING",
+      "AFTERNOON",
+      "EVENING",
+      "NIGHT"
+    ],
+    "AllowSim": false,
+    "AllowNormal": false,
+    "AllowNonStop": true,
+    "PostBoss": false,
+    "DefaultStyle": "-1.1"
+  }
+}

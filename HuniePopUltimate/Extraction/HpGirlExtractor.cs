@@ -58,6 +58,9 @@ public class HpGirlExtractor
 
     private (SerializedFile, OrderedDictionary) _thumbnailCollection;
 
+    // "HPU_<girl>", for naming the assets of the girl currently being extracted
+    private string _assetPrefix;
+
     public HpGirlExtractor(
         Extractor extractor,
         HpPartsExtractor parts,
@@ -114,6 +117,8 @@ public class HpGirlExtractor
             return;
         }
 
+        _assetPrefix = $"HPU_{Girls.IdToName(girlConfig.Mod.Id)}";
+
         ExtractGirlMetadata(nativeId, girlDef, file, girlConfig);
         ExtractGirlBody(nativeId, girlDef, file, collectionData, girlConfig);
         ExtractGirlPhotos(nativeId, girlDef, collectionData, girlConfig);
@@ -157,7 +162,7 @@ public class HpGirlExtractor
         girlConfig.Mod.HerQuestions = new();
         using (ModInterface.Log.MakeIndent("HerQuestions"))
         {
-            ExtractQuestions(girlDef, file, girlConfig.Mod.HerQuestions);
+            ExtractQuestions(id, girlDef, file, girlConfig.Mod.HerQuestions);
         }
 
         using (ModInterface.Log.MakeIndent("Intro Scene"))
@@ -232,7 +237,7 @@ public class HpGirlExtractor
     private void ExtractBodyParts(OrderedDictionary girlDef, GirlBodyDataMod body, Dictionary<string, OrderedDictionary> spriteLookup, TextureInfoRaw spriteTextureInfo)
     {
         if (girlDef.TryGetValue("bodyPiece", out OrderedDictionary bodyPiece)
-            && _parts.TryMakePartDataMod(GirlPartType.BODY, bodyPiece, spriteLookup, spriteTextureInfo, out var bodyPartMod, out _))
+            && _parts.TryMakePartDataMod(GirlPartType.BODY, bodyPiece, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_Body", out var bodyPartMod, out _))
         {
             body.PartBody = bodyPartMod;
         }
@@ -240,7 +245,7 @@ public class HpGirlExtractor
         // Some HP1 models use a head piece so their outfit or hair layers correctly. On
         // the rest it is an empty placeholder. It's added as a special part sorted with the outfit.
         if (girlDef.TryGetValue("headPiece", out OrderedDictionary headPiece)
-            && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, headPiece, spriteLookup, spriteTextureInfo, out var headPartMod, out var headSprite)
+            && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, headPiece, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_HeadPiece", out var headPartMod, out var headSprite)
             && !(headSprite._rect.Value.width == 64 && headSprite._rect.Value.height == 64)) // skip empty 64x64 placeholders
         {
             body.specialParts ??= new();
@@ -284,7 +289,7 @@ public class HpGirlExtractor
                 && piecesLookup[artIndex].TryGetValue("art", out List<object> art)
                 && art.Count > 0
                 && art[0] is OrderedDictionary outfitPartDef
-                && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, outfitPartDef, spriteLookup, spriteTextureInfo, out var outfitPart, out _))
+                && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, outfitPartDef, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_Outfit_{outfitName}", out var outfitPart, out _))
             {
                 outfitSequence.MoveNext();
                 body.outfits.Add(new OutfitDataMod(outfitSequence.Current, InsertStyle.append)
@@ -332,7 +337,7 @@ public class HpGirlExtractor
                 && piecesLookup[artIndex].TryGetValue("art", out List<object> art)
                 && art.Count > 1
                 && art[0] is OrderedDictionary frontPartDef
-                && _parts.TryMakePartDataMod(GirlPartType.FRONTHAIR, frontPartDef, spriteLookup, spriteTextureInfo, out var frontPart, out _))
+                && _parts.TryMakePartDataMod(GirlPartType.FRONTHAIR, frontPartDef, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_FrontHair_{hairName}", out var frontPart, out _))
             {
                 hairstyleSequence.MoveNext();
                 var hairstyleMod = new HairstyleDataMod(hairstyleSequence.Current, InsertStyle.append)
@@ -346,7 +351,7 @@ public class HpGirlExtractor
                 };
 
                 if (art[1] is OrderedDictionary backPartDef
-                    && _parts.TryMakePartDataMod(GirlPartType.BACKHAIR, backPartDef, spriteLookup, spriteTextureInfo, out var backPart, out _))
+                    && _parts.TryMakePartDataMod(GirlPartType.BACKHAIR, backPartDef, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_BackHair_{hairName}", out var backPart, out _))
                 {
                     hairstyleMod.BackHairPart = backPart;
                 }
@@ -396,7 +401,7 @@ public class HpGirlExtractor
             {
                 case 0: // expression
                 {
-                    if (!_parts.TryExtractExpression(piece, spriteLookup, spriteTextureInfo,
+                    if (!_parts.TryExtractExpression(piece, spriteLookup, spriteTextureInfo, _assetPrefix,
                             out var expression, out _, out _, out var mouth, out var face)
                         || !piece.TryGetValue("expressionType", out int expressionType))
                     {
@@ -486,7 +491,7 @@ public class HpGirlExtractor
                     // layer, so each shape is used for both the phoneme and its teeth slot.
                     if (piece.TryGetValue("name", out string phomeneName)
                         && piece.TryGetValue("art", out List<object> phonemeArt)
-                        && _parts.TryMakePartDataMod(GirlPartType.PHONEMES, phonemeArt.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, out var phonemePart, out _))
+                        && _parts.TryMakePartDataMod(GirlPartType.PHONEMES, phonemeArt.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_Mouth_{phomeneName.Replace(",", "")}", out var phonemePart, out _))
                     {
                         switch (phomeneName)
                         {
@@ -539,7 +544,7 @@ public class HpGirlExtractor
                     {
                         case "glasses":
                         {
-                            if (_parts.TryMakePartDataMod(GirlPartType.EYEBROWS, art.OfType<OrderedDictionary>().First(x => x != null), spriteLookup, spriteTextureInfo, out var glassesPart, out _))
+                            if (_parts.TryMakePartDataMod(GirlPartType.EYEBROWS, art.OfType<OrderedDictionary>().First(x => x != null), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_{extraName}", out var glassesPart, out _))
                             {
                                 body.specialParts.Add(new GirlSpecialPartDataMod(_parts.NextPartId(), InsertStyle.append)
                                 {
@@ -552,7 +557,7 @@ public class HpGirlExtractor
                         }
                         case "earrings":
                         {
-                            if (_parts.TryMakePartDataMod(GirlPartType.EYES, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, out var earringsPart, out _))
+                            if (_parts.TryMakePartDataMod(GirlPartType.EYES, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_{extraName}", out var earringsPart, out _))
                             {
                                 body.specialParts.Add(new GirlSpecialPartDataMod(_parts.NextPartId(), InsertStyle.append)
                                 {
@@ -565,7 +570,7 @@ public class HpGirlExtractor
                         }
                         case "hairclip":
                         {
-                            if (_parts.TryMakePartDataMod(GirlPartType.EYEBROWS, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, out var hairclipPart, out _))
+                            if (_parts.TryMakePartDataMod(GirlPartType.EYEBROWS, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_{extraName}", out var hairclipPart, out _))
                             {
                                 body.specialParts.Add(new GirlSpecialPartDataMod(_parts.NextPartId(), InsertStyle.append)
                                 {
@@ -579,7 +584,7 @@ public class HpGirlExtractor
                         // Kyu's human disguise is stored as two extras, collected into one hairstyle below
                         case "disguise front hair":
                         {
-                            if (_parts.TryMakePartDataMod(GirlPartType.FRONTHAIR, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, out var disguiseFrontHair, out _))
+                            if (_parts.TryMakePartDataMod(GirlPartType.FRONTHAIR, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_HumanDisguise_FrontHair", out var disguiseFrontHair, out _))
                             {
                                 kyuDisguise ??= MakeKyuDisguise();
                                 kyuDisguise.FrontHairPart = disguiseFrontHair;
@@ -588,7 +593,7 @@ public class HpGirlExtractor
                         }
                         case "disguise back hair":
                         {
-                            if (_parts.TryMakePartDataMod(GirlPartType.BACKHAIR, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, out var disguiseBackHair, out _))
+                            if (_parts.TryMakePartDataMod(GirlPartType.BACKHAIR, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_HumanDisguise_BackHair", out var disguiseBackHair, out _))
                             {
                                 kyuDisguise ??= MakeKyuDisguise();
                                 kyuDisguise.BackHairPart = disguiseBackHair;
@@ -597,7 +602,7 @@ public class HpGirlExtractor
                         }
                         case "cowboy hat":
                         {
-                            if (_parts.TryMakePartDataMod(GirlPartType.EYEBROWS, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, out var cowboyHatPart, out _))
+                            if (_parts.TryMakePartDataMod(GirlPartType.EYEBROWS, art.OfType<OrderedDictionary>().First(), spriteLookup, spriteTextureInfo, $"{_assetPrefix}_{extraName}", out var cowboyHatPart, out _))
                             {
                                 body.specialParts.Add(new GirlSpecialPartDataMod(_parts.NextPartId(), InsertStyle.append)
                                 {
@@ -686,7 +691,7 @@ public class HpGirlExtractor
         }
 
         if (girlDef.TryGetValue("blinkFullPiece", out OrderedDictionary blinkDef)
-            && _parts.TryMakePartDataMod(GirlPartType.BLINK, blinkDef, spriteLookup, spriteTextureInfo, out var blinkPart, out _))
+            && _parts.TryMakePartDataMod(GirlPartType.BLINK, blinkDef, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_Blink", out var blinkPart, out _))
         {
             body.PartBlink = blinkPart;
         }
@@ -714,14 +719,15 @@ public class HpGirlExtractor
 
         if (girlDef.TryGetValue("braPiece", out OrderedDictionary braDef)
             && girlDef.TryGetValue("pantiesPiece", out OrderedDictionary pantiesDef)
-            && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, braDef, spriteLookup, spriteTextureInfo, out var braPartMod, out var braSprite)
-            && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, pantiesDef, spriteLookup, spriteTextureInfo, out var pantiesPartMod, out var pantiesSprite))
+            && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, braDef, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_Bra", out var braPartMod, out var braSprite)
+            && _parts.TryMakePartDataMod(GirlPartType.OUTFIT, pantiesDef, spriteLookup, spriteTextureInfo, $"{_assetPrefix}_Panties", out var pantiesPartMod, out var pantiesSprite))
         {
             var underwearPart = _parts.MergeParts(
                 Path.Combine(Plugin.IMAGES_DIR, $"{nativeId}_underwear.png"),
+                $"{_assetPrefix}_{config.UnderwearName}",
                 [(braPartMod, braSprite), (pantiesPartMod, pantiesSprite)]);
 
-            ((SpriteInfoTexture)underwearPart.SpriteInfo).GetSprite();
+            ((NamedSpriteInfo)underwearPart.SpriteInfo).GetSprite();
 
             outfitSequence.MoveNext();
             body.outfits.Add(new OutfitDataMod(outfitSequence.Current, InsertStyle.append)
@@ -823,7 +829,11 @@ public class HpGirlExtractor
             {
                 if (!string.IsNullOrEmpty(thumbName)
                     && thumbLookup.TryGetValue(thumbName, out var thumbDef)
-                    && _sprites.TryMakeSpriteInfo(thumbDef, thumbTextureInfo, out var thumbInfo))
+                    && _sprites.TryMakeSpriteInfo(thumbDef, thumbTextureInfo,
+                        thumbnailSpriteName.Count == 1
+                            ? $"{_assetPrefix}_Photo{j + 1}_Thumbnail"
+                            : $"{_assetPrefix}_Photo{j + 1}_Thumbnail_{(i == 0 ? "Uncensored" : "Censored")}",
+                        out var thumbInfo))
                 {
                     thumbnailInfo[i] = thumbInfo;
                 }
@@ -845,7 +855,13 @@ public class HpGirlExtractor
                     continue;
                 }
 
-                if (!_sprites.TryMakeSpriteInfoTiled(Path.Combine(Plugin.IMAGES_DIR, $"{name}.png"), photoDef, photoTextureInfo, out var photoInfo))
+                var variant = isSinglePhoto ? (isNsfw ? "Uncensored" : "Censored")
+                    : nameIndex == censoredIndex ? "Censored"
+                    : nameIndex == nudeIndex ? "Uncensored"
+                    : nameIndex == wetIndex ? "Wet"
+                    : $"Variant{nameIndex}";
+
+                if (!_sprites.TryMakeSpriteInfoTiled(Path.Combine(Plugin.IMAGES_DIR, $"{name}.png"), $"{_assetPrefix}_Photo{j + 1}_{variant}", photoDef, photoTextureInfo, out var photoInfo))
                 {
                     continue;
                 }
@@ -895,7 +911,7 @@ public class HpGirlExtractor
     /// incorrect. A question is only added if it has a dialog line and a correct answer.
     /// </remarks>
     /// <param name="questions">Receives the questions, keyed by an id local to the girl.</param>
-    private void ExtractQuestions(OrderedDictionary girlDef, SerializedFile file, Dictionary<RelativeId, IHerQuestionDataInfo> questions)
+    private void ExtractQuestions(RelativeId girlId, OrderedDictionary girlDef, SerializedFile file, Dictionary<RelativeId, IHerQuestionDataInfo> questions)
     {
         if (!girlDef.TryGetValue("talkQuestions", out List<object> talkQuestions))
         {
@@ -907,6 +923,7 @@ public class HpGirlExtractor
         {
             var questionId = new RelativeId(Plugin.ModId, questionCount++);
             var question = new HerQuestionInfo() { IncorrectAnswers = new() };
+            var questionName = $"HPU_{Girls.IdToName(girlId)}_HerQuestion{questionCount}";
 
             if (!UnityAssetPath.TryExtract(talkQ, out var talkQPath)
                 || !_extractor.TryExtractMonoBehavior(file, talkQPath, out var talkQuery)
@@ -943,7 +960,7 @@ public class HpGirlExtractor
             if (dialogStep != null
                 && dialogStep.TryGetValue("sceneLine", out OrderedDictionary sceneLine)
                 && sceneLine.TryGetValue("dialogLine", out OrderedDictionary dialogLine)
-                && _dialog.TryExtractDialogLine(dialogLine, file, Cutscenes.NextDialogLineId, out var dialogLineMod))
+                && _dialog.TryExtractDialogLine(dialogLine, file, Cutscenes.NextDialogLineId, questionName, out var dialogLineMod))
             {
                 question.DialogLine = dialogLineMod;
             }
@@ -957,9 +974,10 @@ public class HpGirlExtractor
                 && answersStep.TryGetValue("responseOptions", out List<object> responseOptions))
             {
                 var answerCount = 0;
+                var optionNumber = 0;
                 foreach (var option in responseOptions.OfType<OrderedDictionary>())
                 {
-                    if (TryExtractAnswer(option, file, out var answerMod))
+                    if (TryExtractAnswer(option, file, $"{questionName}_Answer{++optionNumber}", out var answerMod))
                     {
                         if (answerCount++ == 0)
                         {
@@ -996,7 +1014,7 @@ public class HpGirlExtractor
     /// response line of its own, but is still kept.
     /// </remarks>
     /// <returns>False if the option is malformed.</returns>
-    private bool TryExtractAnswer(OrderedDictionary answerDef, SerializedFile file, out HerQuestionAnswerInfo answer)
+    private bool TryExtractAnswer(OrderedDictionary answerDef, SerializedFile file, string clipName, out HerQuestionAnswerInfo answer)
     {
         if (!answerDef.TryGetValue("text", out string text)
             || !answerDef.TryGetValue("secondary", out bool secondary)
@@ -1024,7 +1042,7 @@ public class HpGirlExtractor
         if (type == 0
             && step.TryGetValue("sceneLine", out OrderedDictionary answerSceneLine)
             && answerSceneLine.TryGetValue("dialogLine", out OrderedDictionary answerDialogLine)
-            && _dialog.TryExtractDialogLine(answerDialogLine, file, Cutscenes.NextDialogLineId, out answer.Response))
+            && _dialog.TryExtractDialogLine(answerDialogLine, file, Cutscenes.NextDialogLineId, clipName, out answer.Response))
         {
             return true;
         }
@@ -1057,6 +1075,8 @@ public class HpGirlExtractor
         }
 
         var questionOrderEnum = questionOrder.GetEnumerator();
+        var girlName = Girls.IdToName(girlId);
+        var lineNumber = 0;
         foreach (var talkQ in talkQueries.OfType<OrderedDictionary>())
         {
             if (!UnityAssetPath.TryExtract(talkQ, out var talkQPath)
@@ -1068,7 +1088,7 @@ public class HpGirlExtractor
 
             foreach (var step in steps.OfType<OrderedDictionary>().Skip(1))
             {
-                foreach (var line in ExtractQueryLines(step, file))
+                foreach (var line in ExtractQueryLines(step, file, () => $"HPU_{girlName}_FavoriteAnswer{++lineNumber}"))
                 {
                     if (!questionOrderEnum.MoveNext())
                     {
@@ -1090,7 +1110,7 @@ public class HpGirlExtractor
     /// Yields the dialog lines found in the conditional branches under each answer
     /// option of a query step.
     /// </summary>
-    private IEnumerable<DialogLineDataMod> ExtractQueryLines(OrderedDictionary dialogSceneStep, SerializedFile file)
+    private IEnumerable<DialogLineDataMod> ExtractQueryLines(OrderedDictionary dialogSceneStep, SerializedFile file, Func<string> nextClipName)
     {
         if (!dialogSceneStep.TryGetValue("responseOptions", out List<object> responseOptions))
         {
@@ -1124,7 +1144,7 @@ public class HpGirlExtractor
                             && type == 0
                             && conditionalBranchStep.TryGetValue("sceneLine", out OrderedDictionary sceneLine)
                             && sceneLine.TryGetValue("dialogLine", out OrderedDictionary dialogLine)
-                            && _dialog.TryExtractDialogLine(dialogLine, file, Cutscenes.NextDialogLineId, out var dialogLineMod))
+                            && _dialog.TryExtractDialogLine(dialogLine, file, Cutscenes.NextDialogLineId, nextClipName(), out var dialogLineMod))
                         {
                             yield return dialogLineMod;
                         }
@@ -1141,3 +1161,4 @@ public class HpGirlExtractor
     private static HairstyleDataMod MakeKyuDisguise()
         => new HairstyleDataMod(Styles.KyuDisguise, InsertStyle.append) { HideSpecial = true };
 }
+

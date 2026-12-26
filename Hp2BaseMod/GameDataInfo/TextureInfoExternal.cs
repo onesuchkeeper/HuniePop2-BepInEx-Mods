@@ -38,6 +38,11 @@ public class TextureInfoExternal : ITextureInfo
         if (_texture == null)
         {
             _texture = TextureUtility.LoadFromPng(_path, _readOnly, _wrapMode);
+            if (_texture == null)
+            {
+                return null;
+            }
+
             _texture.filterMode = _filter;
 
             if (_renderSteps != null)

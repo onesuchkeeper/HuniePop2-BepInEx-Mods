@@ -171,40 +171,24 @@ public class DialogLineStepEditorUi : ICutsceneStepEditorUi
             }, _editYuriVariant ? UiFactory.BgButtonAccent : UiFactory.BgButton, 12, 80f, 24f);
         }
 
-        // Audio Clip Selector (Folders / AssetBundles / In-Game)
-        var audioRow = new GameObject("AudioRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-        audioRow.transform.SetParent(_root.transform, false);
-        audioRow.AddComponent<LayoutElement>().preferredHeight = 24f;
-        var ahlg = audioRow.GetComponent<HorizontalLayoutGroup>();
-        ahlg.spacing = 4;
-        ahlg.childControlWidth = true;
-        ahlg.childControlHeight = true;
-        ahlg.childForceExpandWidth = false;
-
-        UiFactory.CreateText("AudioLbl", audioRow.transform, _editYuriVariant ? "Yuri Audio:" : "Voice Audio:", 12, TextAnchor.MiddleLeft, UiFactory.TextMuted)
-            .gameObject.AddComponent<LayoutElement>().preferredWidth = 82f;
-        UiFactory.CreateText("AudioName", audioRow.transform, ActiveAudioClip != null ? ActiveAudioClip.name : "(None)", 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary)
-            .gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        UiFactory.CreateButton("PickAudio", audioRow.transform, "Pick Audio...", () =>
-        {
-            var canvasRoot = _root.GetComponentInParent<Canvas>()?.transform ?? _parent;
-            AssetPickerModal.OpenAudioPicker(canvasRoot, ActiveAudioClip, clip =>
+        // Audio Clip Selector (Folders / AssetBundles / In-Game / Resolver & Cache Options)
+        var canvasRoot = _root.GetComponentInParent<Canvas>()?.transform ?? _parent;
+        var audioJsonDir = StandaloneMode ? Plugin.OverridesGirlsDir : Plugin.OverridesCutscenesDir;
+        EditorUiHelpers.BuildAudioClipRow(
+            _root.transform,
+            canvasRoot,
+            _editYuriVariant ? "Yuri Audio:" : "Voice Audio:",
+            ActiveAudioClip,
+            clip =>
             {
                 if (_editYuriVariant) _step.dialogLine.yuriAudioClip = clip;
                 else _step.dialogLine.audioClip = clip;
                 _context?.MarkDirty?.Invoke();
                 _context?.RefreshStepList?.Invoke();
-                Rebuild();
-            });
-        }, UiFactory.BgButtonAccent, 11, 88f, 24f);
-        UiFactory.CreateButton("ClearAudio", audioRow.transform, "Clear", () =>
-        {
-            if (_editYuriVariant) _step.dialogLine.yuriAudioClip = null;
-            else _step.dialogLine.audioClip = null;
-            _context?.MarkDirty?.Invoke();
-            _context?.RefreshStepList?.Invoke();
-            Rebuild();
-        }, UiFactory.BgButton, 11, 48f, 24f);
+            },
+            Rebuild,
+            82f,
+            audioJsonDir);
 
         // Quick-Insert Pause Toolbar
         var pauseBar = new GameObject("PauseToolbar", typeof(RectTransform), typeof(HorizontalLayoutGroup));

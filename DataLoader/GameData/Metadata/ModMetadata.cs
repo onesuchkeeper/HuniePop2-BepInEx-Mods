@@ -18,18 +18,39 @@ public static class ModMetadataManager
 
     public static readonly List<string> ResolvedAssetFolders = new();
     public static readonly List<string> ResolvedAssetBundles = new();
+    public static readonly Dictionary<string, string> ResolvedPathRoots = new(StringComparer.OrdinalIgnoreCase);
 
     public static void SetActiveModGuid(string guid)
     {
         ActiveModGuid = string.IsNullOrWhiteSpace(guid) ? MyPluginInfo.PLUGIN_GUID : guid.Trim();
-        _ = ModInterface.GetSourceId(ActiveModGuid);
+        if (ModInterface.Log != null)
+        {
+            _ = ModInterface.GetSourceId(ActiveModGuid);
+        }
     }
 
     public static int GetActiveSourceId()
         => ModInterface.GetSourceId(string.IsNullOrWhiteSpace(ActiveModGuid) ? MyPluginInfo.PLUGIN_GUID : ActiveModGuid);
 
+    public static void SetPathRoot(string token, string resolvedPath)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return;
+        var cleanToken = token.Trim();
+        ResolvedPathRoots[cleanToken] = resolvedPath;
+        ModPathUtility.RegisterPathRoot(cleanToken, () =>
+            ResolvedPathRoots.TryGetValue(cleanToken, out var p) && !string.IsNullOrWhiteSpace(p) && Directory.Exists(p)
+                ? p
+                : null);
+    }
+
+    public static void RemovePathRoot(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return;
+        ResolvedPathRoots.Remove(token.Trim());
+    }
+
     public static void RescanCatalog()
-        => ModAssetCatalog.Rescan(ResolvedAssetFolders, ResolvedAssetBundles);
+        => ModAssetCatalog.Rescan(ResolvedAssetFolders, ResolvedAssetBundles, ResolvedPathRoots);
 
     public static void LoadFromFileIfExists(string metadataFilePath)
     {
@@ -76,11 +97,21 @@ public static class ModMetadataManager
                 }
             }
 
-            ModInterface.Log.Message($"DataLoader: Loaded metadata from '{metadataFilePath}' (ModGuid='{ActiveModGuid}', Folders={ResolvedAssetFolders.Count}, Bundles={ResolvedAssetBundles.Count}).");
+            if (model.PathRoots != null)
+            {
+                foreach (var kv in model.PathRoots)
+                {
+                    if (string.IsNullOrWhiteSpace(kv.Key) || string.IsNullOrWhiteSpace(kv.Value)) continue;
+                    var resolved = ModPathUtility.ResolveRelativePath(baseDir, kv.Value);
+                    SetPathRoot(kv.Key, resolved);
+                }
+            }
+
+            ModInterface.Log?.Message($"DataLoader: Loaded metadata from '{metadataFilePath}' (ModGuid='{ActiveModGuid}', Folders={ResolvedAssetFolders.Count}, Bundles={ResolvedAssetBundles.Count}, PathRoots={ResolvedPathRoots.Count}).");
         }
         catch (Exception ex)
         {
-            ModInterface.Log.Error($"DataLoader: Failed to load metadata '{metadataFilePath}': {ex}");
+            ModInterface.Log?.Error($"DataLoader: Failed to load metadata '{metadataFilePath}': {ex}");
         }
     }
 
@@ -103,7 +134,13 @@ public static class ModMetadataManager
                 .Where(b => !string.IsNullOrWhiteSpace(b))
                 .Select(b => ModPathUtility.MakeRelativePath(baseDir, b))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList()
+                .ToList(),
+            PathRoots = ResolvedPathRoots
+                .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+                .ToDictionary(
+                    kv => kv.Key,
+                    kv => ModPathUtility.MakeRelativePath(baseDir, kv.Value),
+                    StringComparer.OrdinalIgnoreCase)
         };
 
         var json = JsonConvert.SerializeObject(model, Formatting.Indented);

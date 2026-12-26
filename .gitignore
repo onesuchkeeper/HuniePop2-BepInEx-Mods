@@ -289,8 +289,6 @@ __pycache__/
 *.xsd.cs
 /lib
 /Unity
-/ExpandedWardrobe/Textures
-doc/BaggageBrainstorm.md
 /Workspace_Chunks
 /Utility/GPROM
 config.yaml

@@ -49,5 +49,23 @@ namespace Hp2BaseMod.Analyzer
 
         public const string ID_CLASS_NOT_PARTIAL_UI_HANDLER = "HP019";
         public const string MESSAGE_CLASS_NOT_PARTIAL_UI_HANDLER = "Class '{0}' exists in an assembly with [UiHandler] classes but is not declared as partial. Add the 'partial' keyword so RegisterUiHandlers() can be generated.";
+
+        public const string ID_DATA_MOD_INVALID_TARGET = "HP020";
+        public const string MESSAGE_DATA_MOD_INVALID_TARGET = "DataMod target type '{1}' on '{0}' is not a supported GameData definition type registered in Hp2BaseMod.DataModRegistry.";
+
+        public const string ID_DATA_MOD_MISSING_INTERFACE = "HP021";
+        public const string MESSAGE_DATA_MOD_MISSING_INTERFACE = "DataMod class '{0}' must implement '{1}' to match [DataMod(typeof({2}))].";
+
+        public const string ID_DATA_MOD_NO_CTOR = "HP022";
+        public const string MESSAGE_DATA_MOD_NO_CTOR = "DataMod class '{0}' must have an accessible parameterless constructor so RegisterDataMods() can instantiate it.";
+
+        public const string ID_DATA_MOD_ABSTRACT = "HP023";
+        public const string MESSAGE_DATA_MOD_ABSTRACT = "DataMod class '{0}' cannot be abstract.";
+
+        public const string ID_DATA_MOD_INACCESSIBLE = "HP024";
+        public const string MESSAGE_DATA_MOD_INACCESSIBLE = "DataMod class '{0}' is not accessible from the plugin class; make it public or internal.";
+
+        public const string ID_CLASS_NOT_PARTIAL_DATA_MOD = "HP025";
+        public const string MESSAGE_CLASS_NOT_PARTIAL_DATA_MOD = "Class '{0}' exists in an assembly with [DataMod] classes but is not declared as partial. Add the 'partial' keyword so RegisterDataMods() can be generated.";
     }
 }

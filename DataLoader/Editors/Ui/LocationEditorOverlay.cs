@@ -126,14 +126,14 @@ public class LocationEditorOverlay : GameDataEditorOverlayBase<LocationDefinitio
         var dtRow = new GameObject("DateTimesRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         dtRow.transform.SetParent(parent, false);
         var dtLe = dtRow.AddComponent<LayoutElement>();
-        dtLe.minHeight = 24f;
-        dtLe.preferredHeight = 24f;
+        dtLe.minHeight = 26f;
+        dtLe.preferredHeight = 26f;
         dtLe.flexibleHeight = 0f;
         var dtHlg = dtRow.GetComponent<HorizontalLayoutGroup>();
-        dtHlg.spacing = 8;
+        dtHlg.spacing = 12;
         dtHlg.childControlWidth = true;
         dtHlg.childControlHeight = true;
-        dtHlg.childForceExpandWidth = false;
+        dtHlg.childForceExpandWidth = true;
 
         foreach (ClockDaytimeType daytime in Enum.GetValues(typeof(ClockDaytimeType)))
         {
@@ -144,12 +144,14 @@ public class LocationEditorOverlay : GameDataEditorOverlayBase<LocationDefinitio
                 else if (!isOn) exp.DateTimes.Remove(captured);
                 MarkDirty();
             });
-            tog.gameObject.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            var togLe = tog.gameObject.GetComponent<LayoutElement>();
+            togLe.minWidth = 110f;
+            togLe.flexibleWidth = 1f;
         }
 
         EditorUiHelpers.CreateSectionHeader(parent, "Audio & Visual Assets");
-        EditorUiHelpers.BuildAudioKlipRow(parent, transform, "Background Music:", item.bgMusic, k => { item.bgMusic = k; MarkDirty(); }, RefreshInspector);
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Finder Icon:", item.finderLocationIcon, s => { item.finderLocationIcon = s; MarkDirty(); RefreshInspector(); });
+        EditorUiHelpers.BuildAudioKlipRow(parent, transform, "Background Music:", item.bgMusic, k => { item.bgMusic = k; MarkDirty(); }, RefreshInspector, 155f, Plugin.OverridesLocationsDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Finder Icon:", item.finderLocationIcon, s => { item.finderLocationIcon = s; MarkDirty(); RefreshInspector(); }, 155f, Plugin.OverridesLocationsDir);
 
         EditorUiHelpers.CreateSubHeader(parent, $"Background Sprites ({item.backgrounds.Count})");
         for (int i = 0; i < item.backgrounds.Count; i++)
@@ -163,7 +165,7 @@ public class LocationEditorOverlay : GameDataEditorOverlayBase<LocationDefinitio
                 item.backgrounds[idx] = s;
                 MarkDirty();
                 RefreshInspector();
-            });
+            }, 155f, Plugin.OverridesLocationsDir);
         }
 
         var bgBtns = new GameObject("BgBtns", typeof(RectTransform), typeof(HorizontalLayoutGroup));

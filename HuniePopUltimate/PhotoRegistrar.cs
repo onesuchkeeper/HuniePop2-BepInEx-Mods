@@ -39,11 +39,11 @@ internal static class PhotoRegistrar
 
         ModInterface.DataMod.AddDataMod(new PhotoDataMod(Photos.KyuOld, InsertStyle.replace)
         {
-            ThumbnailCensored = CreateThumbnail("kyu_old_thumb_censored.png", censoredTexture, thumbSteps),
-            ThumbnailWet = CreateThumbnail("kyu_old_thumb_wet.png", wetTexture, thumbSteps),
+            ThumbnailCensored = CreateThumbnail("HPU_Kyu_OldPhoto_Thumbnail_Censored", "kyu_old_thumb_censored.png", censoredTexture, thumbSteps),
+            ThumbnailWet = CreateThumbnail("HPU_Kyu_OldPhoto_Thumbnail_Wet", "kyu_old_thumb_wet.png", wetTexture, thumbSteps),
 
-            BigPhotoCensored = new SpriteInfoTexture(censoredTexture),
-            BigPhotoWet = new SpriteInfoTexture(wetTexture),
+            BigPhotoCensored = new NamedSpriteInfo("HPU_Kyu_OldPhoto_Censored", censoredTexture, ownsTexture: true),
+            BigPhotoWet = new NamedSpriteInfo("HPU_Kyu_OldPhoto_Wet", wetTexture, ownsTexture: true),
         });
 
         return true;
@@ -74,30 +74,35 @@ internal static class PhotoRegistrar
         Photos.HpDacPromoPhotoCount = RegisterPhotoDirectory(
             Path.Combine(dacDir, "Promo"),
             Photos.HpDacPromoPhotoBase,
+            "Promo",
             2400,
             1800);
 
         Photos.HpDacProfilePhotoCount = RegisterPhotoDirectory(
             Path.Combine(dacDir, "Profiles"),
             Photos.HpDacProfilePhotoBase,
+            "Profile",
             1200,
             675);
 
         Photos.HpDacArtTestPhotoCount = RegisterPhotoDirectory(
             Path.Combine(dacDir, "Misc", "Art Test"),
             Photos.HpDacArtTestPhotoBase,
+            "ArtTest",
             2400,
             1800);
 
         Photos.HpDacGuestPiecePhotoCount = RegisterPhotoDirectory(
             Path.Combine(dacDir, "Misc", "Guest Piece"),
             Photos.HpDacGuestPiecePhotoBase,
+            "GuestPiece",
             1915,
             2816);
 
         Photos.HpDacKsRewardPhotoCount = RegisterPhotoDirectory(
             Path.Combine(dacDir, "KS Rewards"),
             Photos.HpDacKsRewardPhotoBase,
+            "KsReward",
             2400,
             1800);
     }
@@ -125,20 +130,23 @@ internal static class PhotoRegistrar
 
         ModInterface.DataMod.AddDataMod(new PhotoDataMod(Photos.ThankYou, InsertStyle.replace)
         {
-            BigPhotoCensored = new SpriteInfoTexture(censoredTexture),
+            BigPhotoCensored = new NamedSpriteInfo("HPU_ThankYouPhoto_Censored", censoredTexture, ownsTexture: true),
             ThumbnailCensored = CreateThumbnail(
+                "HPU_ThankYouPhoto_Thumbnail_Censored",
                 "thankYou1_thumb.png",
                 censoredTexture,
                 thumbSteps),
 
-            BigPhotoUncensored = new SpriteInfoTexture(uncensoredTexture),
+            BigPhotoUncensored = new NamedSpriteInfo("HPU_ThankYouPhoto_Uncensored", uncensoredTexture, ownsTexture: true),
             ThumbnailUncensored = CreateThumbnail(
+                "HPU_ThankYouPhoto_Thumbnail_Uncensored",
                 "thankYou2_thumb.png",
                 uncensoredTexture,
                 thumbSteps),
 
-            BigPhotoWet = new SpriteInfoTexture(wetTexture),
+            BigPhotoWet = new NamedSpriteInfo("HPU_ThankYouPhoto_Wet", wetTexture, ownsTexture: true),
             ThumbnailWet = CreateThumbnail(
+                "HPU_ThankYouPhoto_Thumbnail_Wet",
                 "thankYou3_thumb.png",
                 wetTexture,
                 thumbSteps),
@@ -150,6 +158,7 @@ internal static class PhotoRegistrar
     private static int RegisterPhotoDirectory(
         string directory,
         int baseId,
+        string category,
         float nativeWidth,
         float nativeHeight)
     {
@@ -164,11 +173,13 @@ internal static class PhotoRegistrar
         {
             var id = new RelativeId(Plugin.ModId, baseId + count);
             var texture = new TextureInfoExternal(file, false);
+            var assetName = $"HPU_{category}Photo_{Path.GetFileNameWithoutExtension(file)}";
 
             ModInterface.DataMod.AddDataMod(new PhotoDataMod(id, InsertStyle.replace)
             {
-                BigPhotoCensored = new SpriteInfoTexture(texture),
+                BigPhotoCensored = new NamedSpriteInfo(assetName, texture, ownsTexture: true),
                 ThumbnailCensored = CreateThumbnail(
+                    $"{assetName}_Thumbnail",
                     $"{Path.GetFileName(file)}_thumb.png",
                     texture,
                     thumbSteps),
@@ -180,13 +191,16 @@ internal static class PhotoRegistrar
         return count;
     }
 
-    private static SpriteInfoTexture CreateThumbnail(
+    private static IGameDefinitionInfo<Sprite> CreateThumbnail(
+        string assetName,
         string cacheFileName,
         ITextureInfo texture,
         ITextureRenderStep[] steps)
-        => TextureUtility.CreateCachedSpriteInfo(
-            Path.Combine(Plugin.IMAGES_DIR, cacheFileName),
-            texture,
-            true,
-            steps);
+        => new NamedSpriteDefinition(
+            assetName,
+            TextureUtility.CreateCachedSpriteInfo(
+                Path.Combine(Plugin.IMAGES_DIR, cacheFileName),
+                texture,
+                true,
+                steps));
 }

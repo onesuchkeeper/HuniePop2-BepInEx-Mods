@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using Hp2BaseMod.JsonData.Common;
 using Hp2BaseMod.Utility;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -14,6 +16,8 @@ public sealed class AudioAssetEntry
     public string FullFilePath;
     public string BundlePath;
     public string AssetName;
+    public string TokenName;
+    public string TokenRelativePath;
     public AudioClip CachedClip;
 
     public AudioClip GetOrLoad()
@@ -24,7 +28,7 @@ public sealed class AudioAssetEntry
             : ModAssetCatalog.LoadAudioFromFile(FullFilePath);
         if (CachedClip != null)
         {
-            ModAssetCatalog.RegisterAudioSource(CachedClip, FullFilePath, BundlePath, AssetName);
+            ModAssetCatalog.RegisterAudioSource(CachedClip, FullFilePath, BundlePath, AssetName, TokenName, TokenRelativePath);
         }
         return CachedClip;
     }
@@ -36,6 +40,8 @@ public sealed class SpriteAssetEntry
     public string FullFilePath;
     public string BundlePath;
     public string AssetName;
+    public string TokenName;
+    public string TokenRelativePath;
     public Sprite CachedSprite;
 
     public Sprite GetOrLoad()
@@ -46,7 +52,7 @@ public sealed class SpriteAssetEntry
             : ModAssetCatalog.LoadSpriteFromFile(FullFilePath);
         if (CachedSprite != null)
         {
-            ModAssetCatalog.RegisterSpriteSource(CachedSprite, FullFilePath, BundlePath, AssetName);
+            ModAssetCatalog.RegisterSpriteSource(CachedSprite, FullFilePath, BundlePath, AssetName, TokenName, TokenRelativePath);
         }
         return CachedSprite;
     }
@@ -59,6 +65,8 @@ public static class ModAssetCatalog
         public string FullFilePath;
         public string BundlePath;
         public string AssetName;
+        public string TokenName;
+        public string TokenRelativePath;
     }
 
     private static readonly string[] AudioExtensions = { ".wav", ".ogg", ".mp3" };
@@ -69,11 +77,20 @@ public static class ModAssetCatalog
     private static readonly Dictionary<string, Sprite> FileSpriteCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<AudioClip, AssetOrigin> AudioOrigins = new();
     private static readonly Dictionary<Sprite, AssetOrigin> SpriteOrigins = new();
+    private static readonly Dictionary<AudioClip, AudioClipJson> AudioJsonSpecs = new();
+    private static readonly Dictionary<Sprite, SpriteJson> SpriteJsonSpecs = new();
+    private static readonly ConditionalWeakTable<AudioKlip, AudioClipJson> AudioKlipSpecs = new();
 
     public static readonly List<AudioAssetEntry> AudioEntries = new();
     public static readonly List<SpriteAssetEntry> SpriteEntries = new();
 
     public static void Rescan(IEnumerable<string> folders, IEnumerable<string> bundlePaths)
+        => Rescan(folders, bundlePaths, null);
+
+    public static void Rescan(
+        IEnumerable<string> folders,
+        IEnumerable<string> bundlePaths,
+        IReadOnlyDictionary<string, string> pathRoots)
     {
         AudioEntries.Clear();
         SpriteEntries.Clear();
@@ -82,43 +99,17 @@ public static class ModAssetCatalog
         {
             foreach (var folder in folders)
             {
-                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
+                ScanDirectory(folder, null);
+            }
+        }
 
-                try
+        if (pathRoots != null)
+        {
+            foreach (var kv in pathRoots)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
                 {
-                    foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories))
-                    {
-                        var ext = Path.GetExtension(file)?.ToLowerInvariant();
-                        if (string.IsNullOrEmpty(ext)) continue;
-
-                        var relLabel = ModPathUtility.MakeRelativePath(folder, file);
-                        if (AudioExtensions.Contains(ext))
-                        {
-                            FileAudioCache.TryGetValue(file, out var cached);
-                            AudioEntries.Add(new AudioAssetEntry
-                            {
-                                DisplayName = $"[Folder] {relLabel}",
-                                FullFilePath = file,
-                                AssetName = Path.GetFileNameWithoutExtension(file),
-                                CachedClip = cached
-                            });
-                        }
-                        else if (ImageExtensions.Contains(ext))
-                        {
-                            FileSpriteCache.TryGetValue(file, out var cached);
-                            SpriteEntries.Add(new SpriteAssetEntry
-                            {
-                                DisplayName = $"[Folder] {relLabel}",
-                                FullFilePath = file,
-                                AssetName = Path.GetFileNameWithoutExtension(file),
-                                CachedSprite = cached
-                            });
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ModInterface.Log.Warning($"Hp2BaseMod: Error scanning asset folder '{folder}': {ex.Message}");
+                    ScanDirectory(kv.Value, kv.Key.Trim());
                 }
             }
         }
@@ -169,38 +160,158 @@ public static class ModAssetCatalog
         }
     }
 
-    public static void RegisterAudioSource(AudioClip clip, string fullFilePath, string bundlePath, string assetName)
+    private static void ScanDirectory(string folder, string tokenName)
     {
-        if (clip == null) return;
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return;
+
+        try
+        {
+            foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories))
+            {
+                var ext = Path.GetExtension(file)?.ToLowerInvariant();
+                if (string.IsNullOrEmpty(ext)) continue;
+
+                var relLabel = ModPathUtility.MakeRelativePath(folder, file);
+                var tokenRel = string.IsNullOrEmpty(tokenName) ? null : relLabel.Replace('\\', '/');
+                var prefix = string.IsNullOrEmpty(tokenName) ? "[Folder]" : $"[Root:${{{tokenName}}}]";
+
+                if (AudioExtensions.Contains(ext))
+                {
+                    FileAudioCache.TryGetValue(file, out var cached);
+                    AudioEntries.Add(new AudioAssetEntry
+                    {
+                        DisplayName = $"{prefix} {relLabel}",
+                        FullFilePath = file,
+                        AssetName = Path.GetFileNameWithoutExtension(file),
+                        TokenName = tokenName,
+                        TokenRelativePath = tokenRel,
+                        CachedClip = cached
+                    });
+                }
+                else if (ImageExtensions.Contains(ext))
+                {
+                    FileSpriteCache.TryGetValue(file, out var cached);
+                    SpriteEntries.Add(new SpriteAssetEntry
+                    {
+                        DisplayName = $"{prefix} {relLabel}",
+                        FullFilePath = file,
+                        AssetName = Path.GetFileNameWithoutExtension(file),
+                        TokenName = tokenName,
+                        TokenRelativePath = tokenRel,
+                        CachedSprite = cached
+                    });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ModInterface.Log.Warning($"Hp2BaseMod: Error scanning asset folder '{folder}': {ex.Message}");
+        }
+    }
+
+    public static void RegisterAudioSource(
+        AudioClip clip,
+        string fullFilePath,
+        string bundlePath,
+        string assetName,
+        string tokenName = null,
+        string tokenRelativePath = null)
+    {
+        if (ReferenceEquals(clip, null)) return;
         AudioOrigins[clip] = new AssetOrigin
         {
             FullFilePath = fullFilePath,
             BundlePath = bundlePath,
-            AssetName = assetName ?? clip.name
+            AssetName = assetName ?? clip.name,
+            TokenName = tokenName,
+            TokenRelativePath = tokenRelativePath
         };
     }
 
-    public static void RegisterSpriteSource(Sprite sprite, string fullFilePath, string bundlePath, string assetName)
+    public static void RegisterSpriteSource(
+        Sprite sprite,
+        string fullFilePath,
+        string bundlePath,
+        string assetName,
+        string tokenName = null,
+        string tokenRelativePath = null)
     {
-        if (sprite == null) return;
+        if (ReferenceEquals(sprite, null)) return;
         SpriteOrigins[sprite] = new AssetOrigin
         {
             FullFilePath = fullFilePath,
             BundlePath = bundlePath,
-            AssetName = assetName ?? sprite.name
+            AssetName = assetName ?? sprite.name,
+            TokenName = tokenName,
+            TokenRelativePath = tokenRelativePath
         };
+    }
+
+    public static void RegisterAudioJsonSpec(AudioClip clip, AudioClipJson spec)
+    {
+        if (ReferenceEquals(clip, null) || spec == null) return;
+        AudioJsonSpecs[clip] = spec.Clone();
+    }
+
+    public static bool TryGetAudioJsonSpec(AudioClip clip, out AudioClipJson spec)
+    {
+        if (!ReferenceEquals(clip, null) && AudioJsonSpecs.TryGetValue(clip, out var stored))
+        {
+            spec = stored.Clone();
+            return true;
+        }
+        spec = null;
+        return false;
+    }
+
+    public static void RegisterAudioKlipSpec(AudioKlip klip, AudioClipJson spec)
+    {
+        if (klip == null) return;
+        AudioKlipSpecs.Remove(klip);
+        if (spec != null)
+        {
+            AudioKlipSpecs.Add(klip, spec.Clone());
+        }
+    }
+
+    public static bool TryGetAudioKlipSpec(AudioKlip klip, out AudioClipJson spec)
+    {
+        if (klip != null && AudioKlipSpecs.TryGetValue(klip, out var stored))
+        {
+            spec = stored.Clone();
+            return true;
+        }
+        spec = null;
+        return false;
+    }
+
+    public static void RegisterSpriteJsonSpec(Sprite sprite, SpriteJson spec)
+    {
+        if (ReferenceEquals(sprite, null) || spec == null) return;
+        SpriteJsonSpecs[sprite] = spec.Clone();
+    }
+
+    public static bool TryGetSpriteJsonSpec(Sprite sprite, out SpriteJson spec)
+    {
+        if (!ReferenceEquals(sprite, null) && SpriteJsonSpecs.TryGetValue(sprite, out var stored))
+        {
+            spec = stored.Clone();
+            return true;
+        }
+        spec = null;
+        return false;
     }
 
     public static bool TryGetAudioOrigin(AudioClip clip, out AssetOrigin origin)
     {
-        if (clip != null && AudioOrigins.TryGetValue(clip, out origin)) return true;
+        if (!ReferenceEquals(clip, null) && AudioOrigins.TryGetValue(clip, out origin)) return true;
         origin = null;
         return false;
     }
 
     public static bool TryGetSpriteOrigin(Sprite sprite, out AssetOrigin origin)
     {
-        if (sprite != null && SpriteOrigins.TryGetValue(sprite, out origin)) return true;
+        if (!ReferenceEquals(sprite, null) && SpriteOrigins.TryGetValue(sprite, out origin)) return true;
         origin = null;
         return false;
     }

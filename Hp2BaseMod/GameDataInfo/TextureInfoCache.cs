@@ -39,6 +39,17 @@ public class TextureInfoCache : ITextureInfo
         else
         {
             _texture = _decorated.GetTexture();
+            if (_texture == null)
+            {
+                return null;
+            }
+
+            var parentDir = Path.GetDirectoryName(_path);
+            if (!string.IsNullOrEmpty(parentDir))
+            {
+                Directory.CreateDirectory(parentDir);
+            }
+
             File.WriteAllBytes(_path, _texture.EncodeToPNG());
 
             // According to the class structure I should duplicate the texture
@@ -52,6 +63,9 @@ public class TextureInfoCache : ITextureInfo
 
     public void RequestInternals(AssetProvider assetProvider)
     {
-        //noop
+        if (!File.Exists(_path))
+        {
+            _decorated.RequestInternals(assetProvider);
+        }
     }
 }

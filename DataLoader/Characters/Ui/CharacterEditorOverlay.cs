@@ -2664,32 +2664,16 @@ public class CharacterEditorOverlay : MonoBehaviour
             if (_autoPreviewSelectedPart) _dollPreview?.PreviewPart(_selectedPartIndex);
         });
 
-        var spRow = UiFactory.CreateLabeledRow(_inspectorContent, "Sprite:", 118f);
-        spRow.AddComponent<LayoutElement>().preferredHeight = 24f;
-        UiFactory.CreateText("SpName", spRow.transform, part.sprite != null ? part.sprite.name : "(None)", 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary)
-            .gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        UiFactory.CreateButton("PickSprite", spRow.transform, "Pick Image...", () =>
+        EditorUiHelpers.BuildSpritePickerRow(_inspectorContent, transform, "Sprite:", part.sprite, sp =>
         {
-            AssetPickerModal.OpenSpritePicker(transform, part.sprite, sp =>
-            {
-                part.sprite = sp;
-                if (!_dirtyParts.TryGetValue(_selectedBody, out var set)) _dirtyParts[_selectedBody] = set = new HashSet<int>();
-                set.Add(_selectedPartIndex);
-                if (_autoPreviewSelectedPart) _dollPreview?.PreviewPart(_selectedPartIndex);
-                else RefreshDollBodyLayers();
-                RefreshSelectedInspector();
-                UpdateHeaderLabel();
-            });
-        }, UiFactory.BgButtonAccent, 11, 88f, 24f);
-        UiFactory.CreateButton("ClearSprite", spRow.transform, "Clear", () =>
-        {
-            part.sprite = null;
+            part.sprite = sp;
             if (!_dirtyParts.TryGetValue(_selectedBody, out var set)) _dirtyParts[_selectedBody] = set = new HashSet<int>();
             set.Add(_selectedPartIndex);
-            RefreshDollBodyLayers();
+            if (sp != null && _autoPreviewSelectedPart) _dollPreview?.PreviewPart(_selectedPartIndex);
+            else RefreshDollBodyLayers();
             RefreshSelectedInspector();
             UpdateHeaderLabel();
-        }, UiFactory.BgButton, 11, 48f, 24f);
+        }, 118f, Plugin.OverridesGirlsDir);
 
         _offsetXInput = BuildOffsetAxisRow(_inspectorContent, "X Offset:", () => part.x, v => SetSelectedPartOffset(v, part.y), d => NudgeSelectedPart(d, 0));
         _offsetYInput = BuildOffsetAxisRow(_inspectorContent, "Y Offset:", () => part.y, v => SetSelectedPartOffset(part.x, v), d => NudgeSelectedPart(0, d));

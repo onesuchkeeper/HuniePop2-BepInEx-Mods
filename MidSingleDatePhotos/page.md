@@ -11,14 +11,15 @@ A new mid-relationship cg for every character
 HuniePop2
 BepInEx
 Hp2BaseMod
+SingleDate
 -->
 <!-- /readme-only -->
 
 <!-- itch-only -->
 ## Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* Install [**SingleDate**](https://onesuchkeeper.itch.io/huniepop-2-single-date)
-* [**Download**](https://scallycapfan.itch.io/mid-relationship-photos/purchase), unzip and place the `MidRelationshipPhotos` folder in `HuniePop 2 - Single Date/BepInEx/plugins`
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* Install [**SingleDate**](../SingleDate/page.md)
+* [**Download**](https://scallycapfan.itch.io/mid-relationship-photos/purchase), unzip and place the `MidRelationshipPhotos` folder in `HuniePop 2 - Double Date/BepInEx/plugins`
 
 (The folder must be `MidRelationshipPhotos`! If it's something like `MidRelationshipPhotos_v1.x.x`, take the `MidRelationshipPhotos` folder out of that one!)
 <!-- /itch-only -->

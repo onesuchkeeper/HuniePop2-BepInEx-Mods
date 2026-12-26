@@ -105,6 +105,14 @@ namespace Hp2BaseMod.Analyzer
                     UiHandlerGenerator.GenerateWithCaching(spc, pair.Left, pair.Right);
                 });
 
+            // Generates plugin registration for [DataMod] classes.
+            context.RegisterSourceOutput(
+                compilationAndMembers,
+                static (spc, pair) =>
+                {
+                    DataModGenerator.GenerateWithCaching(spc, pair.Left, pair.Right);
+                });
+
             var mergedRules = expansionAnalysis
                 .Select(static (result, _) => MergeRules(result.Rules));
 

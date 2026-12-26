@@ -87,20 +87,20 @@ public class PhotoEditorOverlay : GameDataEditorOverlayBase<PhotoDefinition>
         }
 
         EditorUiHelpers.CreateSectionHeader(parent, "Big Photo Sprites");
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Censored:", GetSlot(item.bigPhotoImages, 0), s => SetSlot(item.bigPhotoImages, 0, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Uncensored:", GetSlot(item.bigPhotoImages, 1), s => SetSlot(item.bigPhotoImages, 1, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Wet:", GetSlot(item.bigPhotoImages, 2), s => SetSlot(item.bigPhotoImages, 2, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Censored (Alt):", GetSlot(item.bigPhotoImages, 3), s => SetSlot(item.bigPhotoImages, 3, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Uncensored (Alt):", GetSlot(item.bigPhotoImages, 4), s => SetSlot(item.bigPhotoImages, 4, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Wet (Alt):", GetSlot(item.bigPhotoImages, 5), s => SetSlot(item.bigPhotoImages, 5, s));
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Censored:", GetSlot(item.bigPhotoImages, 0), s => SetSlot(item.bigPhotoImages, 0, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Uncensored:", GetSlot(item.bigPhotoImages, 1), s => SetSlot(item.bigPhotoImages, 1, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Wet:", GetSlot(item.bigPhotoImages, 2), s => SetSlot(item.bigPhotoImages, 2, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Censored (Alt):", GetSlot(item.bigPhotoImages, 3), s => SetSlot(item.bigPhotoImages, 3, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Uncensored (Alt):", GetSlot(item.bigPhotoImages, 4), s => SetSlot(item.bigPhotoImages, 4, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Big Wet (Alt):", GetSlot(item.bigPhotoImages, 5), s => SetSlot(item.bigPhotoImages, 5, s), 155f, Plugin.OverridesPhotosDir);
 
         EditorUiHelpers.CreateSectionHeader(parent, "Thumbnail Sprites");
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Censored:", GetSlot(item.thumbnailImages, 0), s => SetSlot(item.thumbnailImages, 0, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Uncensored:", GetSlot(item.thumbnailImages, 1), s => SetSlot(item.thumbnailImages, 1, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Wet:", GetSlot(item.thumbnailImages, 2), s => SetSlot(item.thumbnailImages, 2, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Censored (Alt):", GetSlot(item.thumbnailImages, 3), s => SetSlot(item.thumbnailImages, 3, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Uncensored (Alt):", GetSlot(item.thumbnailImages, 4), s => SetSlot(item.thumbnailImages, 4, s));
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Wet (Alt):", GetSlot(item.thumbnailImages, 5), s => SetSlot(item.thumbnailImages, 5, s));
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Censored:", GetSlot(item.thumbnailImages, 0), s => SetSlot(item.thumbnailImages, 0, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Uncensored:", GetSlot(item.thumbnailImages, 1), s => SetSlot(item.thumbnailImages, 1, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Wet:", GetSlot(item.thumbnailImages, 2), s => SetSlot(item.thumbnailImages, 2, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Censored (Alt):", GetSlot(item.thumbnailImages, 3), s => SetSlot(item.thumbnailImages, 3, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Uncensored (Alt):", GetSlot(item.thumbnailImages, 4), s => SetSlot(item.thumbnailImages, 4, s), 155f, Plugin.OverridesPhotosDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Thumb Wet (Alt):", GetSlot(item.thumbnailImages, 5), s => SetSlot(item.thumbnailImages, 5, s), 155f, Plugin.OverridesPhotosDir);
     }
 
     protected override string SaveItemToDisk(PhotoDefinition item, InsertStyle insertStyle, int priority)

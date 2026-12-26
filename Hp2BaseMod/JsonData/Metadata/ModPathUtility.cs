@@ -13,6 +13,7 @@ public class ModMetadataJson
     public string ModGuid { get; set; }
     public List<string> AssetFolders { get; set; } = new();
     public List<string> AssetBundlePaths { get; set; } = new();
+    public Dictionary<string, string> PathRoots { get; set; } = new();
 }
 
 /// <summary>
@@ -25,6 +26,70 @@ public static class ModPathUtility
     /// Directory of the JSON file currently being deserialized/converted into a DataMod.
     /// </summary>
     public static string CurrentJsonDirectory { get; set; }
+
+    /// <summary>
+    /// Optional scoped <see cref="IPathResolver"/> for the JSON file currently being converted into a DataMod.
+    /// </summary>
+    public static IPathResolver CurrentPathResolver { get; set; }
+
+    private static readonly List<IPathResolver> GlobalResolvers = new();
+    private static readonly PathTokenResolver GlobalTokenResolver = new();
+
+    public static void RegisterPathResolver(IPathResolver resolver)
+    {
+        if (resolver == null) throw new ArgumentNullException(nameof(resolver));
+        if (!GlobalResolvers.Contains(resolver))
+        {
+            GlobalResolvers.Add(resolver);
+        }
+    }
+
+    public static bool UnregisterPathResolver(IPathResolver resolver)
+        => resolver != null && GlobalResolvers.Remove(resolver);
+
+    public static void RegisterPathRoot(string token, string rootPath)
+        => GlobalTokenResolver.WithRoot(token, rootPath);
+
+    public static void RegisterPathRoot(string token, Func<string> rootProvider)
+        => GlobalTokenResolver.WithRoot(token, rootProvider);
+
+    public static string ResolvePath(string baseDirectory, string pathOrRelative, IPathResolver scopedResolver = null)
+    {
+        if (string.IsNullOrWhiteSpace(pathOrRelative)) return pathOrRelative;
+
+        if (scopedResolver != null && scopedResolver.TryResolvePath(pathOrRelative, out var scopedResolved))
+        {
+            return scopedResolved;
+        }
+
+        var currentResolver = CurrentPathResolver;
+        if (currentResolver != null && !ReferenceEquals(currentResolver, scopedResolver)
+            && currentResolver.TryResolvePath(pathOrRelative, out var currentResolved))
+        {
+            return currentResolved;
+        }
+
+        foreach (var resolver in GlobalResolvers)
+        {
+            if (resolver.TryResolvePath(pathOrRelative, out var globalResolved))
+            {
+                return globalResolved;
+            }
+        }
+
+        if (GlobalTokenResolver.TryResolvePath(pathOrRelative, out var tokenResolved))
+        {
+            return tokenResolved;
+        }
+
+        // Unhandled ${token}/... paths should not be treated as literal relative directories.
+        if (PathTokenResolver.TryParseToken(pathOrRelative, out _, out _))
+        {
+            return null;
+        }
+
+        return ResolveRelativePath(baseDirectory, pathOrRelative);
+    }
 
     public static string MakeRelativePath(string baseDirectory, string targetPath)
     {

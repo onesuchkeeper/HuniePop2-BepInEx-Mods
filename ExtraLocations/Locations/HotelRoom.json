@@ -1,0 +1,45 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExtraLocations"
+  },
+  "Data": {
+    "Id": "0.2",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "LocationName": "Hotel Room",
+    "NonStopOptionText": "I dunno, I guess [[highlight]HERE] is good.",
+    "BgMusic": {
+      "AudioClip": {
+        "Path": "${ost}/32 Surfin' IDP (Bonus).wav",
+        "IsExternal": true,
+        "Fallback": {
+          "Path": "bgm_hotel_room",
+          "IsExternal": false
+        }
+      },
+      "Volume": 0.8
+    },
+    "Backgrounds": [
+      {
+        "Path": "loc_bg_hub_room_3",
+        "IsExternal": false
+      },
+      {
+        "Path": "loc_bg_hub_room_3",
+        "IsExternal": false
+      }
+    ],
+    "SpecialLabels": [],
+    "ArriveBundleList": [],
+    "DepartBundleList": [],
+    "DateTimes": [
+      "NIGHT"
+    ],
+    "AllowSim": false,
+    "AllowNormal": true,
+    "AllowNonStop": true,
+    "PostBoss": true,
+    "DefaultStyle": "-1.0"
+  }
+}

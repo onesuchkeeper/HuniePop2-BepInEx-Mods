@@ -317,29 +317,33 @@ public partial class Plugin : Hp2BaseModPlugin
         }
     }
 
+    private static Sprite LoadCreditsSprite(string fileName, string assetName)
+    {
+        var sprite = TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, fileName), true);
+
+        // null when the file is missing, which the loader already logs
+        if (sprite != null)
+        {
+            sprite.name = assetName;
+            sprite.texture.name = assetName;
+        }
+
+        return sprite;
+    }
+
     private void RegisterModCredits()
     {
         ModInterface.RegisterCredits(
-            TextureUtility.SpriteFromPng(
-                Path.Combine(IMAGES_DIR, "CreditsLogo.png"),
-                true),
+            LoadCreditsSprite("CreditsLogo.png", "HPU_CreditsLogo"),
             [
                 (
-                    TextureUtility.SpriteFromPng(
-                        Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_dev.png"),
-                        true),
-                    TextureUtility.SpriteFromPng(
-                        Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_dev_over.png"),
-                        true),
+                    LoadCreditsSprite("onesuchKeeper_credits_dev.png", "HPU_Credits_onesuchKeeper"),
+                    LoadCreditsSprite("onesuchKeeper_credits_dev_over.png", "HPU_Credits_onesuchKeeper_Hover"),
                     "https://linktr.ee/onesuchkeeper"
                 ),
                 (
-                    TextureUtility.SpriteFromPng(
-                        Path.Combine(IMAGES_DIR, "silverwoodwork_credits_art.png"),
-                        true),
-                    TextureUtility.SpriteFromPng(
-                        Path.Combine(IMAGES_DIR, "silverwoodwork_credits_art_over.png"),
-                        true),
+                    LoadCreditsSprite("silverwoodwork_credits_art.png", "HPU_Credits_silverwoodwork"),
+                    LoadCreditsSprite("silverwoodwork_credits_art_over.png", "HPU_Credits_silverwoodwork_Hover"),
                     "https://twitter.com/silverwoodwork"
                 ),
             ]);

@@ -1,0 +1,45 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExtraLocations"
+  },
+  "Data": {
+    "Id": "0.1",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "LocationName": "Volcano",
+    "NonStopOptionText": "Kyu. The [[highlight]VOLCANO]. IT'S A VOLCANO KYU. FUCKING FUCKIN' IN A FUCKING VOLCANO.",
+    "BgMusic": {
+      "AudioClip": {
+        "Path": "${ost}/31 Double Date Party Mix (Bonus).wav",
+        "IsExternal": true,
+        "Fallback": {
+          "Path": "bgm_volcano_top",
+          "IsExternal": false
+        }
+      },
+      "Volume": 0.8
+    },
+    "Backgrounds": [
+      {
+        "Path": "loc_bg_special_volcano_0",
+        "IsExternal": false
+      },
+      {
+        "Path": "loc_bg_special_volcano_0",
+        "IsExternal": false
+      }
+    ],
+    "SpecialLabels": [],
+    "ArriveBundleList": [],
+    "DepartBundleList": [],
+    "DateTimes": [
+      "NIGHT"
+    ],
+    "AllowSim": false,
+    "AllowNormal": true,
+    "AllowNonStop": true,
+    "PostBoss": true,
+    "DefaultStyle": "-1.1"
+  }
+}

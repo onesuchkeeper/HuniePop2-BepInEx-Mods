@@ -85,35 +85,55 @@ public static class GameDataJsonUtility
     }
 
     public static void LoadDirectory<TJson>(string directory, string typeLabel, Action<TJson, string> registerAction)
+        => LoadDirectory(directory, typeLabel, registerAction, null);
+
+    public static void LoadDirectory<TJson>(string directory, string typeLabel, Action<TJson, string> registerAction, IPathResolver pathResolver)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
 
         foreach (var file in Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories))
         {
+            LoadFile(file, typeLabel, registerAction, pathResolver);
+        }
+    }
+
+    public static bool LoadFile<TJson>(string file, string typeLabel, Action<TJson, string> registerAction, IPathResolver pathResolver = null)
+    {
+        if (string.IsNullOrWhiteSpace(file) || !File.Exists(file)) return false;
+
+        try
+        {
+            var json = File.ReadAllText(file);
+            var model = DataSerializer.Deserialize<TJson>(json);
+            if (model == null)
+            {
+                ModInterface.Log.Warning($"DataLoader: Skipped empty {typeLabel} file '{file}'.");
+                return false;
+            }
+
+            var prevDir = ModPathUtility.CurrentJsonDirectory;
+            var prevResolver = ModPathUtility.CurrentPathResolver;
+            ModPathUtility.CurrentJsonDirectory = Path.GetDirectoryName(file);
+            if (pathResolver != null)
+            {
+                ModPathUtility.CurrentPathResolver = pathResolver;
+            }
             try
             {
-                var json = File.ReadAllText(file);
-                var model = DataSerializer.Deserialize<TJson>(json);
-                if (model == null)
-                {
-                    ModInterface.Log.Warning($"DataLoader: Skipped empty {typeLabel} file '{file}'.");
-                    continue;
-                }
-
-                ModPathUtility.CurrentJsonDirectory = Path.GetDirectoryName(file);
-                try
-                {
-                    registerAction(model, file);
-                }
-                finally
-                {
-                    ModPathUtility.CurrentJsonDirectory = null;
-                }
+                registerAction(model, file);
             }
-            catch (Exception ex)
+            finally
             {
-                ModInterface.Log.Error($"DataLoader: Failed to load {typeLabel} file '{file}': {ex}");
+                ModPathUtility.CurrentJsonDirectory = prevDir;
+                ModPathUtility.CurrentPathResolver = prevResolver;
             }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ModInterface.Log.Error($"DataLoader: Failed to load {typeLabel} file '{file}': {ex}");
+            return false;
         }
     }
 }

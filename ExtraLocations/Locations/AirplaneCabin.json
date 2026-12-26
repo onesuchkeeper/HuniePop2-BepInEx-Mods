@@ -1,0 +1,44 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExtraLocations"
+  },
+  "Data": {
+    "Id": "0.5",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "LocationName": "Airplane Cabin",
+    "NonStopOptionText": "Something about the cramped quarters and needless expense of a date in an [[highlight]AIRPLANE CABIN] just gets me going.",
+    "BgMusic": {
+      "AudioClip": {
+        "Path": "bgm_airplane_cabin",
+        "IsExternal": false
+      },
+      "Volume": 0.8
+    },
+    "Backgrounds": [
+      {
+        "Path": "loc_bg_special_airplanecabin_0",
+        "IsExternal": false
+      },
+      {
+        "Path": "loc_bg_special_airplanecabin_0",
+        "IsExternal": false
+      }
+    ],
+    "SpecialLabels": [],
+    "ArriveBundleList": [],
+    "DepartBundleList": [],
+    "DateTimes": [
+      "MORNING",
+      "AFTERNOON",
+      "EVENING",
+      "NIGHT"
+    ],
+    "AllowSim": false,
+    "AllowNormal": false,
+    "AllowNonStop": true,
+    "PostBoss": false,
+    "DefaultStyle": "-1.1"
+  }
+}

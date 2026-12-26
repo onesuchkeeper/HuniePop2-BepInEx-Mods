@@ -122,17 +122,21 @@ public class HpLocationExtractor
 
         if (LOCATION_ICON_OUTLINED.TryGetValue(id, out var iconOutlinedName))
         {
-            locationMod.FinderLocationIcon = new SpriteInfoTexture(
+            locationMod.FinderLocationIcon = new NamedSpriteInfo(
+                $"HPU_{locationName}_FinderIcon",
                 new TextureInfoCache(
                     Path.Combine(Plugin.IMAGES_DIR, $"{locationName}_icon.png"),
-                    new TextureInfoSprite(new SpriteInfoInternal(iconOutlinedName), false, false, true, FINDER_ICON_STEPS)));
+                    new TextureInfoSprite(new SpriteInfoInternal(iconOutlinedName), false, false, true, FINDER_ICON_STEPS)),
+                ownsTexture: true);
         }
         else if (LOCATION_ICON_FLIPPED_OUTLINED.TryGetValue(id, out var iconOutlinedFlippedName))
         {
-            locationMod.FinderLocationIcon = new SpriteInfoTexture(
+            locationMod.FinderLocationIcon = new NamedSpriteInfo(
+                $"HPU_{locationName}_FinderIcon",
                 new TextureInfoCache(
                     Path.Combine(Plugin.IMAGES_DIR, $"{locationName}_icon.png"),
-                    new TextureInfoSprite(new SpriteInfoInternal(iconOutlinedFlippedName), false, false, true, FINDER_ICON_FLIPPED_STEPS)));
+                    new TextureInfoSprite(new SpriteInfoInternal(iconOutlinedFlippedName), false, false, true, FINDER_ICON_FLIPPED_STEPS)),
+                ownsTexture: true);
         }
         else if (LOCATION_ICON_INTERNAL.TryGetValue(id, out var iconInternalName))
         {
@@ -187,6 +191,11 @@ public class HpLocationExtractor
         }
     }
 
+    private static string DaytimeName(OrderedDictionary background)
+        => background.TryGetValue("daytime", out int daytime)
+            ? ((ClockDaytimeType)daytime).ToString()
+            : "AnyTime";
+
     private void ExtractBackgrounds(
         SerializedFile file,
         LocationDataMod locationMod,
@@ -204,6 +213,7 @@ public class HpLocationExtractor
                 && spriteLookup.TryGetValue(backgroundName, out var spriteDef)
                 && _sprites.TryMakeSpriteInfoTiledMirror(
                     Path.Combine(Plugin.IMAGES_DIR, $"{backgroundName}.png"),
+                    $"HPU_{locationName}_Background_{DaytimeName(background)}",
                     spriteDef, spriteTextureInfo, 2008, 1140, out var spriteInfo)
                 && background.TryGetValue("daytime", out int dayTime))
             {
@@ -213,7 +223,7 @@ public class HpLocationExtractor
             if (background.TryGetValue("musicDefinition", out OrderedDictionary musicDef)
                 && musicDef.TryGetValue("clip", out OrderedDictionary clip)
                 && UnityAssetPath.TryExtract(clip, out var unityPath)
-                && _audio.TryGetClipInfo(file, unityPath, out var clipInfo)
+                && _audio.TryGetClipInfo(file, unityPath, $"HPU_{locationName}_Music_{DaytimeName(background)}", out var clipInfo)
                 && background.TryGetValue("musicVolume", out float musicVolume))
             {
                 locationMod.BgMusic = new AudioKlipInfo()
@@ -256,3 +266,4 @@ public class HpLocationExtractor
         }
     }
 }
+

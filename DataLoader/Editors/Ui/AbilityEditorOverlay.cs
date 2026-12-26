@@ -217,7 +217,7 @@ public class AbilityEditorOverlay : GameDataEditorOverlayBase<AbilityDefinition>
         EditorUiHelpers.BuildEnumDropdown(parent, "VFX Energy Source:", st.energyType, v => { st.energyType = v; MarkDirty(); });
         EditorUiHelpers.BuildDefinitionDropdown(parent, "Custom Energy Def:", st.energyDefinition, Game.Data?.Energy?.GetAll(), e => e.name, e => { st.energyDefinition = e; MarkDirty(); });
         EditorUiHelpers.BuildStringField(parent, "Splash Text:", st.splashText, s => { st.splashText = s; MarkDirty(); });
-        EditorUiHelpers.BuildAudioKlipRow(parent, transform, "Audio SFX:", st.audioKlip, k => { st.audioKlip = k; MarkDirty(); }, RefreshInspector);
+        EditorUiHelpers.BuildAudioKlipRow(parent, transform, "Audio SFX:", st.audioKlip, k => { st.audioKlip = k; MarkDirty(); }, RefreshInspector, 155f, Plugin.OverridesAbilitiesDir);
 
         EditorUiHelpers.BuildDefinitionDropdown(parent, "Ailment Definition:", st.ailmentDefinition, Game.Data?.Ailments?.GetAll(), a => a.name, a => { st.ailmentDefinition = a; MarkDirty(); });
         EditorUiHelpers.BuildEnumDropdown(parent, "Ailment Alter Type:", st.ailmentAlterType, v => { st.ailmentAlterType = v; MarkDirty(); });

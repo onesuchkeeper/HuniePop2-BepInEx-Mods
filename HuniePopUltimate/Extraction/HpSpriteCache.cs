@@ -25,6 +25,7 @@ public class HpSpriteCache
 {
     private readonly Extractor _extractor;
     private readonly Dictionary<SerializedFile, Dictionary<UnityAssetPath, TextureInfoRaw>> _textureCache = new();
+    private readonly Dictionary<TextureInfoRaw, string> _atlasNames = new();
 
     public HpSpriteCache(Extractor extractor)
     {
@@ -68,6 +69,7 @@ public class HpSpriteCache
     public bool TryMakeSpriteInfo(
         OrderedDictionary spriteDef,
         TextureInfoRaw textureInfo,
+        string assetName,
         out SpriteInfoTexture info)
     {
         info = null;
@@ -120,7 +122,9 @@ public class HpSpriteCache
         positionVerts = positionVerts.Select(v => (v - minPos) * scale).ToArray();
         var finalSize = geomSize * scale;
 
-        info = new SpriteInfoTexture(
+        // The texture is a shared atlas, so only the sprite takes this name
+        info = new NamedSpriteInfo(
+            assetName,
             textureInfo,
             new UE.Rect(0, 0, finalSize.x, finalSize.y),
             positionVerts,
@@ -136,6 +140,7 @@ public class HpSpriteCache
     /// </summary>
     public bool TryMakeSpriteInfoTiled(
         string cachePath,
+        string assetName,
         OrderedDictionary spriteDef,
         TextureInfoRaw textureInfo,
         out SpriteInfoTexture info)
@@ -146,7 +151,7 @@ public class HpSpriteCache
             return false;
         }
 
-        info = new SpriteInfoTexture(new TextureInfoCache(cachePath, raster));
+        info = new NamedSpriteInfo(assetName, new TextureInfoCache(cachePath, raster), ownsTexture: true);
         return true;
     }
 
@@ -158,6 +163,7 @@ public class HpSpriteCache
     /// </summary>
     public bool TryMakeSpriteInfoTiledMirror(
         string cachePath,
+        string assetName,
         OrderedDictionary spriteDef,
         TextureInfoRaw textureInfo,
         int targetWidth,
@@ -173,7 +179,7 @@ public class HpSpriteCache
         ITextureInfo finalTexture = new TextureInfoCenterMirrored(raster, targetWidth, targetHeight);
         finalTexture = new TextureInfoCache(cachePath, finalTexture);
 
-        info = new SpriteInfoTexture(finalTexture, new UE.Rect(0, 0, targetWidth, targetHeight));
+        info = new NamedSpriteInfo(assetName, finalTexture, new UE.Rect(0, 0, targetWidth, targetHeight), ownsTexture: true);
         return true;
     }
 
@@ -183,7 +189,11 @@ public class HpSpriteCache
     public void FinalizeTextures()
     {
         foreach (var textureInfo in _textureCache.Values.SelectMany(x => x.Values))
-            textureInfo.GetTexture().Apply(false, true);
+        {
+            var texture = textureInfo.GetTexture();
+            if (_atlasNames.TryGetValue(textureInfo, out var atlasName)) texture.name = atlasName;
+            texture.Apply(false, true);
+        }
     }
 
     /// <summary>
@@ -222,6 +232,7 @@ public class HpSpriteCache
             false);
 
         perFile[texturePath] = info;
+        _atlasNames[info] = $"HPU_Atlas_{tex2d.m_Name}";
         return info;
     }
 
@@ -293,3 +304,4 @@ public class HpSpriteCache
         return true;
     }
 }
+

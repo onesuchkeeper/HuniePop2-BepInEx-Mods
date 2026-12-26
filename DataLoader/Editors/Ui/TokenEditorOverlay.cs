@@ -112,11 +112,11 @@ public class TokenEditorOverlay : GameDataEditorOverlayBase<TokenDefinition>
         EditorUiHelpers.BuildToggleField(parent, "Use Alt Bonus Sprite", item.altBonusSprite, v => { item.altBonusSprite = v; MarkDirty(); });
 
         EditorUiHelpers.CreateSectionHeader(parent, "Audio & Sprites");
-        EditorUiHelpers.BuildAudioKlipRow(parent, transform, "Match SFX:", item.sfxMatch, k => { item.sfxMatch = k; MarkDirty(); }, RefreshInspector);
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Token Sprite:", item.tokenSprite, s => { item.tokenSprite = s; MarkDirty(); RefreshInspector(); });
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Over Sprite:", item.overSprite, s => { item.overSprite = s; MarkDirty(); RefreshInspector(); });
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Alt Token Sprite:", item.altTokenSprite, s => { item.altTokenSprite = s; MarkDirty(); RefreshInspector(); });
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Alt Over Sprite:", item.altOverSprite, s => { item.altOverSprite = s; MarkDirty(); RefreshInspector(); });
+        EditorUiHelpers.BuildAudioKlipRow(parent, transform, "Match SFX:", item.sfxMatch, k => { item.sfxMatch = k; MarkDirty(); }, RefreshInspector, 155f, Plugin.OverridesTokensDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Token Sprite:", item.tokenSprite, s => { item.tokenSprite = s; MarkDirty(); RefreshInspector(); }, 155f, Plugin.OverridesTokensDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Over Sprite:", item.overSprite, s => { item.overSprite = s; MarkDirty(); RefreshInspector(); }, 155f, Plugin.OverridesTokensDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Alt Token Sprite:", item.altTokenSprite, s => { item.altTokenSprite = s; MarkDirty(); RefreshInspector(); }, 155f, Plugin.OverridesTokensDir);
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Alt Over Sprite:", item.altOverSprite, s => { item.altOverSprite = s; MarkDirty(); RefreshInspector(); }, 155f, Plugin.OverridesTokensDir);
     }
 
     protected override string SaveItemToDisk(TokenDefinition item, InsertStyle insertStyle, int priority)

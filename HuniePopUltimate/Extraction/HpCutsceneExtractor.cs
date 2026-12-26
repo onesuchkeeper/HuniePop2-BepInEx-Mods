@@ -25,6 +25,9 @@ public class HpCutsceneExtractor
     private readonly IReadOnlyDictionary<int, IGirlConfigurator> _configs;
     private readonly Extractor _extractor;
 
+    // Numbers the voice clips within the intro currently being extracted
+    private int _introLineNumber;
+
     public HpCutsceneExtractor(HpDialogExtractor dialog, IReadOnlyDictionary<int, IGirlConfigurator> configs, Extractor extractor)
     {
         _dialog = dialog;
@@ -34,6 +37,8 @@ public class HpCutsceneExtractor
 
     public void ExtractIntroCutscene(RelativeId girlId, OrderedDictionary girlDef, SerializedFile file, SingleDatePairData pair)
     {
+        _introLineNumber = 0;
+
         if (girlDef.TryGetValue("introScene", out OrderedDictionary introScene)
             && UnityAssetPath.TryExtract(introScene, out var introScenePath)
             && _extractor.TryExtractMonoBehavior(file, introScenePath, out var introSceneDef)
@@ -122,6 +127,12 @@ public class HpCutsceneExtractor
         }
     }
 
+    private string NextIntroClipName(RelativeId girlId, UnityAssetPath altSpeaker)
+    {
+        var speakerId = altSpeaker == UnityAssetPath.NullPath ? girlId : Girls.FromUnityPath(altSpeaker);
+        return $"HPU_Intro_{Girls.IdToName(girlId)}_{++_introLineNumber}_{Girls.IdToName(speakerId)}";
+    }
+
     private bool TryExtractDialogSceneStep(
         OrderedDictionary dialogSceneStep,
         SerializedFile file,
@@ -144,7 +155,9 @@ public class HpCutsceneExtractor
                 if (dialogSceneStep.TryGetValue("sceneLine", out OrderedDictionary sceneLineDef)
                     && sceneLineDef.TryGetValue("altGirl", out bool altGirl)
                     && sceneLineDef.TryGetValue("dialogLine", out OrderedDictionary dialogLine)
-                    && _dialog.TryExtractDialogLine(dialogLine, file, Cutscenes.NextDialogLineId, out var lineMod))
+                    && _dialog.TryExtractDialogLine(dialogLine, file, Cutscenes.NextDialogLineId,
+                        NextIntroClipName(girlId, altGirl ? altGirlId : UnityAssetPath.NullPath),
+                        out var lineMod))
                 {
                     stepMods = [
                         CutsceneStepUtility.MakeDialogLineInfo(lineMod)
@@ -434,3 +447,4 @@ public class HpCutsceneExtractor
         return true;
     }
 }
+

@@ -12,6 +12,8 @@ internal static class ExpansionAttributeReader
     private const string ExpansionShortName = "Expansion";
     private const string UiHandlerAttributeName = "UiHandlerAttribute";
     private const string UiHandlerShortName = "UiHandler";
+    private const string DataModAttributeName = "DataModAttribute";
+    private const string DataModShortName = "DataMod";
     private const string DeprecatesAttributeName = "DeprecatesAttribute";
     private const string DeprecatesShortName = "Deprecates";
     private const string OverwritesAttributeName = "OverwritesAttribute";
@@ -69,6 +71,34 @@ internal static class ExpansionAttributeReader
     public static INamedTypeSymbol GetUiHandlerBaseType(INamedTypeSymbol classSymbol)
     {
         var attribute = FindUiHandlerAttribute(classSymbol);
+        if (attribute == null || attribute.ConstructorArguments.Length == 0)
+        {
+            return null;
+        }
+
+        return attribute.ConstructorArguments[0].Value as INamedTypeSymbol;
+    }
+
+    public static AttributeData FindDataModAttribute(INamedTypeSymbol classSymbol)
+    {
+        foreach (var attribute in classSymbol.GetAttributes())
+        {
+            if (attribute.AttributeClass == null)
+            {
+                continue;
+            }
+
+            if (IsAttributeNamed(attribute.AttributeClass, DataModAttributeName, DataModShortName))
+            {
+                return attribute;
+            }
+        }
+
+        return null;
+    }
+
+    public static INamedTypeSymbol GetDataModTargetType(AttributeData attribute)
+    {
         if (attribute == null || attribute.ConstructorArguments.Length == 0)
         {
             return null;

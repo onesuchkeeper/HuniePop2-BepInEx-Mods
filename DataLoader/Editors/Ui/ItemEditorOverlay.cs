@@ -98,7 +98,7 @@ public class ItemEditorOverlay : GameDataEditorOverlayBase<ItemDefinition>
         EditorUiHelpers.BuildStringField(parent, "Description:", item.itemDescription, v => { item.itemDescription = v; MarkDirty(); }, multiline: true);
         EditorUiHelpers.BuildStringField(parent, "Category Prefix:", exp?.CategoryPrefix, v => { if (exp != null) exp.CategoryPrefix = v; MarkDirty(); });
         EditorUiHelpers.BuildStringField(parent, "Category Subtitle:", item.categoryDescription, v => { item.categoryDescription = v; MarkDirty(); });
-        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Item Sprite:", item.itemSprite, s => { item.itemSprite = s; MarkDirty(); RefreshInspector(); });
+        EditorUiHelpers.BuildSpritePickerRow(parent, transform, "Item Sprite:", item.itemSprite, s => { item.itemSprite = s; MarkDirty(); RefreshInspector(); }, 155f, Plugin.OverridesItemsDir);
         EditorUiHelpers.BuildIntField(parent, "Tooltip Color Index:", item.tooltipColorIndex, v => { item.tooltipColorIndex = v; MarkDirty(); });
 
         if (isBaggage)

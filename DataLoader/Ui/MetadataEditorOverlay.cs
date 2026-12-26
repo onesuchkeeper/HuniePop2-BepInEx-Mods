@@ -27,9 +27,12 @@ public class MetadataEditorOverlay : MonoBehaviour
     private InputField _modGuidInput;
     private InputField _folderInput;
     private InputField _bundleInput;
+    private InputField _rootTokenInput;
+    private InputField _rootPathInput;
 
     private RectTransform _foldersContent;
     private RectTransform _bundlesContent;
+    private RectTransform _pathRootsContent;
     private RectTransform _assetsContent;
     private GameObject _browseModal;
     private AudioSource _previewAudio;
@@ -288,6 +291,57 @@ public class MetadataEditorOverlay : MonoBehaviour
         var (bScroll, bContent) = UiFactory.CreateScrollView("BundlesScroll", bundlePanel.transform);
         bScroll.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
         _bundlesContent = bContent;
+
+        // 4. Path Resolver Roots Panel (${token})
+        var rootsPanel = UiFactory.CreatePanel("PathRootsPanel", leftCol.transform, UiFactory.BgPanel);
+        rootsPanel.AddComponent<LayoutElement>().flexibleHeight = 1f;
+        var rpVlg = rootsPanel.AddComponent<VerticalLayoutGroup>();
+        rpVlg.padding = new RectOffset(10, 10, 8, 8);
+        rpVlg.spacing = 6;
+        rpVlg.childControlWidth = true;
+        rpVlg.childControlHeight = true;
+        rpVlg.childForceExpandWidth = true;
+        rpVlg.childForceExpandHeight = false;
+
+        UiFactory.CreateText("RootsHdr", rootsPanel.transform, "Path Resolver Roots (${token} -> Local Folder)", 14, TextAnchor.MiddleLeft, UiFactory.TextPrimary, FontStyle.Bold);
+
+        var addRootRow = new GameObject("AddRootRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        addRootRow.transform.SetParent(rootsPanel.transform, false);
+        addRootRow.AddComponent<LayoutElement>().preferredHeight = 26f;
+        var arHlg = addRootRow.GetComponent<HorizontalLayoutGroup>();
+        arHlg.spacing = 4;
+        arHlg.childControlWidth = true;
+        arHlg.childControlHeight = true;
+        arHlg.childForceExpandWidth = false;
+
+        _rootTokenInput = UiFactory.CreateInputField("RootTokenInput", addRootRow.transform, string.Empty, null, false, 26f, "token (e.g. ost)");
+        var rtLe = _rootTokenInput.gameObject.AddComponent<LayoutElement>();
+        rtLe.minWidth = 105f;
+        rtLe.preferredWidth = 120f;
+
+        _rootPathInput = UiFactory.CreateInputField("RootPathInput", addRootRow.transform, string.Empty, null, false, 26f, "Root directory (relative or absolute)...");
+        _rootPathInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+        UiFactory.CreateButton("BrowseRoot", addRootRow.transform, "Browse...", () =>
+        {
+            OpenPathBrowser(pickFolder: true, selectedPath =>
+            {
+                _rootPathInput?.SetTextWithoutNotify(selectedPath);
+                if (!string.IsNullOrWhiteSpace(_rootTokenInput?.text))
+                {
+                    AddPathRoot(_rootTokenInput.text, selectedPath);
+                }
+            });
+        }, UiFactory.BgButton, 12, 74f, 26f);
+
+        UiFactory.CreateButton("AddRoot", addRootRow.transform, "+ Set", () =>
+        {
+            AddPathRoot(_rootTokenInput?.text, _rootPathInput?.text);
+        }, UiFactory.BgButtonAccent, 12, 58f, 26f);
+
+        var (rScroll, rContent) = UiFactory.CreateScrollView("PathRootsScroll", rootsPanel.transform);
+        rScroll.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+        _pathRootsContent = rContent;
     }
 
     private void BuildRightAssetsColumn(Transform parent)
@@ -354,10 +408,39 @@ public class MetadataEditorOverlay : MonoBehaviour
         SetStatus($"Added AssetBundle '{ModPathUtility.MakeRelativePath(Plugin.OverridesRootDir, resolved)}'.");
     }
 
+    private void AddPathRoot(string rawToken, string rawPath)
+    {
+        if (string.IsNullOrWhiteSpace(rawToken))
+        {
+            SetStatus("Enter a token name (e.g. ost or dac) for the path root.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(rawPath))
+        {
+            SetStatus("Enter or browse a directory path for the path root.");
+            return;
+        }
+
+        var token = rawToken.Trim().Trim('$', '{', '}');
+        if (string.IsNullOrWhiteSpace(token)) return;
+
+        var resolved = ModPathUtility.ResolveRelativePath(Plugin.OverridesRootDir, rawPath.Trim());
+        ModMetadataManager.SetPathRoot(token, resolved);
+        _rootTokenInput?.SetTextWithoutNotify(string.Empty);
+        _rootPathInput?.SetTextWithoutNotify(string.Empty);
+        ModMetadataManager.RescanCatalog();
+        RefreshAll();
+        var rel = ModPathUtility.MakeRelativePath(Plugin.OverridesRootDir, resolved);
+        SetStatus(Directory.Exists(resolved)
+            ? $"Set path root ${{{token}}} -> '{rel}'."
+            : $"Set path root ${{{token}}} -> '{rel}' (directory currently missing).");
+    }
+
     private void RefreshAll()
     {
         RefreshFoldersList();
         RefreshBundlesList();
+        RefreshPathRootsList();
         RefreshAssetsList();
     }
 
@@ -419,6 +502,45 @@ public class MetadataEditorOverlay : MonoBehaviour
             UiFactory.CreateButton("Rem", row.transform, "-", () =>
             {
                 ModMetadataManager.ResolvedAssetBundles.RemoveAt(idx);
+                ModMetadataManager.RescanCatalog();
+                RefreshAll();
+            }, UiFactory.BgButtonDanger, 11, 24f, 22f);
+        }
+    }
+
+    private void RefreshPathRootsList()
+    {
+        if (_pathRootsContent == null) return;
+        ClearChildren(_pathRootsContent);
+
+        foreach (var kv in ModMetadataManager.ResolvedPathRoots.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            var token = kv.Key;
+            var full = kv.Value;
+            var rel = ModPathUtility.MakeRelativePath(Plugin.OverridesRootDir, full);
+            var exists = !string.IsNullOrWhiteSpace(full) && Directory.Exists(full);
+
+            var row = UiFactory.CreatePanel($"Root_{token}", _pathRootsContent, UiFactory.BgRow);
+            row.AddComponent<LayoutElement>().preferredHeight = 26f;
+            var hlg = row.AddComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(6, 6, 2, 2);
+            hlg.spacing = 6;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            UiFactory.CreateText("Token", row.transform, $"${{{token}}}", 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary, FontStyle.Bold)
+                .gameObject.AddComponent<LayoutElement>().preferredWidth = 100f;
+            UiFactory.CreateText("Path", row.transform, exists ? rel : $"{rel} (MISSING)", 12, TextAnchor.MiddleLeft, exists ? UiFactory.TextPrimary : Color.red)
+                .gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            UiFactory.CreateButton("Edit", row.transform, "Edit", () =>
+            {
+                _rootTokenInput?.SetTextWithoutNotify(token);
+                _rootPathInput?.SetTextWithoutNotify(full ?? string.Empty);
+            }, UiFactory.BgButton, 11, 44f, 22f);
+            UiFactory.CreateButton("Rem", row.transform, "-", () =>
+            {
+                ModMetadataManager.RemovePathRoot(token);
                 ModMetadataManager.RescanCatalog();
                 RefreshAll();
             }, UiFactory.BgButtonDanger, 11, 24f, 22f);

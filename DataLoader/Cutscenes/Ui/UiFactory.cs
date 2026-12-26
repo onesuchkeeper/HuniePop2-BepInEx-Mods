@@ -167,17 +167,22 @@ internal static class UiFactory
         row.transform.SetParent(parent, false);
         var hlg = row.GetComponent<HorizontalLayoutGroup>();
         hlg.spacing = 6;
-        hlg.childControlWidth = false;
+        hlg.childControlWidth = true;
         hlg.childControlHeight = true;
         hlg.childForceExpandWidth = false;
         hlg.childForceExpandHeight = false;
 
         var rowLe = row.AddComponent<LayoutElement>();
+        rowLe.minHeight = 26f;
         rowLe.preferredHeight = 26f;
+        rowLe.flexibleHeight = 0f;
 
         var box = CreatePanel("Box", row.transform, BgInput);
         var boxLe = box.AddComponent<LayoutElement>();
+        boxLe.minWidth = 22f;
         boxLe.preferredWidth = 22f;
+        boxLe.flexibleWidth = 0f;
+        boxLe.minHeight = 22f;
         boxLe.preferredHeight = 22f;
 
         var check = CreatePanel("Checkmark", box.transform, BgButtonAccent);
@@ -201,7 +206,8 @@ internal static class UiFactory
         {
             var txt = CreateText("Label", row.transform, label, 13);
             var txtLe = txt.gameObject.AddComponent<LayoutElement>();
-            txtLe.flexibleWidth = 1;
+            txtLe.minWidth = 0f;
+            txtLe.flexibleWidth = 1f;
         }
 
         return toggle;

@@ -94,45 +94,22 @@ public class GirlPairEditorOverlay : GameDataEditorOverlayBase<GirlPairDefinitio
         var allCutscenes = Game.Data?.Cutscenes?.GetAll();
         var allPhotos = Game.Data?.Photos?.GetAll();
 
+        // Expansion Participants (automatically syncs base girlDefinitionOne / girlDefinitionTwo slots)
         EditorUiHelpers.CreateSectionHeader(parent, "Participants");
-        EditorUiHelpers.BuildDefinitionDropdown(parent, "Girl One:", item.girlDefinitionOne, allGirls, g => g.girlName, g =>
-        {
-            item.girlDefinitionOne = g;
-            MarkDirty();
-            RefreshInspector();
-        });
-        EditorUiHelpers.BuildDefinitionDropdown(parent, "Girl Two:", item.girlDefinitionTwo, allGirls, g => g.girlName, g =>
-        {
-            item.girlDefinitionTwo = g;
-            MarkDirty();
-            RefreshInspector();
-        });
-
-        // Multi-girl expansion participant list
         var curGirls = exp.GetGirls().ToList();
-        EditorUiHelpers.CreateSubHeader(parent, $"Expansion Participant List ({curGirls.Count} girls)");
+        EditorUiHelpers.CreateSubHeader(parent, $"Participants ({curGirls.Count} girls)");
         for (int i = 0; i < curGirls.Count; i++)
         {
             var idx = i;
-            var gRow = new GameObject($"PartGirl_{idx}", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            gRow.transform.SetParent(parent, false);
-            var grLe = gRow.AddComponent<LayoutElement>();
-            grLe.minHeight = 26f;
-            grLe.preferredHeight = 26f;
-            grLe.flexibleHeight = 0f;
-            var hh = gRow.GetComponent<HorizontalLayoutGroup>();
-            hh.spacing = 4;
-            hh.childControlWidth = true;
-            hh.childControlHeight = true;
-            hh.childForceExpandWidth = false;
+            var gRow = EditorUiHelpers.CreateListRow(parent, $"PartGirl_{idx}", 26f, 4f);
 
-            EditorUiHelpers.BuildDefinitionDropdown(gRow.transform, $"Slot #{idx}:", curGirls[idx], allGirls, g => g.girlName, g =>
+            EditorUiHelpers.BuildDefinitionDropdown(gRow.transform, $"Participant #{idx + 1}:", curGirls[idx], allGirls, g => g.girlName, g =>
             {
                 curGirls[idx] = g;
                 ApplyExplicitGirls(item, exp, curGirls);
                 MarkDirty();
                 RefreshInspector();
-            }, false, 90f);
+            }, false, 110f);
             UiFactory.CreateButton("RemG", gRow.transform, "-", () =>
             {
                 curGirls.RemoveAt(idx);
@@ -169,19 +146,9 @@ public class GirlPairEditorOverlay : GameDataEditorOverlayBase<GirlPairDefinitio
         for (int i = 0; i < exp.SexLocationPool.Count; i++)
         {
             var idx = i;
-            var lRow = new GameObject($"SexPool_{idx}", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            lRow.transform.SetParent(parent, false);
-            var lrLe = lRow.AddComponent<LayoutElement>();
-            lrLe.minHeight = 26f;
-            lrLe.preferredHeight = 26f;
-            lrLe.flexibleHeight = 0f;
-            var hh = lRow.GetComponent<HorizontalLayoutGroup>();
-            hh.spacing = 4;
-            hh.childControlWidth = true;
-            hh.childControlHeight = true;
-            hh.childForceExpandWidth = false;
+            var lRow = EditorUiHelpers.CreateListRow(parent, $"SexPool_{idx}", 26f, 4f);
 
-            EditorUiHelpers.BuildDefinitionDropdown(lRow.transform, $"Pool #{idx}:", exp.SexLocationPool[idx], allLocations, l => l.locationName, l =>
+            EditorUiHelpers.BuildDefinitionDropdown(lRow.transform, $"Pool #{idx + 1}:", exp.SexLocationPool[idx], allLocations, l => l.locationName, l =>
             {
                 exp.SexLocationPool[idx] = l;
                 MarkDirty();
@@ -206,11 +173,16 @@ public class GirlPairEditorOverlay : GameDataEditorOverlayBase<GirlPairDefinitio
         exp.PairStyle.SexGirlOne ??= new GirlStyleInfo(new RelativeId(-1, (int)item.sexStyleTypeOne));
         exp.PairStyle.SexGirlTwo ??= new GirlStyleInfo(new RelativeId(-1, (int)item.sexStyleTypeTwo));
 
+        var p1 = curGirls.Count > 0 ? curGirls[0] : item.girlDefinitionOne;
+        var p2 = curGirls.Count > 1 ? curGirls[1] : item.girlDefinitionTwo;
+        var p1Name = p1 != null ? p1.girlName : "Participant #1";
+        var p2Name = p2 != null ? p2.girlName : "Participant #2";
+
         EditorUiHelpers.CreateSectionHeader(parent, "Pair Styles (Hairstyle & Outfit)");
-        BuildGirlStylePickers(parent, "Meeting — Girl One", item.girlDefinitionOne, exp.PairStyle.MeetingGirlOne);
-        BuildGirlStylePickers(parent, "Meeting — Girl Two", item.girlDefinitionTwo, exp.PairStyle.MeetingGirlTwo);
-        BuildGirlStylePickers(parent, "Sex — Girl One", item.girlDefinitionOne, exp.PairStyle.SexGirlOne);
-        BuildGirlStylePickers(parent, "Sex — Girl Two", item.girlDefinitionTwo, exp.PairStyle.SexGirlTwo);
+        BuildGirlStylePickers(parent, $"Meeting — {p1Name}", p1, exp.PairStyle.MeetingGirlOne);
+        BuildGirlStylePickers(parent, $"Meeting — {p2Name}", p2, exp.PairStyle.MeetingGirlTwo);
+        BuildGirlStylePickers(parent, $"Sex — {p1Name}", p1, exp.PairStyle.SexGirlOne);
+        BuildGirlStylePickers(parent, $"Sex — {p2Name}", p2, exp.PairStyle.SexGirlTwo);
 
         // Relationship Cutscenes
         EditorUiHelpers.CreateSectionHeader(parent, "Relationship Cutscenes");

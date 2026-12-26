@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.GameDataInfo;
@@ -13,15 +14,38 @@ public class AudioClipJson
     public string Path { get; set; }
     public string BundlePath { get; set; }
     public bool IsExternal { get; set; }
+    public AudioClipJson Fallback { get; set; }
 
     public AudioClipJson() { }
+
+    public AudioClipJson Clone() => new()
+    {
+        Path = Path,
+        BundlePath = BundlePath,
+        IsExternal = IsExternal,
+        Fallback = Fallback?.Clone()
+    };
 
     public static AudioClipJson FromUnity(AudioClip clip)
     {
         if (ReferenceEquals(clip, null)) return null;
 
+        if (ModAssetCatalog.TryGetAudioJsonSpec(clip, out var spec))
+        {
+            return spec;
+        }
+
         if (ModAssetCatalog.TryGetAudioOrigin(clip, out var origin))
         {
+            if (!string.IsNullOrEmpty(origin.TokenName) && !string.IsNullOrEmpty(origin.TokenRelativePath))
+            {
+                return new AudioClipJson
+                {
+                    Path = $"${{{origin.TokenName}}}/{origin.TokenRelativePath}",
+                    IsExternal = true
+                };
+            }
+
             var baseDir = ModPathUtility.CurrentJsonDirectory;
             if (!string.IsNullOrEmpty(origin.BundlePath))
             {
@@ -50,13 +74,24 @@ public class AudioClipJson
         };
     }
 
-    public IGameDefinitionInfo<AudioClip> ToInfo() => new AudioClipInfoWithFallback
+    public IGameDefinitionInfo<AudioClip> ToInfo()
+        => ToInfo(ModPathUtility.CurrentPathResolver, ModPathUtility.CurrentJsonDirectory);
+
+    public IGameDefinitionInfo<AudioClip> ToInfo(IPathResolver pathResolver, string baseDirectory = null)
     {
-        Path = Path,
-        BundlePath = BundlePath,
-        IsExternal = IsExternal,
-        BaseDirectory = ModPathUtility.CurrentJsonDirectory
-    };
+        var resolvedBaseDir = baseDirectory ?? ModPathUtility.CurrentJsonDirectory;
+        var resolvedPathResolver = pathResolver ?? ModPathUtility.CurrentPathResolver;
+        return new AudioClipInfoWithFallback
+        {
+            Path = Path,
+            BundlePath = BundlePath,
+            IsExternal = IsExternal,
+            BaseDirectory = resolvedBaseDir,
+            PathResolver = resolvedPathResolver,
+            SourceSpec = Clone(),
+            FallbackInfo = Fallback?.ToInfo(resolvedPathResolver, resolvedBaseDir)
+        };
+    }
 
     private sealed class AudioClipInfoWithFallback : IGameDefinitionInfo<AudioClip>
     {
@@ -64,37 +99,75 @@ public class AudioClipJson
         public string BundlePath;
         public bool IsExternal;
         public string BaseDirectory;
+        public IPathResolver PathResolver;
+        public AudioClipJson SourceSpec;
+        public IGameDefinitionInfo<AudioClip> FallbackInfo;
 
         public void SetData(ref AudioClip def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
         {
             if (!string.IsNullOrWhiteSpace(BundlePath))
             {
-                var resolvedBundle = ModPathUtility.ResolveRelativePath(BaseDirectory, BundlePath);
-                var loaded = ModAssetCatalog.LoadAudioFromBundle(resolvedBundle, Path);
+                var resolvedBundle = ModPathUtility.ResolvePath(BaseDirectory, BundlePath, PathResolver);
+                var loaded = !string.IsNullOrWhiteSpace(resolvedBundle)
+                    ? ModAssetCatalog.LoadAudioFromBundle(resolvedBundle, Path)
+                    : null;
                 if (loaded != null)
                 {
                     def = loaded;
+                    RegisterUniqueSpecIfNeeded(loaded);
+                    return;
+                }
+
+                if (FallbackInfo != null)
+                {
+                    FallbackInfo.SetData(ref def, gameDataProvider, assetProvider, insertStyle);
                 }
                 return;
             }
 
             if (IsExternal)
             {
-                var resolvedPath = ModPathUtility.ResolveRelativePath(BaseDirectory, Path);
-                var loaded = ModAssetCatalog.LoadAudioFromFile(resolvedPath);
-                if (loaded != null)
+                var resolvedPath = ModPathUtility.ResolvePath(BaseDirectory, Path, PathResolver);
+                if (!string.IsNullOrWhiteSpace(resolvedPath) && File.Exists(resolvedPath))
                 {
-                    def = loaded;
+                    var loaded = ModAssetCatalog.LoadAudioFromFile(resolvedPath);
+                    if (loaded != null)
+                    {
+                        def = loaded;
+                        RegisterUniqueSpecIfNeeded(loaded);
+                        return;
+                    }
+
+                    AudioClip externalClip = null;
+                    new AudioClipInfo { Path = resolvedPath, IsExternal = true }
+                        .SetData(ref externalClip, gameDataProvider, assetProvider, insertStyle);
+                    if (externalClip != null)
+                    {
+                        def = externalClip;
+                        RegisterUniqueSpecIfNeeded(externalClip);
+                        return;
+                    }
+                }
+
+                if (FallbackInfo != null)
+                {
+                    FallbackInfo.SetData(ref def, gameDataProvider, assetProvider, insertStyle);
                     return;
                 }
 
-                new AudioClipInfo { Path = resolvedPath, IsExternal = true }
+                new AudioClipInfo { Path = resolvedPath ?? Path, IsExternal = true }
                     .SetData(ref def, gameDataProvider, assetProvider, insertStyle);
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(Path))
             {
+                if (FallbackInfo != null)
+                {
+                    FallbackInfo.SetData(ref def, gameDataProvider, assetProvider, insertStyle);
+                    return;
+                }
+
                 new AudioClipInfo { Path = Path, IsExternal = false }
                     .SetData(ref def, gameDataProvider, assetProvider, insertStyle);
                 return;
@@ -102,16 +175,42 @@ public class AudioClipJson
 
             // Try loaded Unity AudioClips (covers mod-created clips such as HuniePopUltimate's extracted clips)
             // before falling back to Hp2BaseMod's AssetProvider internal lookup.
-            var loadedInternal = Resources.FindObjectsOfTypeAll<AudioClip>()
-                .FirstOrDefault(c => c != null && string.Equals(c.name, Path, StringComparison.Ordinal));
+            AudioClip loadedInternal = null;
+            try
+            {
+                loadedInternal = Resources.FindObjectsOfTypeAll<AudioClip>()
+                    .FirstOrDefault(c => c != null && string.Equals(c.name, Path, StringComparison.Ordinal));
+            }
+            catch (System.Security.SecurityException)
+            {
+                // Outside Unity runtime (e.g. unit tests), ECall Resources.FindObjectsOfTypeAll is unavailable.
+            }
             if (loadedInternal != null)
             {
                 def = loadedInternal;
                 return;
             }
 
-            new AudioClipInfo { Path = Path, IsExternal = false }
-                .SetData(ref def, gameDataProvider, assetProvider, insertStyle);
+            if (assetProvider != null)
+            {
+                def = assetProvider.GetInternalAsset<AudioClip>(Path);
+            }
+
+            if (def == null && FallbackInfo != null)
+            {
+                FallbackInfo.SetData(ref def, gameDataProvider, assetProvider, insertStyle);
+            }
+        }
+
+        private void RegisterUniqueSpecIfNeeded(AudioClip clip)
+        {
+            if (ReferenceEquals(clip, null) || SourceSpec == null) return;
+            if (SourceSpec.Fallback != null
+                || PathTokenResolver.TryParseToken(SourceSpec.Path, out _, out _)
+                || PathTokenResolver.TryParseToken(SourceSpec.BundlePath, out _, out _))
+            {
+                ModAssetCatalog.RegisterAudioJsonSpec(clip, SourceSpec);
+            }
         }
 
         public void RequestInternals(AssetProvider assetProvider)
@@ -120,6 +219,8 @@ public class AudioClipJson
             {
                 assetProvider.RequestInternal(typeof(AudioClip), Path);
             }
+
+            FallbackInfo?.RequestInternals(assetProvider);
         }
     }
 }

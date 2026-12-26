@@ -1,11 +1,9 @@
 using System.Collections.Generic;
-using DataLoader.Cutscenes.Ui;
 using Hp2BaseMod.JsonData.Energy;
 using DataLoader.Ui;
 using Hp2BaseMod;
 using Hp2BaseMod.Utility;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace DataLoader.Editors.Ui;
 
@@ -79,68 +77,10 @@ public class EnergyEditorOverlay : GameDataEditorOverlayBase<EnergyDefinition>
         EditorUiHelpers.BuildEnumDropdown(parent, "Boss Surge Expression:", item.bossSurgeExpression, v => { item.bossSurgeExpression = v; MarkDirty(); });
         EditorUiHelpers.BuildToggleField(parent, "Boss Surge Eyes Closed", item.bossSurgeEyesClosed, v => { item.bossSurgeEyesClosed = v; MarkDirty(); });
 
-        BuildSpriteList(parent, "Surge Sprites", item.surgeSprites ??= new List<Sprite>());
-        BuildSpriteList(parent, "Burst Sprites", item.burstSprites ??= new List<Sprite>());
-        BuildSpriteList(parent, "Trail Sprites", item.trailSprites ??= new List<Sprite>());
-        BuildSpriteList(parent, "Splash Sprites", item.splashSprites ??= new List<Sprite>());
-    }
-
-    private void BuildSpriteList(Transform parent, string title, List<Sprite> list)
-    {
-        EditorUiHelpers.CreateSectionHeader(parent, $"{title} ({list.Count})");
-        for (int i = 0; i < list.Count; i++)
-        {
-            var idx = i;
-            var cur = list[idx];
-            var row = UiFactory.CreatePanel($"SpRow_{idx}", parent, UiFactory.BgRow);
-            var rLe = row.AddComponent<LayoutElement>();
-            rLe.minHeight = 32f;
-            rLe.preferredHeight = 32f;
-            rLe.flexibleHeight = 0f;
-            var hlg = row.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(6, 6, 2, 2);
-            hlg.spacing = 6;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = false;
-
-            var thumbGo = UiFactory.CreatePanel("Thumb", row.transform, new Color(0.08f, 0.09f, 0.11f, 1f));
-            var tLe = thumbGo.AddComponent<LayoutElement>();
-            tLe.minWidth = 26f;
-            tLe.preferredWidth = 26f;
-            if (cur != null)
-            {
-                var img = thumbGo.GetComponent<Image>();
-                img.sprite = cur;
-                img.color = Color.white;
-                img.preserveAspect = true;
-            }
-
-            UiFactory.CreateText("Name", row.transform, $"#{idx}: {(cur != null ? cur.name : "(None)")}", 12, TextAnchor.MiddleLeft, UiFactory.TextPrimary)
-                .gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            UiFactory.CreateButton("Pick", row.transform, "Pick...", () =>
-            {
-                AssetPickerModal.OpenSpritePicker(transform, cur, sp =>
-                {
-                    list[idx] = sp;
-                    MarkDirty();
-                    RefreshInspector();
-                });
-            }, UiFactory.BgButtonAccent, 11, 60f, 24f);
-            UiFactory.CreateButton("Rem", row.transform, "-", () =>
-            {
-                list.RemoveAt(idx);
-                MarkDirty();
-                RefreshInspector();
-            }, UiFactory.BgButtonDanger, 11, 24f, 24f);
-        }
-
-        UiFactory.CreateButton($"Add_{title}", parent, $"+ Add {title}", () =>
-        {
-            list.Add(null);
-            MarkDirty();
-            RefreshInspector();
-        }, UiFactory.BgButton, 11, 150f, 24f);
+        EditorUiHelpers.BuildSpriteListSection(parent, transform, "Surge Sprites", item.surgeSprites ??= new List<Sprite>(), MarkDirty, RefreshInspector, Plugin.OverridesEnergyDir);
+        EditorUiHelpers.BuildSpriteListSection(parent, transform, "Burst Sprites", item.burstSprites ??= new List<Sprite>(), MarkDirty, RefreshInspector, Plugin.OverridesEnergyDir);
+        EditorUiHelpers.BuildSpriteListSection(parent, transform, "Trail Sprites", item.trailSprites ??= new List<Sprite>(), MarkDirty, RefreshInspector, Plugin.OverridesEnergyDir);
+        EditorUiHelpers.BuildSpriteListSection(parent, transform, "Splash Sprites", item.splashSprites ??= new List<Sprite>(), MarkDirty, RefreshInspector, Plugin.OverridesEnergyDir);
     }
 
     protected override string SaveItemToDisk(EnergyDefinition item, InsertStyle insertStyle, int priority)

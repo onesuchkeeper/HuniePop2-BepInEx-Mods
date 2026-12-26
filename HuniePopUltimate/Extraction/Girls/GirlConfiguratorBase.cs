@@ -248,6 +248,8 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
         mod.StoreSectionPreference = true;
         mod.AffectionId = _mod.FavoriteAffectionId;
 
+        NameItemSprite(mod, "UniqueGift", mod.ItemName);
+
         _mod.UniqueItemDefIDs.Add(mod.Id);
     }
 
@@ -264,10 +266,21 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
         mod.TooltipColorIndex = (int)ItemType.BAGGAGE;
         mod.NotifierHeaderIndex = 1;
 
+        NameItemSprite(mod, "Baggage", name);
+
         _mod.BaggageItemDefIDs.Add(mod.Id);
     }
 
     /// <inheritdoc/>
+    // Item icons are made before their owner is known, so they're renamed here
+    private void NameItemSprite(ItemDataMod mod, string kind, string itemName)
+    {
+        if (mod.ItemSpriteInfo is NamedSpriteInfo sprite)
+        {
+            sprite.Name = $"HPU_{Girls.IdToName(GirlId)}_{kind}_{itemName}";
+        }
+    }
+
     public abstract bool IsTextPhotoIndexNsfw(int photoIndex);
 
     /// <summary>
@@ -286,3 +299,4 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
 
     public abstract void ConfigureGirl(GirlBodyDataMod hpBody, AssetBundle assetBundle, HpSpriteCache sprites, HpAudioCache audio, HpItemCache items);
 }
+

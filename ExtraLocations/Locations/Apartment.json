@@ -1,0 +1,42 @@
+{
+  "Sources": {
+    "-1": "HP2",
+    "0": "OSK.BepInEx.ExtraLocations"
+  },
+  "Data": {
+    "Id": "0.7",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "LocationName": "Your Apartment",
+    "NonStopOptionText": "I'm starting to get a little homesick, with some fairy magic we could pop on over to [[highlight]MY APARTMENT] right?",
+    "BgMusic": {
+      "AudioClip": {
+        "Path": "bgm_your_apartment",
+        "IsExternal": false
+      },
+      "Volume": 0.8
+    },
+    "Backgrounds": [
+      {
+        "Path": "loc_bg_special_apartment_0",
+        "IsExternal": false
+      },
+      {
+        "Path": "loc_bg_special_apartment_0",
+        "IsExternal": false
+      }
+    ],
+    "SpecialLabels": [],
+    "ArriveBundleList": [],
+    "DepartBundleList": [],
+    "DateTimes": [
+      "EVENING",
+      "NIGHT"
+    ],
+    "AllowSim": false,
+    "AllowNormal": false,
+    "AllowNonStop": true,
+    "PostBoss": false,
+    "DefaultStyle": "-1.2"
+  }
+}
