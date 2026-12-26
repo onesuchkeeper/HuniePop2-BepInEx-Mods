@@ -16,6 +16,7 @@ A new mid-relationship cg for every character
 * [**HuniePop 2 - Double Date**](<https://huniepop2doubledate.com/>)
 * [**BepInEx**](<https://github.com/BepInEx/BepInEx/releases>)
 * [**Hp2BaseMod**](<../Hp2BaseMod/README.md>)
+* [**Single Date**](<../SingleDate/README.md>)
 
 ## Contributions
 

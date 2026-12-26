@@ -8,7 +8,7 @@
 Adds HuniePop 1 style single dates to [HuniePop 2 - Double Date](https://huniepop2doubledate.com/).
 
 ## Features
-* Hp1 style single dates with every girl, no fucus switching or stamina!
+* Hp1 style single dates with every girl, no focus switching or stamina!
 * Toggleable baggage on single dates
 * Customizable max relationship level
 * Derpy animated charms

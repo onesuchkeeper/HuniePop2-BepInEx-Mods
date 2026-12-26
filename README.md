@@ -17,6 +17,7 @@ Documentation for developing mods using `Hp2BaseMod` is included in the project:
 * [**`04-expansions-and-scripted-systems.md`**](doc/Starter Guide/04-expansions-and-scripted-systems.md): The `[Expansion]` pattern, `IScriptedAbility`, `IScriptedAilment`, and `Hp2BaseMod.Analyzer`.
 * [**`05-save-data-and-persistence.md`**](doc/Starter Guide/05-save-data-and-persistence.md): Save data isolation architecture and custom per-mod JSON persistence.
 * [**`06-assets-ui-and-commands.md`**](doc/Starter Guide/06-assets-ui-and-commands.md): `AssetProvider` resource scraping, `ICommand` terminal integration, and `Hp2ButtonWrapper`.
+* [**`dataloader-and-json-gamedatamods-guide.md`**](doc/Reference%20Guides/dataloader-and-json-gamedatamods-guide.md): Using `DataLoader` editors and `Hp2BaseMod` JSON `GameDataMods`.
 ## Core Framework & Developer Tools
 
 ### **[Hp2BaseMod](./Hp2BaseMod)**
@@ -37,6 +38,11 @@ A Roslyn C# source generator and diagnostic analyzer.
 * **`[Expansion]` Code Generator**: Automatically generates boilerplate `Get`/`Destroy` instances and reflection wrappers for extending base Unity classes.
 * **`[InteropMethod]` Generator**: Auto-registers decorated plugin methods with `ModInterface` at compile time.
 * **Diagnostics**: Enforces naming conventions and flags deprecated base-game member usage.
+
+### **[DataLoader](./DataLoader)**
+In-game visual editors and standalone JSON content loader built on `Hp2BaseMod`'s `JsonData` serialization system.
+* **In-Game Editors**: Visual editors on the Title Screen for cutscenes (audio timeline + live doll preview), characters/bodies/parts, pairs, dialog triggers, items, locations, photos, fav questions, abilities, ailments, tokens, energy, codes, and asset metadata.
+* **Portable JSON Mods**: Reads and writes `DataDocument<T>` JSONs with `RelativeId` source mappings and portable relative asset/bundle paths.
 
 ## Content Expansions & Dependent Mods
 

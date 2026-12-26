@@ -18,8 +18,8 @@ Hp2BaseMod
 
 <!-- itch-only -->
 ## Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-anniversary-title/purchase), unzip and place the `AnniversaryTitle` folder in `HuniePop 2 - Single Date/BepInEx/plugins`
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-anniversary-title/purchase), unzip and place the `AnniversaryTitle` folder in `HuniePop 2 - Double Date/BepInEx/plugins`
 
 (The folder must be `AnniversaryTitle`! If it's something like `AnniversaryTitle_v1.x.x`, take the `AnniversaryTitle` folder out of that one!)
 <!-- /itch-only -->

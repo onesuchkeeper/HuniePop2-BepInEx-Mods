@@ -4,13 +4,13 @@
 
 ## Features
 
-* Akio, Audrey, Beli, Celeste, Kyanna, Momo, Nikki, Tiffany and Venus!
+* Aiko, Audrey, Beli, Celeste, Kyanna, Momo, Nikki, Tiffany and Venus!
 * Hp1 body options for Jessie, Lola and Kyu
 * 9 Sim locations
 * 12 Date locations
 * 1 Bonus round exclusive location
 
-With [Single Date](https://onesuchkeeper.itch.io/huniepop-2-single-date) also installed, you can date Kyu and unlock secret characters in a similar way to Hp1...
+With [Single Date](../SingleDate/page.md) also installed, you can date Kyu and unlock secret characters in a similar way to Hp1...
 
 <details>
 <summary>Spoiler!</summary>
@@ -50,15 +50,15 @@ Hp2BaseMod
 
 <!-- itch-only -->
 ## Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-huniepop-ultimate/purchase), unzip and place the `HuniePopUltimate` folder in BepInEx/plugins
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-huniepop-ultimate/purchase), unzip and place the `HuniePopUltimate` folder in `HuniePop 2 - Double Date/BepInEx/plugins`
 
 (The folder must be `HuniePopUltimate`! If it's something like `HuniePopUltimate_v1.x.x`, take the `HuniePopUltimate` folder out of that one!)
 <!-- /itch-only -->
 
 ## Recommended Mods
 
-HuniePop Ultimate works best when paired with [Single Date](https://onesuchkeeper.itch.io/huniepop-2-single-date), which will add a single date pairing for all the HuniePop characters, or with [Randomizer](https://onesuchkeeper.itch.io/huniepop-2-randomizer), which will swap the HuniePop characters into random existing pairs.
+HuniePop Ultimate works best when paired with [Single Date](../SingleDate/page.md), which will add a single date pairing for all the HuniePop characters, or with [Randomizer](../Randomizer/page.md), which will swap the HuniePop characters into random existing pairs.
 
 Or with both!
 

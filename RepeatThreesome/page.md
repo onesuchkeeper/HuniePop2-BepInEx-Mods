@@ -17,8 +17,8 @@ Hp2BaseMod
 
 <!-- itch-only -->
 ## Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* [**Download**](https://onesuchkeeper.itch.io/repeat-threesome/purchase), unzip and place the `RepeatThreesome` folder in `HuniePop 2 - Single Date/BepInEx/plugins`
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* [**Download**](https://onesuchkeeper.itch.io/repeat-threesome/purchase), unzip and place the `RepeatThreesome` folder in `HuniePop 2 - Double Date/BepInEx/plugins`
 
 (The folder must be `RepeatThreesome`! If it's something like `RepeatThreesome_v1.x.x`, take the `RepeatThreesome` folder out of that one!)
 <!-- /itch-only -->

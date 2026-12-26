@@ -1,0 +1,50 @@
+<!--
+  GENERATED FILE -- DO NOT EDIT. Source: DataLoader/page.md
+  Generator: 2.2.0 (92b5f550)
+-->
+<div class="custom-markdown">
+<h1 id="dataloader">DataLoader</h1>
+<p>An in-game editor suite and standalone JSON content loader for <a href="https://huniepop2doubledate.com/">HuniePop 2 - Double Date</a>, built on <a href="https://onesuchkeeper.itch.io/hp2basemod">Hp2BaseMod</a>.</p>
+<p>DataLoader lets players and mod authors create, inspect, clone, edit, and export game data as portable JSON files without writing C# code—and automatically loads JSON mods placed in its plugin or config folders on startup.</p>
+<h2 id="opening-the-editors">Opening the Editors</h2>
+<p>On the <strong>Title Screen</strong>, click the <strong><code>Editors v</code></strong> dropdown next to the Close button to open any of the built-in editors:</p>
+<ul>
+<li><strong>Meta Data Editor</strong> — Set your mod identifier (<code>ModGuid</code>), register external audio/image folders, path roots, and Unity AssetBundles, and preview assets.</li>
+<li><strong>Cutscene Editor</strong> — Browse cutscenes per mod, drag-and-reorder steps horizontally, visually align word/pause timing and expression keyframes against audio waveforms, edit dialog options &amp; branches, and preview live doll animations/lip-sync.</li>
+<li><strong>Character Editor</strong> — Edit character properties, talk handlers, favorite/least-favorite affections, multiple bodies (<code>Scale</code>, FX offsets, <code>BackPos</code>/<code>HeadPos</code>, location styles), doll parts (with drag positioning &amp; 1:1 / Fit preview), outfits, hairstyles, expressions, special parts, favorite answers, her questions, and per-location date greetings.</li>
+<li><strong>Girl Pair Editor</strong> — Edit pairings (2 or N participants), meeting/sex locations, location pools, pair styles, relationship cutscenes, and custom outcome cutscenes.</li>
+<li><strong>Dialog Trigger Editor</strong> — Edit trigger rules, response triggers, priority, and per-character dialog lines using the Cutscene dialog-line editor.</li>
+<li><strong>Item Editor</strong> — Edit items, expansion handlers (<code>GiftHandler</code>, <code>StoreHandler</code>, <code>Affection</code>), costs, prerequisites, and baggage items.</li>
+<li><strong>Location Editor</strong> — Edit locations, hub/normal/non-stop/post-boss flags, allowed times of day, backgrounds, music, special labels, and arrive/depart logic bundles.</li>
+<li><strong>Photo Editor</strong> — Edit photo metadata and big/thumbnail sprites (censored, uncensored, wet, and alt variants).</li>
+<li><strong>Fav Question Editor</strong> — Edit favorite questions and answer entries with stable <code>RelativeId</code> lookups.</li>
+<li><strong>Ability Editor</strong> — Edit data-driven puzzle abilities, target token conditions, and execution steps (or inspect functional C# abilities).</li>
+<li><strong>Ailment Editor</strong> — Edit data-driven baggage ailments, hints, triggers, modifiers, and conditions (or inspect functional C# ailments).</li>
+<li><strong>Token Editor</strong> — Edit puzzle tokens, <code>PuzzleResource</code>/<code>TokenHandler</code> bindings, difficulty weights, match SFX, and sprites.</li>
+<li><strong>Energy Editor</strong> — Edit energy colors, materials, surge expressions, and sprite sets.</li>
+<li><strong>Code Editor</strong> — Edit secret cellphone codes and generate MD5 hashes from uppercase plaintext matching the base game.</li>
+</ul>
+<h2 id="where-json-files-live">Where JSON Files Live</h2>
+<p>On startup, <code>DataLoader</code> loads <code>metadata.json</code> and all <code>*.json</code> files from:</p>
+<ol>
+<li><strong>Mod / Plugin content:</strong> <code>BepInEx/plugins/DataLoader/&lt;Type&gt;/</code></li>
+<li><strong>User / Editor overrides:</strong> <code>BepInEx/config/DataLoader/&lt;Type&gt;/</code></li>
+</ol>
+<p><code>&lt;Type&gt;</code> folders: <code>Abilities</code>, <code>Ailments</code>, <code>Codes</code>, <code>Cutscenes</code>, <code>DialogTriggers</code>, <code>DLCs</code>, <code>Energy</code>, <code>GirlPairs</code>, <code>Girls</code>, <code>Items</code>, <code>Locations</code>, <code>Photos</code>, <code>Questions</code>, <code>Tokens</code>.</p>
+<p>Clicking <strong>Save JSON</strong> in any editor writes to <code>BepInEx/config/DataLoader/&lt;Type&gt;/</code> with portable relative asset paths and <code>RelativeId</code> source mappings so mods can be redistributed cleanly.</p>
+<h2 id="installation">Installation</h2>
+<ul>
+<li>Install <a href="https://onesuchkeeper.itch.io/hp2basemod"><strong>Hp2BaseMod</strong></a> (<code>OSK.BepInEx.Hp2BaseMod.dll</code> and <code>Newtonsoft.Json.dll</code>) in <code>HuniePop 2 - Double Date/BepInEx/plugins/Hp2BaseMod/</code></li>
+<li>Place the <code>DataLoader</code> folder (<code>OSK.BepInEx.DataLoader.dll</code>) in <code>HuniePop 2 - Double Date/BepInEx/plugins</code></li>
+</ul>
+<p>(The folder must be <code>DataLoader</code>! If it's something like <code>DataLoader_v1.x.x</code>, take the <code>DataLoader</code> folder out of that one!)</p>
+<h2 id="further-reading">Further Reading</h2>
+<ul>
+<li><a href="https://github.com/onesuchkeeper/HuniePop2-BepInEx-Mods/blob/main/doc/Reference%20Guides/dataloader-and-json-gamedatamods-guide.md">DataLoader &amp; JSON GameDataMods Guide</a></li>
+<li><a href="https://github.com/onesuchkeeper/HuniePop2-BepInEx-Mods/blob/main/doc/Starter%20Guide/02-data-modding-and-relative-id.md">02. Data Modding &amp; Relative ID System</a></li>
+</ul>
+<h2 id="contributions">Contributions</h2>
+<ul>
+<li><strong>Developer</strong>: OneSuchKeeper (<a href="https://linktr.ee/onesuchkeeper">Linktree</a>)</li>
+</ul>
+</div>

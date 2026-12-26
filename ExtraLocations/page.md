@@ -26,9 +26,9 @@ Hp2BaseMod
 <!-- /readme-only -->
 
 <!-- itch-only -->
-### Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-xtra-locations/purchase), unzip and place the `ExtraLocations` folder in `HuniePop 2 - Single Date/BepInEx/plugins`. 
+## Installation
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-xtra-locations/purchase), unzip and place the `ExtraLocations` folder in `HuniePop 2 - Double Date/BepInEx/plugins`. 
 
 (The folder must be `ExtraLocations`! If it's something like `ExtraLocations_v1.x.x`, take the `ExtraLocations` folder out of that one!)
 <!-- /itch-only -->

@@ -10,9 +10,9 @@ Adds new outfits and hairstyles to [HuniePop 2 - Double Date](https://huniepop2d
 ## Features
 
 * At least 1 new style for every character in the base game!
-* 33 new styles total!
+* 36 new styles total!
 
-To configure, you may edit the config file `BepInEx/config/OSK.BepInEx.ExpandedWardrobe.cfg`. This can be done in notepad or any other text editor. There you may turn disable any particular character's styles.
+To configure, you may edit the config file `BepInEx/config/OSK.BepInEx.ExpandedWardrobe.cfg`. This can be done in notepad or any other text editor. There you may disable any particular character's styles or toggle whether styles are automatically unlocked.
 
 ## Dependencies
 

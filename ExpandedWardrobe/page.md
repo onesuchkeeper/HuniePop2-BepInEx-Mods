@@ -5,9 +5,9 @@ Adds new outfits and hairstyles to [HuniePop 2 - Double Date](https://huniepop2d
 ## Features
 
 * At least 1 new style for every character in the base game!
-* 33 new styles total!
+* 36 new styles total!
 
-To configure, you may edit the config file `BepInEx/config/OSK.BepInEx.ExpandedWardrobe.cfg`. This can be done in notepad or any other text editor. There you may turn disable any particular character's styles.
+To configure, you may edit the config file `BepInEx/config/OSK.BepInEx.ExpandedWardrobe.cfg`. This can be done in notepad or any other text editor. There you may disable any particular character's styles or toggle whether styles are automatically unlocked.
 
 <!-- readme-only -->
 <!-- dependencies
@@ -19,7 +19,7 @@ Hp2BaseMod
 
 <!-- itch-only -->
 ## Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
 * [**Download**](https://scallycapfan.itch.io/expanded-wardrobe/purchase), unzip and place the `ExpandedWardrobe` folder in `HuniePop 2 - Double Date/BepInEx/plugins`
 
 (The folder must be `ExpandedWardrobe`! If it's something like `ExpandedWardrobe_v1.x.x`, take the `ExpandedWardrobe` folder out of that one!)

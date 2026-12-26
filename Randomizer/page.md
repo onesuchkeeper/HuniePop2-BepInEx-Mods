@@ -24,8 +24,8 @@ Hp2BaseMod
 
 <!-- itch-only -->
 ## Installation
-* Install [**Hp2BaseMod**](https://onesuchkeeper.itch.io/hp2basemod)
-* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-randomizer/purchase), unzip and place the `Hp2Randomizer` folder in `HuniePop 2 - Single Date/BepInEx/plugins`
+* Install [**Hp2BaseMod**](../Hp2BaseMod/page.md)
+* [**Download**](https://onesuchkeeper.itch.io/huniepop-2-randomizer/purchase), unzip and place the `Hp2Randomizer` folder in `HuniePop 2 - Double Date/BepInEx/plugins`
 
 (The folder must be `Hp2Randomizer`! If it's something like `Hp2Randomizer_v1.x.x`, take the `Hp2Randomizer` folder out of that one!)
 <!-- /itch-only -->
