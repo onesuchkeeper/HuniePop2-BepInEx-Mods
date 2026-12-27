@@ -103,16 +103,6 @@ internal partial class Plugin : Hp2BaseModPlugin
         _charmAnimationRegistry = new();
         base.Awake();
 
-        _assetBundle = ModAssetCatalog.GetOrLoadBundle(Path.Combine(ROOT_DIR, "singledate_assetbundle")); 
-
-        ModInterface.RegisterCredits(_assetBundle.LoadAsset<Sprite>("CreditsLogo"), [
-            (
-                _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art"),
-                _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art_over"),
-                "https://linktr.ee/onesuchkeeper"
-            ),
-        ]);
-
         // config
         _showSingleUpsetHint = Config.Bind(GENERAL_CONFIG_CAT, nameof(ShowSingleUpsetHint), false, "If upset hints are shown on single dates.");
         _singleDateBaggage = Config.Bind(GENERAL_CONFIG_CAT, nameof(SingleDateBaggage), true, "If baggage is active on single dates.");
@@ -123,6 +113,45 @@ internal partial class Plugin : Hp2BaseModPlugin
         // Must be before anything that uses State.ModId.
         State.On_Plugin_Awake();
 
+        // Adds the single pairs when data mods are about to be applied.
+        ModInterface.Events.PreDataMods += On_PreDataMods;
+        ModInterface.Events.PostDataMods += On_PostDataMods;
+
+        // Save/load, the mod's data is stored in the base mod's per-source save string.
+        ModInterface.Events.PreGameSave += State.On_PreGameSave;
+        ModInterface.Events.PostPersistenceReset += State.On_PostPersistenceReset;
+        ModInterface.Events.SaveFileReset += State.On_SaveFileReset;
+
+        // Gameplay events, see ModEventHandles.
+        ModInterface.Events.PuzzleRoundOver += ModEventHandles.On_PuzzleRoundOver;
+        ModInterface.Events.FinderSlotsPopulate += ModEventHandles.On_FinderSlotsPopulate;
+        ModInterface.Events.DateLocationSelected += ModEventHandles.On_DateLocationSelected;
+        ModInterface.Events.RequestUnlockedPhotos += ModEventHandles.On_RequestUnlockedPhotos;
+        ModInterface.Events.PreDateDollReset += ModEventHandles.On_PreDateDollsRefresh;
+        ModInterface.Events.ResolveStatePayload += ModEventHandles.On_ResolveStatePayload;
+        ModInterface.Events.LocationManagerReady += On_LocationManagerReady;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Loading singledate_assetbundle...");
+        _assetBundle = ModAssetCatalog.GetOrLoadBundle(Path.Combine(ROOT_DIR, "singledate_assetbundle")); 
+        if (_assetBundle == null)
+        {
+            ModInterface.Log.Error("SingleDate: Failed to load singledate_assetbundle");
+            return;
+        }
+
+        ModInterface.Log.Message("Registering credits...");
+        ModInterface.RegisterCredits(_assetBundle.LoadAsset<Sprite>("CreditsLogo"), [
+            (
+                _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art"),
+                _assetBundle.LoadAsset<Sprite>("onesuchkeeper_credits_art_over"),
+                "https://linktr.ee/onesuchkeeper"
+            ),
+        ]);
+
+        ModInterface.Log.Message("Registering 10 sex photo mods and girl photo pools...");
         // Sex photos, the default is used by the single pairs and the others are each girl's own.
         AddPhotoMod(Photos.DefaultSex, "default");
         AddPhotoMod(Photos.AbiaSex, "abia");
@@ -148,24 +177,6 @@ internal partial class Plugin : Hp2BaseModPlugin
 
         // Load UI sprites and charms.
         UiPrefabs.InitExternals(_assetBundle);
-
-        // Adds the single pairs when data mods are about to be applied.
-        ModInterface.Events.PreDataMods += On_PreDataMods;
-        ModInterface.Events.PostDataMods += On_PostDataMods;
-
-        // Save/load, the mod's data is stored in the base mod's per-source save string.
-        ModInterface.Events.PreGameSave += State.On_PreGameSave;
-        ModInterface.Events.PostPersistenceReset += State.On_PostPersistenceReset;
-        ModInterface.Events.SaveFileReset += State.On_SaveFileReset;
-
-        // Gameplay events, see ModEventHandles.
-        ModInterface.Events.PuzzleRoundOver += ModEventHandles.On_PuzzleRoundOver;
-        ModInterface.Events.FinderSlotsPopulate += ModEventHandles.On_FinderSlotsPopulate;
-        ModInterface.Events.DateLocationSelected += ModEventHandles.On_DateLocationSelected;
-        ModInterface.Events.RequestUnlockedPhotos += ModEventHandles.On_RequestUnlockedPhotos;
-        ModInterface.Events.PreDateDollReset += ModEventHandles.On_PreDateDollsRefresh;
-        ModInterface.Events.ResolveStatePayload += ModEventHandles.On_ResolveStatePayload;
-        ModInterface.Events.LocationManagerReady += On_LocationManagerReady;
     }
 
     private void OnDestroy()
@@ -331,6 +342,7 @@ internal partial class Plugin : Hp2BaseModPlugin
     private void On_PreDataMods()
     {
         ModInterface.Events.PreDataMods -= On_PreDataMods;
+        ModInterface.Log.Message("SingleDate: Registering 12 base girl single-date pairs, Sensitivity EXP, and states...");
 
         // Styles: RelativeId.Default means the girl's default hairstyle/outfit.
         var defaultGirlStyle = new GirlStyleInfo()
@@ -406,6 +418,7 @@ internal partial class Plugin : Hp2BaseModPlugin
     private void On_PostDataMods()
     {
         ModInterface.Events.PostDataMods -= On_PostDataMods;
+        ModInterface.Log.Message("SingleDate: Assigning SinglePairUiProvider to single-date pairs...");
 
         foreach (var pair in Game.Data.GirlPairs.GetAll())
         {

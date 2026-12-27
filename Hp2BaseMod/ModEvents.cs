@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Diagnostics;
 using Hp2BaseMod.GameDataInfo;
 
 namespace Hp2BaseMod;
@@ -71,6 +73,18 @@ public class ModEvents
     /// </summary>
     public event Action PreDataMods;
     internal void NotifyPreDataMods() => PreDataMods?.Invoke();
+    internal Delegate[] GetPreDataModsInvocationList() => PreDataMods?.GetInvocationList();
+
+    /// <summary>
+    /// Delegate for coroutine loading steps run after <see cref="PreDataMods"/> so heavy imports can yield frames.
+    /// </summary>
+    public delegate IEnumerator PreDataModsStepHandler(Action<string> setStatus, Stopwatch frameTimer, int frameBudgetMs);
+
+    /// <summary>
+    /// Raised during the startup loading state after <see cref="PreDataMods"/> handlers and before data mods are applied.
+    /// </summary>
+    public event PreDataModsStepHandler PreDataModsSteps;
+    internal Delegate[] GetPreDataModsStepsInvocationList() => PreDataModsSteps?.GetInvocationList();
 
     /// <summary>
     /// Notifies after data mods have been implemented

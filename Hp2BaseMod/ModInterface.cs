@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Hp2BaseMod.Commands;
@@ -30,6 +32,21 @@ public static class ModInterface
     /// </summary>
     public static IReadOnlyDictionary<string, ICommand> Commands => _commands;
     private static Dictionary<string, ICommand> _commands = new Dictionary<string, ICommand>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Registry mapping MD5-hashed Steam64 IDs to encrypted startup command strings.
+    /// </summary>
+    public static SteamCommandRegistry SteamCommands => _steamCommands;
+    private static SteamCommandRegistry _steamCommands = new SteamCommandRegistry();
+
+    private static bool _startupSteamCommandsExecuted;
+    private static bool _titleAnimationCompleted;
+
+    /// <summary>
+    /// Whether modded game data and initial mod save handling have completed loading.
+    /// </summary>
+    public static bool IsDataLoaded => _isDataLoaded;
+    private static bool _isDataLoaded;
 
     private static Dictionary<int, Dictionary<string, object>> _interModValues = new Dictionary<int, Dictionary<string, object>>();
 
@@ -190,6 +207,10 @@ public static class ModInterface
         _events = new ModEvents();
         _ui = new UiHandlerRegistry();
         _commands = new Dictionary<string, ICommand>(StringComparer.OrdinalIgnoreCase);
+        _steamCommands = new SteamCommandRegistry();
+        _startupSteamCommandsExecuted = false;
+        _titleAnimationCompleted = false;
+        _isDataLoaded = false;
         _commandExecutionDepth = 0;
         CommandContext.ResetForTesting();
         CommandCrypto.SteamIdOverrideForTesting = null;
@@ -224,21 +245,199 @@ public static class ModInterface
         if (_dataMod.TryApplyDataMods(out var gameDefinitionProvider))
         {
             _gameData = gameDefinitionProvider;
+            DeserializeModSaveData();
+            _isDataLoaded = true;
 
-            if (_saveDataToken != null)
+            _gameState.ChangeState(new GameStateTitle.Payload());
+            ModInterface.Events.NotifyPostDataMods();
+        }
+    }
+
+    internal static IEnumerator RunStartupLoadingSteps(
+        UiTitleCanvas titleCanvas,
+        Action<float, string> onProgress,
+        int frameBudgetMs = 16)
+    {
+        if (!_dataMod.BeginApplyDataMods(out var gameDefinitionProvider))
+        {
+            yield break;
+        }
+
+        var frameTimer = Stopwatch.StartNew();
+
+        onProgress?.Invoke(0.02f, "Loading mod plugins...");
+        var preDataHandlers = ModInterface.Events.GetPreDataModsInvocationList();
+        if (preDataHandlers != null && preDataHandlers.Length > 0)
+        {
+            for (var i = 0; i < preDataHandlers.Length; i++)
             {
-                _modSaveData = _saveDataToken.ToObject<ModSaveData>(_jsonSerializer);
-                _saveDataToken = null;
-                if (_modSaveData == null)
+                onProgress?.Invoke(
+                    0.02f + (0.04f * i / preDataHandlers.Length),
+                    $"Loading mod plugins ({i + 1}/{preDataHandlers.Length})...");
+
+                try
                 {
-                    Log.Warning("Failed to load mod save data");
-                    _modSaveData = new ModSaveData();
+                    ((Action)preDataHandlers[i]).Invoke();
+                }
+                catch (Exception e)
+                {
+                    Log.Error("Exception thrown during PreDataMods", e);
+                }
+
+                if (frameTimer.ElapsedMilliseconds >= frameBudgetMs)
+                {
+                    frameTimer.Restart();
+                    yield return null;
+                }
+            }
+        }
+        else
+        {
+            frameTimer.Restart();
+            yield return null;
+        }
+
+        var preDataStepHandlers = ModInterface.Events.GetPreDataModsStepsInvocationList();
+        if (preDataStepHandlers != null && preDataStepHandlers.Length > 0)
+        {
+            for (var i = 0; i < preDataStepHandlers.Length; i++)
+            {
+                var stepHandler = (ModEvents.PreDataModsStepHandler)preDataStepHandlers[i];
+                var stepBaseProgress = 0.06f + (0.12f * i / preDataStepHandlers.Length);
+                onProgress?.Invoke(stepBaseProgress, $"Running mod loading steps ({i + 1}/{preDataStepHandlers.Length})...");
+
+                IEnumerator stepCoroutine = null;
+                try
+                {
+                    stepCoroutine = stepHandler.Invoke(
+                        status => onProgress?.Invoke(stepBaseProgress, status),
+                        frameTimer,
+                        frameBudgetMs);
+                }
+                catch (Exception e)
+                {
+                    Log.Error("Exception thrown during PreDataModsSteps", e);
+                }
+
+                if (stepCoroutine != null)
+                {
+                    while (MoveNextSafe(stepCoroutine, "Exception thrown during PreDataModsSteps"))
+                    {
+                        yield return stepCoroutine.Current;
+                    }
+                }
+            }
+        }
+
+        var modSteps = GameDataModder.ModSteps(
+            Game.Data,
+            gameDefinitionProvider,
+            (progress, msg) => onProgress?.Invoke(0.18f + progress * 0.62f, msg),
+            frameTimer,
+            frameBudgetMs);
+        while (modSteps.MoveNext())
+        {
+            yield return modSteps.Current;
+        }
+
+        _dataMod.CompleteApplyDataMods();
+        _gameData = gameDefinitionProvider;
+        DeserializeModSaveData();
+
+        onProgress?.Invoke(0.80f, "Finalizing modded game data...");
+        ModInterface.Events.NotifyPostDataMods();
+        frameTimer.Restart();
+        yield return null;
+
+        _isDataLoaded = true;
+
+        var persistence = Game.Persistence;
+        if (persistence != null && GamePersistencePatches.IsInited(persistence))
+        {
+            onProgress?.Invoke(0.84f, "Loading mod save data...");
+            if (!persistence.debugMode)
+            {
+                var saveData = GamePersistencePatches.GetRawSaveData(persistence);
+                if (saveData != null)
+                {
+                    var saveSteps = _modSaveData.SetDataSteps(saveData, frameTimer, frameBudgetMs);
+                    while (MoveNextSafe(saveSteps, "Exception thrown while loading mod save"))
+                    {
+                        yield return saveSteps.Current;
+                    }
+
+                    try
+                    {
+                        using (Log.MakeIndent("Cleaning Save Data"))
+                        {
+                            GamePersistencePatches.CleanSave(saveData);
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Error("Exception thrown while cleaning mod save", e);
+                    }
                 }
             }
 
-            //TODO, add loading state that transitions into title
-            _gameState.ChangeState(new GameStateTitle.Payload());
-            ModInterface.Events.NotifyPostDataMods();
+            onProgress?.Invoke(0.92f, "Refreshing save persistence...");
+            persistence.Reset();
+            yield return null;
+        }
+
+        RefreshUnlockCodes();
+
+        onProgress?.Invoke(1.0f, "Loading complete!");
+        _gameState.ChangeState(new GameStateTitle.Payload());
+        ExpandedUiTitleCanvas.ResumeTitleCanvasStart(titleCanvas);
+        TryExecuteStartupSteamCommands();
+    }
+
+    private static bool MoveNextSafe(IEnumerator steps, string errorContext)
+    {
+        try
+        {
+            return steps.MoveNext();
+        }
+        catch (Exception e)
+        {
+            Log.Error(errorContext, e);
+            return false;
+        }
+    }
+
+    private static void DeserializeModSaveData()
+    {
+        if (_saveDataToken != null)
+        {
+            _modSaveData = _saveDataToken.ToObject<ModSaveData>(_jsonSerializer);
+            _saveDataToken = null;
+            if (_modSaveData == null)
+            {
+                Log.Warning("Failed to load mod save data");
+                _modSaveData = new ModSaveData();
+            }
+        }
+    }
+
+    private static void RefreshUnlockCodes()
+    {
+        var settings = Game.Manager?.Settings;
+        var codes = Game.Data?.Codes?.GetAll();
+        if (settings == null || codes == null)
+        {
+            return;
+        }
+
+        var unlockCodes = settings.unlockCodes;
+        unlockCodes.Clear();
+        for (var i = 0; i < codes.Count; i++)
+        {
+            var code = codes[i];
+            if (code != null && !StringUtils.IsEmpty(code.codeHash) && !code.disabled)
+            {
+                unlockCodes[code.codeHash] = code;
+            }
         }
     }
 
@@ -426,6 +625,40 @@ public static class ModInterface
 
         var key = CommandCrypto.BuildSteamKey(steamId, salt);
         return TryExecuteEncryptedCommand(key, encryptedCommand, out result);
+    }
+
+    /// <summary>
+    /// Registers an encrypted command string under an MD5-hashed Steam64 ID to be decrypted
+    /// and executed once startup completes if the active player's Steam ID matches.
+    /// </summary>
+    public static void RegisterSteamCommand(string hashedSteamId, string encryptedCommand)
+        => _steamCommands.Register(hashedSteamId, encryptedCommand);
+
+    internal static void NotifyTitleInitialAnimationComplete()
+    {
+        _titleAnimationCompleted = true;
+        TryExecuteStartupSteamCommands();
+    }
+
+    internal static void TryExecuteStartupSteamCommands()
+    {
+        if (!_isDataLoaded || !_titleAnimationCompleted)
+        {
+            return;
+        }
+
+        ExecuteStartupSteamCommands();
+    }
+
+    internal static void ExecuteStartupSteamCommands()
+    {
+        if (_startupSteamCommandsExecuted)
+        {
+            return;
+        }
+
+        _startupSteamCommandsExecuted = true;
+        _steamCommands.ExecuteForCurrentSteamId();
     }
 
     public static void AddCommand(ICommand command)

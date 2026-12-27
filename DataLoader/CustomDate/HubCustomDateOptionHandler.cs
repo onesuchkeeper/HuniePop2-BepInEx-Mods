@@ -9,7 +9,7 @@ internal static class HubCustomDateOptionHandler
 {
     public static void OnPopulateHubOptions(PopulateHubOptionsArgs args)
     {
-        if (args == null) return;
+        if (args == null || Plugin.IsDeveloperUiHidden) return;
 
         args.AddOption(
             label: "Custom Date",

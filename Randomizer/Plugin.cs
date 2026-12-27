@@ -59,14 +59,6 @@ public partial class Plugin : Hp2BaseModPlugin
         _instance = this;
         base.Awake();
 
-        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
-            (
-                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev.png"), true),
-                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev_over.png"), true),
-                "https://linktr.ee/onesuchkeeper"
-            ),
-        ]);
-
         _seed = Config.Bind(GENERAL_CONFIG_CAT, nameof(Seed), -1, "Randomizer seed. Set to -1 for a new random seed.");
         _randomizeNames = Config.Bind(GENERAL_CONFIG_CAT, nameof(RandomizeNames), true, "If character names will be randomized.");
         _randomizeBaggage = Config.Bind(GENERAL_CONFIG_CAT, nameof(RandomizeBaggage), true, "If character baggages will be randomized.");
@@ -94,6 +86,18 @@ public partial class Plugin : Hp2BaseModPlugin
 
         ModInterface.Events.PostDataMods += OnPostDataMods;
         ModInterface.Events.PreLoadPlayerFile += RandomizeUtil.CleanGirlStyles;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits...");
+        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev_over.png"), true),
+                "https://linktr.ee/onesuchkeeper"
+            ),
+        ]);
     }
 
     private void OnDestroy()

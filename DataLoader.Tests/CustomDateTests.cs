@@ -243,4 +243,36 @@ public class CustomDateTests
         Assert.Same(girl.baggageItemDefs[0].ailmentDefinition, defHard[0]);
         Assert.Same(girl.baggageItemDefs[2].ailmentDefinition, defHard[1]);
     }
+
+    [Fact]
+    public void HubCustomDateOptionHandler_RespectsDeveloperUiVisibility()
+    {
+        var prevOverride = Plugin.DeveloperUiHiddenOverride;
+        try
+        {
+            Plugin.DeveloperUiHiddenOverride = null;
+            Assert.False(Plugin.IsDeveloperUiHidden);
+
+            var visibleArgs = new PopulateHubOptionsArgs();
+            HubCustomDateOptionHandler.OnPopulateHubOptions(visibleArgs);
+            Assert.Single(visibleArgs.Options);
+            Assert.Equal("Custom Date", visibleArgs.Options[0].Label);
+
+            Plugin.DeveloperUiHiddenOverride = true;
+            Assert.True(Plugin.IsDeveloperUiHidden);
+
+            var hiddenArgs = new PopulateHubOptionsArgs();
+            HubCustomDateOptionHandler.OnPopulateHubOptions(hiddenArgs);
+            Assert.Empty(hiddenArgs.Options);
+
+            Plugin.DeveloperUiHiddenOverride = false;
+            var shownAgainArgs = new PopulateHubOptionsArgs();
+            HubCustomDateOptionHandler.OnPopulateHubOptions(shownAgainArgs);
+            Assert.Single(shownAgainArgs.Options);
+        }
+        finally
+        {
+            Plugin.DeveloperUiHiddenOverride = prevOverride;
+        }
+    }
 }

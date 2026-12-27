@@ -1,46 +1,196 @@
 // Hp2BaseMod 2026, By OneSuchKeeper
 
+using DG.Tweening;
+using Hp2BaseMod.Ui;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class LogPopupBehaviour : MonoBehaviour
 {
+    private const float OPEN_DURATION = 0.24f;
+    private const float CLOSE_DURATION = 0.14f;
+    private const float BLOCKER_ALPHA = 0.75f;
+
     private GameObject _canvasGO;
     private GameObject _windowGO;
+    private RectTransform _windowRT;
+    private CanvasGroup _windowGroup;
+    private Image _blockerImg;
+    private Text _titleText;
     private Text _text;
     private ScrollRect _scrollRect;
     private Image _cornerImage;
+    private Sequence _animSequence;
+    private bool _isClosing;
     public Texture2D cornerTexture;
 
-    public void ShowMessage(string message, string title, Color accentColor, int sortingOrder)
+    public void ShowMessage(string message, string title, Color accentColor, int sortingOrder, Sprite cornerSprite = null)
     {
         if (_canvasGO == null)
         {
             CreateUI(title, accentColor, sortingOrder);
         }
 
-        SetMessage(message);
+        if (_titleText != null)
+        {
+            _titleText.text = title;
+        }
+
+        if (cornerSprite != null)
+        {
+            ApplyCornerSprite(cornerSprite);
+        }
+        else if (cornerTexture != null)
+        {
+            ApplyCornerTexture(cornerTexture);
+        }
+        else if (_cornerImage != null)
+        {
+            _cornerImage.enabled = false;
+        }
+
         _canvasGO.SetActive(true);
+        SetMessage(message);
+        PlayOpenAnimation();
     }
 
     public void ApplyCornerTexture(Texture2D texture)
     {
+        if (_cornerImage != null && texture != null)
+        {
+            ApplyCornerSprite(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
+        }
+    }
+
+    public void ApplyCornerSprite(Sprite sprite)
+    {
         if (_cornerImage != null)
         {
-            _cornerImage.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            _cornerImage.sprite = sprite;
+            _cornerImage.preserveAspect = true;
+            _cornerImage.enabled = sprite != null;
         }
     }
 
     private void Update()
     {
-        if (_canvasGO != null && _canvasGO.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+        if (_canvasGO != null && _canvasGO.activeSelf && !_isClosing && Input.GetKeyDown(KeyCode.Escape))
         {
-            _canvasGO.SetActive(false);
+            Hide();
         }
+    }
+
+    private void OnDestroy()
+    {
+        _animSequence?.Kill();
+    }
+
+    private void PlayOpenAnimation()
+    {
+        _animSequence?.Kill();
+        _isClosing = false;
+
+        if (_blockerImg != null)
+        {
+            _blockerImg.raycastTarget = true;
+            _blockerImg.color = new Color(0f, 0f, 0f, 0f);
+        }
+
+        if (_windowGroup != null)
+        {
+            _windowGroup.blocksRaycasts = true;
+            _windowGroup.alpha = 0f;
+        }
+
+        if (_windowRT != null)
+        {
+            _windowRT.localScale = new Vector3(0.84f, 0.84f, 1f);
+        }
+
+        var hasCorner = _cornerImage != null && _cornerImage.enabled;
+        if (hasCorner)
+        {
+            _cornerImage.rectTransform.localScale = new Vector3(0.5f, 0.5f, 1f);
+            _cornerImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -15f);
+        }
+
+        _animSequence = DOTween.Sequence().SetUpdate(true);
+        if (_blockerImg != null)
+        {
+            _animSequence.Insert(0f, _blockerImg.DOFade(BLOCKER_ALPHA, OPEN_DURATION * 0.8f).SetEase(Ease.OutQuad));
+        }
+
+        if (_windowGroup != null)
+        {
+            _animSequence.Insert(0f, _windowGroup.DOFade(1f, OPEN_DURATION * 0.75f).SetEase(Ease.OutQuad));
+        }
+
+        if (_windowRT != null)
+        {
+            _animSequence.Insert(0f, _windowRT.DOScale(Vector3.one, OPEN_DURATION).SetEase(Ease.OutBack));
+        }
+
+        if (hasCorner)
+        {
+            _animSequence.Insert(0.05f, _cornerImage.rectTransform.DOScale(Vector3.one, OPEN_DURATION).SetEase(Ease.OutBack));
+            _animSequence.Insert(0.05f, _cornerImage.rectTransform.DOLocalRotate(Vector3.zero, OPEN_DURATION).SetEase(Ease.OutBack));
+        }
+
+        _animSequence.Play();
+    }
+
+    private void Hide()
+    {
+        if (_isClosing || _canvasGO == null || !_canvasGO.activeSelf)
+        {
+            return;
+        }
+
+        _isClosing = true;
+        _animSequence?.Kill();
+
+        if (_windowGroup != null)
+        {
+            _windowGroup.blocksRaycasts = false;
+        }
+
+        if (_blockerImg != null)
+        {
+            _blockerImg.raycastTarget = false;
+        }
+
+        _animSequence = DOTween.Sequence().SetUpdate(true);
+        if (_blockerImg != null)
+        {
+            _animSequence.Insert(0f, _blockerImg.DOFade(0f, CLOSE_DURATION).SetEase(Ease.InQuad));
+        }
+
+        if (_windowGroup != null)
+        {
+            _animSequence.Insert(0f, _windowGroup.DOFade(0f, CLOSE_DURATION).SetEase(Ease.InQuad));
+        }
+
+        if (_windowRT != null)
+        {
+            _animSequence.Insert(0f, _windowRT.DOScale(new Vector3(0.9f, 0.9f, 1f), CLOSE_DURATION).SetEase(Ease.InQuad));
+        }
+
+        _animSequence.OnComplete(() =>
+        {
+            _isClosing = false;
+            if (_canvasGO != null)
+            {
+                _canvasGO.SetActive(false);
+            }
+        });
+        _animSequence.Play();
     }
 
     private void CreateUI(string title, Color accentColor, int sortingOrder)
     {
+        var uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        var logFont = BaseModAssets.MonospaceFont ?? uiFont;
+
         // Canvas
         _canvasGO = new GameObject("PopupCanvas");
         _canvasGO.transform.SetParent(transform);
@@ -52,36 +202,38 @@ public class LogPopupBehaviour : MonoBehaviour
         // Fullscreen blocker with darker overlay 
         var blocker = new GameObject("Blocker");
         blocker.transform.SetParent(_canvasGO.transform);
-        var blockerImg = blocker.AddComponent<Image>();
-        blockerImg.color = new Color(0, 0, 0, 0.75f);
+        _blockerImg = blocker.AddComponent<Image>();
+        _blockerImg.color = new Color(0, 0, 0, BLOCKER_ALPHA);
         var blockerRT = blocker.GetComponent<RectTransform>();
         blockerRT.anchorMin = Vector2.zero;
         blockerRT.anchorMax = Vector2.one;
         blockerRT.offsetMin = Vector2.zero;
         blockerRT.offsetMax = Vector2.zero;
-        // Window Shadow
-        var shadowGO = new GameObject("Shadow");
-        shadowGO.transform.SetParent(_canvasGO.transform);
-        var shadowImg = shadowGO.AddComponent<Image>();
-        shadowImg.color = new Color(0, 0, 0, 0.6f);
-        var shadowRT = shadowGO.GetComponent<RectTransform>();
-        shadowRT.sizeDelta = new Vector2(1130, 650);
-        shadowRT.anchorMin = new Vector2(0.5f, 0.5f);
-        shadowRT.anchorMax = new Vector2(0.5f, 0.5f);
-        shadowRT.pivot = new Vector2(0.5f, 0.5f);
-        shadowRT.anchoredPosition = new Vector2(5, -5);
         // Window
         _windowGO = new GameObject("Window");
         _windowGO.transform.SetParent(_canvasGO.transform);
         var windowImg = _windowGO.AddComponent<Image>();
         windowImg.color = new Color(0.15f, 0.12f, 0.15f, 1f);
         // Dark purple-gray 
-        var windowRT = _windowGO.GetComponent<RectTransform>();
-        windowRT.sizeDelta = new Vector2(1120, 640);
-        windowRT.anchorMin = new Vector2(0.5f, 0.5f);
-        windowRT.anchorMax = new Vector2(0.5f, 0.5f);
-        windowRT.pivot = new Vector2(0.5f, 0.5f);
-        windowRT.anchoredPosition = Vector2.zero;
+        _windowRT = _windowGO.GetComponent<RectTransform>();
+        _windowRT.sizeDelta = new Vector2(1120, 640);
+        _windowRT.anchorMin = new Vector2(0.5f, 0.5f);
+        _windowRT.anchorMax = new Vector2(0.5f, 0.5f);
+        _windowRT.pivot = new Vector2(0.5f, 0.5f);
+        _windowRT.anchoredPosition = Vector2.zero;
+        _windowGroup = _windowGO.AddComponent<CanvasGroup>();
+        // Window Shadow (parented to window so it animates together)
+        var shadowGO = new GameObject("Shadow");
+        shadowGO.transform.SetParent(_windowGO.transform);
+        shadowGO.transform.SetAsFirstSibling();
+        var shadowImg = shadowGO.AddComponent<Image>();
+        shadowImg.color = new Color(0, 0, 0, 0.6f);
+        shadowImg.raycastTarget = false;
+        var shadowRT = shadowGO.GetComponent<RectTransform>();
+        shadowRT.anchorMin = Vector2.zero;
+        shadowRT.anchorMax = Vector2.one;
+        shadowRT.offsetMin = new Vector2(-5, -10);
+        shadowRT.offsetMax = new Vector2(10, 5);
         // Window border 
         var borderGO = new GameObject("Border");
         borderGO.transform.SetParent(_windowGO.transform);
@@ -113,13 +265,13 @@ public class LogPopupBehaviour : MonoBehaviour
         // Title Text 
         var titleTextGO = new GameObject("TitleText");
         titleTextGO.transform.SetParent(titleBarGO.transform);
-        var titleText = titleTextGO.AddComponent<Text>();
-        titleText.text = title;
-        titleText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        titleText.fontSize = 24;
-        titleText.fontStyle = FontStyle.Bold;
-        titleText.color = Color.white;
-        titleText.alignment = TextAnchor.MiddleLeft;
+        _titleText = titleTextGO.AddComponent<Text>();
+        _titleText.text = title;
+        _titleText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        _titleText.fontSize = 24;
+        _titleText.fontStyle = FontStyle.Bold;
+        _titleText.color = Color.white;
+        _titleText.alignment = TextAnchor.MiddleLeft;
         var titleTextRT = titleTextGO.GetComponent<RectTransform>();
         titleTextRT.anchorMin = new Vector2(0, 0);
         titleTextRT.anchorMax = new Vector2(1, 1);
@@ -177,7 +329,7 @@ public class LogPopupBehaviour : MonoBehaviour
         contentRT.sizeDelta = new Vector2(0, 500);
         // Give it initial height 
         _text = content.AddComponent<Text>();
-        _text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        _text.font = logFont;
         _text.fontSize = 16;
         _text.color = Color.white;
         _text.alignment = TextAnchor.UpperLeft;
@@ -191,12 +343,14 @@ public class LogPopupBehaviour : MonoBehaviour
         _scrollRect.vertical = true;
         // Buttons
         CreateButton("COPY", new Vector2(-130, 60), new Color(0.35f, 0.35f, 0.55f, 1f), () => GUIUtility.systemCopyBuffer = _text.text);
-        CreateButton("OK", new Vector2(130, 60), accentColor, () => _canvasGO.SetActive(false));
+        CreateButton("OK", new Vector2(130, 60), accentColor, Hide);
         // Corner Image (Top Right) Created last so it's in front
         var cornerImageGO = new GameObject("CornerImage");
         cornerImageGO.transform.SetParent(_windowGO.transform);
         _cornerImage = cornerImageGO.AddComponent<Image>();
         _cornerImage.color = Color.white;
+        _cornerImage.preserveAspect = true;
+        _cornerImage.enabled = false;
         var cornerRT = cornerImageGO.GetComponent<RectTransform>();
         cornerRT.anchorMin = new Vector2(1, 1);
         cornerRT.anchorMax = new Vector2(1, 1);
@@ -270,7 +424,9 @@ public static class ErrorPopup
 {
     private static LogPopupBehaviour _instance;
 
-    public static void Show(string message)
+    public static void Show(string message) => Show(message, "ERROR");
+
+    public static void Show(string message, string title)
     {
         if (_instance == null)
         {
@@ -279,7 +435,44 @@ public static class ErrorPopup
             _instance = go.AddComponent<LogPopupBehaviour>();
         }
 
-        _instance.ShowMessage(message, "⚠ ERROR", new Color(0.9f, 0.3f, 0.6f, 1f), 9999);
+        _instance.ShowMessage(
+            message,
+            string.IsNullOrWhiteSpace(title) ? "ERROR" : title,
+            new Color(0.9f, 0.3f, 0.6f, 1f),
+            9999,
+            BaseModAssets.IconError);
+    }
+
+    public static void SetCornerTexture(Texture2D texture)
+    {
+        if (_instance != null)
+        {
+            _instance.ApplyCornerTexture(texture);
+        }
+    }
+}
+
+public static class WarningPopup
+{
+    private static LogPopupBehaviour _instance;
+
+    public static void Show(string message) => Show(message, "WARNING");
+
+    public static void Show(string message, string title)
+    {
+        if (_instance == null)
+        {
+            var go = new GameObject("WarningPopup");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            _instance = go.AddComponent<LogPopupBehaviour>();
+        }
+
+        _instance.ShowMessage(
+            message,
+            string.IsNullOrWhiteSpace(title) ? "WARNING" : title,
+            new Color(0.9f, 0.65f, 0.15f, 1f),
+            9998,
+            BaseModAssets.IconWarning);
     }
 
     public static void SetCornerTexture(Texture2D texture)
@@ -304,6 +497,38 @@ public static class SaveChangesPopup
             _instance = go.AddComponent<LogPopupBehaviour>();
         }
 
-        _instance.ShowMessage(message, "SAVE FILE CHANGES", new Color(0.3f, 0.55f, 0.9f, 1f), 9998);
+        _instance.ShowMessage(message, "SAVE FILE CHANGES", new Color(0.3f, 0.55f, 0.9f, 1f), 9998, BaseModAssets.IconInformation);
+    }
+}
+
+public static class InfoPopup
+{
+    private static LogPopupBehaviour _instance;
+
+    public static void Show(string message) => Show(message, "INFORMATION");
+
+    public static void Show(string message, string title)
+    {
+        if (_instance == null)
+        {
+            var go = new GameObject("InfoPopup");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            _instance = go.AddComponent<LogPopupBehaviour>();
+        }
+
+        _instance.ShowMessage(
+            message,
+            string.IsNullOrWhiteSpace(title) ? "INFORMATION" : title,
+            new Color(0.25f, 0.6f, 0.85f, 1f),
+            9997,
+            BaseModAssets.IconInformation);
+    }
+
+    public static void SetCornerTexture(Texture2D texture)
+    {
+        if (_instance != null)
+        {
+            _instance.ApplyCornerTexture(texture);
+        }
     }
 }

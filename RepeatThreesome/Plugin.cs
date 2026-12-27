@@ -40,6 +40,17 @@ internal partial class Plugin : Hp2BaseModPlugin
         _loversLocationRequirement = Config.Bind(GENERAL_CONFIG_CAT, nameof(LoversLocationRequirement), false, "If threesomes can only take place at the location their photo occurs at.");
         _isBonusRoundNude = Config.Bind(GENERAL_CONFIG_CAT, nameof(IsBonusRoundNude), true, "If characters will change to nude outfits during bonus rounds.");
 
+        Constants.Init(ModId);
+
+        ModInterface.Events.PreDataMods += On_PreDataMods;
+        ModInterface.Events.PuzzleRoundOver += ThreesomeHandler.OnPuzzleRoundOver;
+        ModInterface.Events.PostCodeSubmitted += On_PostCodeSubmitted;
+        ModInterface.Events.PrePersistenceReset += On_PostPersistenceReset;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits and loading cheat codes...");
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
             (
                 TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchkeeper_credits_dev.png"), true),
@@ -53,13 +64,7 @@ internal partial class Plugin : Hp2BaseModPlugin
             ),
         ]);
 
-        Constants.Init(ModId);
         CodeJson.LoadFromDirectory(Path.Combine(PLUGIN_DIR, "Codes"));
-
-        ModInterface.Events.PreDataMods += On_PreDataMods;
-        ModInterface.Events.PuzzleRoundOver += ThreesomeHandler.OnPuzzleRoundOver;
-        ModInterface.Events.PostCodeSubmitted += On_PostCodeSubmitted;
-        ModInterface.Events.PrePersistenceReset += On_PostPersistenceReset;
     }
 
     private void OnDestroy()
@@ -86,6 +91,7 @@ internal partial class Plugin : Hp2BaseModPlugin
 
     private void On_PreDataMods()
     {
+        ModInterface.Log.Message("RepeatThreesome: Registering nude outfits for base girls...");
         var emptySpriteInfo = new SpriteInfoInternal("EmptySprite");
 
         var nudeOutfitPart = new GirlPartDataMod(Constants.NudeOutfitId, InsertStyle.replace)

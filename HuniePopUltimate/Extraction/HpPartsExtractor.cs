@@ -76,7 +76,10 @@ public class HpPartsExtractor
             topRight.y = Mathf.CeilToInt(Mathf.Max(topRight.y, part.Y.Value));
         }
 
-        var merged = new GirlPartDataMod(new RelativeId(Plugin.ModId, _partCount++), InsertStyle.replace);
+        var merged = new GirlPartDataMod(new RelativeId(Plugin.ModId, _partCount++), InsertStyle.replace)
+        {
+            PartName = assetName
+        };
 
         merged.SpriteInfo = new NamedSpriteInfo(assetName, new TextureInfoCache(cachePath,
             new TextureInfoRender(
@@ -119,6 +122,7 @@ public class HpPartsExtractor
                     && _sprites.TryMakeSpriteInfo(spriteDef, spriteTextureInfo, assetName, out spriteInfo))
                 {
                     part = new(new RelativeId(Plugin.ModId, _partCount++), InsertStyle.append);
+                    part.PartName = assetName;
                     part.X = x - 400;
                     part.Y = -y + 824;
                     part.SpriteInfo = spriteInfo;

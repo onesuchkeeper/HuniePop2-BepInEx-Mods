@@ -65,10 +65,21 @@ public abstract partial class Hp2BaseModPlugin : BaseUnityPlugin
     {
         ModInterface.Events.PreDataMods -= OnPreDataMods;
 
-        using (ModInterface.Log.MakeIndent())
+        var pluginName = Info?.Metadata?.Name ?? GetType().Namespace;
+        using (ModInterface.Log.MakeIndent($"{pluginName}: Loading"))
         {
+            OnLoading();
             RegisterDataMods();
         }
+    }
+
+    /// <summary>
+    /// Called during the startup loading state immediately before <see cref="RegisterDataMods"/>.
+    /// Override to defer asset bundle, JSON, texture, and data-mod loading out of <see cref="Awake"/>.
+    /// </summary>
+    protected virtual void OnLoading()
+    {
+        // No-op by default
     }
 
     /// <summary>

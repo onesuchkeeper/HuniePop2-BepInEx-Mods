@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.Linq;
 using AssetStudio;
 using AssetStudio.Extractor;
@@ -26,6 +28,8 @@ public class HpSpriteCache
     private readonly Extractor _extractor;
     private readonly Dictionary<SerializedFile, Dictionary<UnityAssetPath, TextureInfoRaw>> _textureCache = new();
     private readonly Dictionary<TextureInfoRaw, string> _atlasNames = new();
+
+    public int TextureCount => _textureCache.Values.Sum(x => x.Count);
 
     public HpSpriteCache(Extractor extractor)
     {
@@ -188,11 +192,35 @@ public class HpSpriteCache
     /// </summary>
     public void FinalizeTextures()
     {
-        foreach (var textureInfo in _textureCache.Values.SelectMany(x => x.Values))
+        var steps = FinalizeTexturesSteps(null, null, 0);
+        while (steps.MoveNext())
         {
+        }
+    }
+
+    /// <summary>
+    /// Uploads decoded texture atlases to the GPU, yielding between batches if needed.
+    /// </summary>
+    public IEnumerator FinalizeTexturesSteps(Action<string> setStatus, Stopwatch frameTimer, int frameBudgetMs)
+    {
+        var textures = _textureCache.Values.SelectMany(x => x.Values).ToArray();
+        for (var i = 0; i < textures.Length; i++)
+        {
+            var textureInfo = textures[i];
             var texture = textureInfo.GetTexture();
-            if (_atlasNames.TryGetValue(textureInfo, out var atlasName)) texture.name = atlasName;
+            if (_atlasNames.TryGetValue(textureInfo, out var atlasName))
+            {
+                texture.name = atlasName;
+            }
+
+            setStatus?.Invoke($"HuniePopUltimate: Uploading atlas ({i + 1}/{textures.Length}) {texture.name}");
             texture.Apply(false, true);
+
+            if (frameTimer != null && frameTimer.ElapsedMilliseconds >= frameBudgetMs)
+            {
+                frameTimer.Restart();
+                yield return null;
+            }
         }
     }
 

@@ -12,6 +12,8 @@ namespace Hp2BaseMod.GameDataInfo;
 /// </summary>
 public class GirlPairDataMod : DataMod, IGirlPairDataMod
 {
+    public string Name;
+
     public RelativeId? GirlDefinitionOneID;
 
     public RelativeId? GirlDefinitionTwoID;
@@ -83,6 +85,7 @@ public class GirlPairDataMod : DataMod, IGirlPairDataMod
     internal GirlPairDataMod(GirlPairDefinition def)
         : base(new RelativeId(def), InsertStyle.replace, 0)
     {
+        Name = def.name;
         GirlDefinitionOneID = new RelativeId(def.girlDefinitionOne);
         GirlDefinitionTwoID = new RelativeId(def.girlDefinitionTwo);
         HasMeetingStyleOne = def.hasMeetingStyleOne;
@@ -132,6 +135,11 @@ public class GirlPairDataMod : DataMod, IGirlPairDataMod
     /// <inheritdoc/>
     public void SetData(GirlPairDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider)
     {
+        if (!string.IsNullOrWhiteSpace(Name))
+        {
+            def.name = Name;
+        }
+
         ValidatedSet.SetValue(ref def.introductionPair, IntroductionPair);
         ValidatedSet.SetValue(ref def.introSidesFlipped, IntroSidesFlipped);
         ValidatedSet.SetValue(ref def.sexDaytime, SexDayTime);

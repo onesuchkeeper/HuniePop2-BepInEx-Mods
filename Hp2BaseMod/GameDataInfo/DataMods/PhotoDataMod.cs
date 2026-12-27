@@ -11,6 +11,8 @@ namespace Hp2BaseMod.GameDataInfo;
 /// </summary>
 public class PhotoDataMod : DataMod, IGameDataMod<PhotoDefinition>
 {
+    public string Name;
+
     public bool? HasAlts;
 
     public string AltFlagName;
@@ -56,6 +58,7 @@ public class PhotoDataMod : DataMod, IGameDataMod<PhotoDefinition>
     internal PhotoDataMod(PhotoDefinition def, AssetProvider assetProvider)
         : base(new RelativeId(def), InsertStyle.replace, 0)
     {
+        Name = def.name;
         HasAlts = def.hasAlts;
         AltFlagName = def.altFlagName;
 
@@ -87,6 +90,11 @@ public class PhotoDataMod : DataMod, IGameDataMod<PhotoDefinition>
     /// <inheritdoc/>
     public void SetData(PhotoDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider)
     {
+        if (!string.IsNullOrWhiteSpace(Name))
+        {
+            def.name = Name;
+        }
+
         ValidatedSet.SetValue(ref def.hasAlts, HasAlts);
 
         ValidatedSet.SetValue(ref def.altCodeDefinition, (CodeDefinition)gameDataProvider.GetDefinition(GameDataType.Code, AltCodeDefinitionID), InsertStyle);

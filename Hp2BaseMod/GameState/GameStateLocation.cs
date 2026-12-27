@@ -191,9 +191,19 @@ public abstract class GameStateLocation : IGameStateLocation
         return true;
     }
 
+    internal static bool ShouldUnloadDollsOnArrival(
+        GirlPairDefinition girlPairDef,
+        GirlPairDefinition bossPairDef,
+        IGameState currentState)
+        => !ReferenceEquals(girlPairDef, null)
+            && ReferenceEquals(girlPairDef, bossPairDef)
+            && (currentState as IPuzzleState)?.ConditionDateType == PuzzleStatusType.BOSS
+            && (currentState as GameStatePuzzle)?.Setup == null;
+
     protected static void FinishArrival(LocationArriveArgs args, bool processArriveBundles = true)
     {
-        Game.Session.Location.ResetDolls(args.girlPairDef == Game.Session.Puzzle.bossGirlPairDefinition);
+        var bossPair = Game.Session?.Puzzle?.bossGirlPairDefinition;
+        Game.Session.Location.ResetDolls(ShouldUnloadDollsOnArrival(args.girlPairDef, bossPair, ModInterface.GameState.CurrentState));
         Game.Session.Hub.PrepHub();
         Game.Session.gameCanvas.header.Refresh(hard: true);
         Game.Session.gameCanvas.cellphone.Refresh(hard: true);

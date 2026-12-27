@@ -74,6 +74,19 @@ public class DataModRegistry
 
     internal bool TryApplyDataMods(out GameDefinitionProvider gameDefinitionProvider)
     {
+        if (!BeginApplyDataMods(out gameDefinitionProvider))
+        {
+            return false;
+        }
+
+        ModInterface.Events.NotifyPreDataMods();
+        GameDataModder.Mod(Game.Data, gameDefinitionProvider);
+        CompleteApplyDataMods();
+        return true;
+    }
+
+    internal bool BeginApplyDataMods(out GameDefinitionProvider gameDefinitionProvider)
+    {
         if (_dataModsApplied)
         {
             gameDefinitionProvider = null;
@@ -81,8 +94,6 @@ public class DataModRegistry
         }
 
         _dataModsApplied = true;
-
-        ModInterface.Events.NotifyPreDataMods();
 
         gameDefinitionProvider = new GameDefinitionProvider(
             Game.Data, 
@@ -101,8 +112,12 @@ public class DataModRegistry
             _actionBubbleHandlers,
             _talkTopicHandlers,
             _girlTalkHandlers);
-        GameDataModder.Mod(Game.Data, gameDefinitionProvider);
 
+        return true;
+    }
+
+    internal void CompleteApplyDataMods()
+    {
         _dlcDataMods = null;
         _codeDataMods = null;
         _girlDataMods = null;
@@ -135,7 +150,6 @@ public class DataModRegistry
         _girlTalkHandlers = null;
 
         GC.Collect();
-        return true;
     }
 
     public void AddExp(IExpInfo expDisplay)

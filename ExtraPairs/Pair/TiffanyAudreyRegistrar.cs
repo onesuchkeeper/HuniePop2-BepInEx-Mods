@@ -1,7 +1,6 @@
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
-using HpuCutscenes = HuniePopUltimate.Cutscenes;
 using HpuGirls = HuniePopUltimate.Girls;
 
 namespace ExtraPairs.Pair;
@@ -61,14 +60,7 @@ internal static class TiffanyAudreyRegistrar
             IntroRelationshipCutsceneDefinitionID = Ids.Cutscenes.TiffanyAudreyIntro,
             AttractRelationshipCutsceneDefinitionID = Ids.Cutscenes.TiffanyAudreyAttract,
             PreSexRelationshipCutsceneDefinitionID = Ids.Cutscenes.TiffanyAudreyPreSex,
-            PostSexRelationshipCutsceneDefinitionID = Ids.Cutscenes.TiffanyAudreyPostSex,
-
-            SuccessCutsceneDefinitionID = new RelativeId(-1, 2),
-            FailureCutsceneDefinitionID = new RelativeId(-1, 3),
-            CompatibleSuccessCutsceneDefinitionID = new RelativeId(-1, 106),
-            AttractSuccessCutsceneDefinitionID = HpuCutscenes.SuccessAttracted,
-            BonusNewRoundCutsceneDefinitionID = new RelativeId(-1, 9),
-            BonusSuccessCutsceneDefinitionID = HpuCutscenes.BonusRoundSuccess
+            PostSexRelationshipCutsceneDefinitionID = Ids.Cutscenes.TiffanyAudreyPostSex
         });
     }
 }

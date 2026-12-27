@@ -41,10 +41,13 @@ public partial class Plugin : Hp2BaseModPlugin
         _instance = this;
         base.Awake();
 
-        LoadAssets();
-
         ModInterface.Events.PreDataMods += On_PreDataMods;
         ModInterface.Events.PopulateHubOptions += On_PopulateHubOptions;
+    }
+
+    protected override void OnLoading()
+    {
+        LoadAssets();
     }
 
     private void OnDestroy()
@@ -62,6 +65,7 @@ public partial class Plugin : Hp2BaseModPlugin
             return;
         }
 
+        ModInterface.Log.Message($"Loading AssetBundle '{ASSET_BUNDLE_NAME}'...");
         _assetBundle = ModAssetCatalog.GetOrLoadBundle(bundlePath);
         if (_assetBundle == null)
         {
@@ -88,12 +92,15 @@ public partial class Plugin : Hp2BaseModPlugin
         {
             _hologramMaterial.shader = _hologramShader;
         }
+
+        ModInterface.Log.Message("RogueDate: AssetBundle resources loaded.");
     }
 
     private void On_PreDataMods()
     {
         ModInterface.Events.PreDataMods -= On_PreDataMods;
 
+        ModInterface.Log.Message("RogueDate: Registering Holodeck game state and location...");
         ModInterface.DataMod.AddData(GameStateIds.Holodeck, new GameStateHolodeck.Factory());
 
         var bgSpriteInfo = _holodeckBgSprite != null

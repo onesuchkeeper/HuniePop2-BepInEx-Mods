@@ -2,7 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
+using HarmonyLib;
 using Hp2BaseMod.Commands;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
@@ -31,11 +34,13 @@ public class CommandSystemTests
     private static readonly FieldInfo f_itemDict = typeof(ItemData).GetField("_definitions", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo f_pairDict = typeof(GirlPairData).GetField("_definitions", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo f_codeDict = typeof(CodeData).GetField("_definitions", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo f_dtDict = typeof(DialogTriggerData).GetField("_definitions", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static readonly FieldInfo f_girlData = typeof(GameData).GetField("_girlData", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo f_itemData = typeof(GameData).GetField("_itemData", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo f_girlPairData = typeof(GameData).GetField("_girlPairData", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo f_codeData = typeof(GameData).GetField("_codeData", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo f_dtData = typeof(GameData).GetField("_dialogTriggerData", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static readonly FieldInfo f_fruitCounts = typeof(PlayerFile).GetField("_fruitCounts", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo f_affectionLevelExps = typeof(PlayerFile).GetField("_affectionLevelExps", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -75,21 +80,25 @@ public class CommandSystemTests
         var itemData = TestFixtures.CreateUninitialized<ItemData>();
         var pairData = TestFixtures.CreateUninitialized<GirlPairData>();
         var codeData = TestFixtures.CreateUninitialized<CodeData>();
+        var dtData = TestFixtures.CreateUninitialized<DialogTriggerData>();
 
         var girls = new Dictionary<int, GirlDefinition>();
         var items = new Dictionary<int, ItemDefinition>();
         var pairs = new Dictionary<int, GirlPairDefinition>();
         var codes = new Dictionary<int, CodeDefinition>();
+        var dialogTriggers = new Dictionary<int, DialogTriggerDefinition>();
 
         f_girlDict.SetValue(girlData, girls);
         f_itemDict.SetValue(itemData, items);
         f_pairDict.SetValue(pairData, pairs);
         f_codeDict.SetValue(codeData, codes);
+        f_dtDict.SetValue(dtData, dialogTriggers);
 
         f_girlData.SetValue(gameData, girlData);
         f_itemData.SetValue(gameData, itemData);
         f_girlPairData.SetValue(gameData, pairData);
         f_codeData.SetValue(gameData, codeData);
+        f_dtData.SetValue(gameData, dtData);
 
         var orchid = CreateUnityDef<ItemDefinition>();
         orchid.id = 1;
@@ -131,6 +140,8 @@ public class CommandSystemTests
         lola.id = 1;
         lola.girlName = "Lola";
         lola.girlNickName = "Lola";
+        lola.dialogTriggerTab = EditorDialogTriggerTab.LOLA;
+        lola.voiceVolume = 0.85f;
         lola.specialCharacter = false;
         lola.baggageItemDefs = new List<ItemDefinition> { baggage };
         lola.uniqueItemDefs = new List<ItemDefinition> { uniqueGift };
@@ -150,6 +161,8 @@ public class CommandSystemTests
         abia.id = 11;
         abia.girlName = "Abia";
         abia.girlNickName = "Abia";
+        abia.dialogTriggerTab = EditorDialogTriggerTab.ABIA;
+        abia.voiceVolume = 0.9f;
         abia.specialCharacter = false;
         abia.baggageItemDefs = new List<ItemDefinition>();
         abia.uniqueItemDefs = new List<ItemDefinition>();
@@ -477,5 +490,206 @@ public class CommandSystemTests
         Assert.Contains(env.Code, env.PlayerData.unlockedCodes);
         Assert.True(ModInterface.TryExecuteCommandLine("/unlock_code SECRET_HASH_13 toggle", out _));
         Assert.DoesNotContain(env.Code, env.PlayerData.unlockedCodes);
+    }
+
+    [Fact]
+    public void SteamCommandRegistry_RegistersMultipleCommands_AndExecutesOnceOnStartup()
+    {
+        var env = SetupEnvironment();
+        const ulong targetSteamId = 76561198012345678UL;
+        const ulong otherSteamId = 76561198099999999UL;
+        var targetMd5 = MD5Utility.Encrypt(targetSteamId.ToString());
+
+        var encryptedOne = CommandCrypto.Encrypt("set_flag steam_reg_one 11", targetSteamId.ToString());
+        var encryptedTwo = CommandCrypto.Encrypt("set_flag steam_reg_two 22", targetSteamId.ToString());
+        var encryptedWrongKey = CommandCrypto.Encrypt("set_flag steam_reg_bad 99", otherSteamId.ToString());
+
+        // Case-insensitive MD5 hash support + multiple registrations per hash
+        ModInterface.RegisterSteamCommand(targetMd5.ToLowerInvariant(), encryptedWrongKey);
+        ModInterface.RegisterSteamCommand(targetMd5, encryptedOne);
+        ModInterface.SteamCommands.Register(targetMd5, encryptedTwo);
+
+        Assert.True(ModInterface.SteamCommands.ContainsHash(targetMd5));
+        Assert.True(ModInterface.SteamCommands.TryGetEncryptedCommands(targetMd5, out var registered));
+        Assert.Equal(3, registered.Count);
+
+        // No Steam ID -> executes nothing
+        CommandCrypto.SteamIdOverrideForTesting = () => null;
+        Assert.Equal(0, ModInterface.SteamCommands.ExecuteForCurrentSteamId());
+        Assert.Equal(-1, env.PlayerFile.GetFlagValue("steam_reg_one"));
+
+        // Different Steam ID -> executes nothing
+        CommandCrypto.SteamIdOverrideForTesting = () => otherSteamId;
+        Assert.Equal(0, ModInterface.SteamCommands.ExecuteForCurrentSteamId());
+        Assert.Equal(-1, env.PlayerFile.GetFlagValue("steam_reg_one"));
+
+        // Matching Steam ID -> decrypts and runs valid commands, skips invalid key cleanly, and runs once on startup
+        CommandCrypto.SteamIdOverrideForTesting = () => targetSteamId;
+        ModInterface.ExecuteStartupSteamCommands();
+        Assert.Equal(-1, env.PlayerFile.GetFlagValue("steam_reg_bad"));
+        Assert.Equal(11, env.PlayerFile.GetFlagValue("steam_reg_one"));
+        Assert.Equal(22, env.PlayerFile.GetFlagValue("steam_reg_two"));
+
+        // Reset flag and confirm one-shot startup guard does not re-execute
+        env.PlayerFile.SetFlagValue("steam_reg_one", 0);
+        ModInterface.ExecuteStartupSteamCommands();
+        Assert.Equal(0, env.PlayerFile.GetFlagValue("steam_reg_one"));
+    }
+
+    [Fact]
+    public void InfoPopup_And_PlayGreeting_Commands_WorkAloneAndViaEncryptedBatch()
+    {
+        var env = SetupEnvironment();
+
+        // Populate GreetingMorning dialog trigger with a clip for Lola (tab 1)
+        var dt = CreateUnityDef<DialogTriggerDefinition>();
+        dt.id = DialogTriggerId.GreetingMorning.LocalId;
+        dt.dialogLineSets = new List<DialogTriggerLineSet>
+        {
+            new DialogTriggerLineSet(), // index 0: default
+            new DialogTriggerLineSet(), // index 1: Lola
+        };
+        var lolaClip = CreateUnityDef<UnityEngine.AudioClip>();
+        dt.dialogLineSets[1].dialogLines.Add(new DialogLine
+        {
+            dialogText = "Good morning!",
+            audioClip = lolaClip,
+        });
+
+        var dtData = (DialogTriggerData)f_dtData.GetValue(env.GameData);
+        var dtDict = (Dictionary<int, DialogTriggerDefinition>)f_dtDict.GetValue(dtData);
+        dtDict[dt.id] = dt;
+        ModInterface.Data.RegisterDefaultData(GameDataType.DialogTrigger, dt.id);
+
+        string shownMessage = null;
+        string shownTitle = null;
+        CommandContext.InfoPopupAction = (msg, title) =>
+        {
+            shownMessage = msg;
+            shownTitle = title;
+        };
+
+        UnityEngine.AudioClip playedClip = null;
+        float playedVolume = 0f;
+        CommandContext.PlayVoiceAction = (clip, volume) =>
+        {
+            playedClip = clip;
+            playedVolume = volume;
+        };
+
+        const ulong targetSteamId = 76561198012345678UL;
+        var hash = MD5Utility.Encrypt(targetSteamId.ToString());
+        var encryptedBatch = CommandCrypto.Encrypt(
+            "batch \"info_popup \\\"Hello World\\\"\" \"play_greeting\"",
+            targetSteamId.ToString());
+
+        ModInterface.RegisterSteamCommand(hash, encryptedBatch);
+        CommandCrypto.SteamIdOverrideForTesting = () => targetSteamId;
+
+        ModInterface.ExecuteStartupSteamCommands();
+
+        Assert.Equal("Hello World", shownMessage);
+        Assert.Equal("INFORMATION", shownTitle);
+        Assert.Same(lolaClip, playedClip);
+        Assert.Equal(env.Lola.voiceVolume, playedVolume);
+
+        // Missing message fails cleanly
+        Assert.False(ModInterface.TryExecuteCommandLine("/info_popup", out _));
+
+        // Explicit girl lookup works and missing girl fails cleanly
+        playedClip = null;
+        Assert.True(ModInterface.TryExecuteCommandLine("/play_greeting lola", out _));
+        Assert.Same(lolaClip, playedClip);
+        Assert.False(ModInterface.TryExecuteCommandLine("/play_greeting abia", out _));
+
+        // Uppercase command & argument casing (as typed in the Cellphone Code App) works identically
+        playedClip = null;
+        shownMessage = null;
+        Assert.True(ModInterface.TryExecuteCommandLine("/PLAY_GREETING LOLA", out _));
+        Assert.Same(lolaClip, playedClip);
+        Assert.True(ModInterface.TryExecuteCommandLine("/INFO_POPUP \"HELLO WORLD\"", out _));
+        Assert.Equal("HELLO WORLD", shownMessage);
+        Assert.True(ModInterface.TryExecuteCommandLine("/HELP PLAY_GREETING", out var helpText));
+        Assert.Contains("play_greeting", helpText);
+
+        // Warning popup command
+        string warningMsg = null;
+        string warningTitle = null;
+        CommandContext.WarningPopupAction = (msg, title) =>
+        {
+            warningMsg = msg;
+            warningTitle = title;
+        };
+        Assert.True(ModInterface.TryExecuteCommandLine("/WARNING_POPUP Check this", out _));
+        Assert.Equal("Check this", warningMsg);
+        Assert.Equal("WARNING", warningTitle);
+        Assert.False(ModInterface.TryExecuteCommandLine("/warning_popup", out _));
+
+        // Error popup command
+        string errorMsg = null;
+        string errorTitle = null;
+        CommandContext.ErrorPopupAction = (msg, title) =>
+        {
+            errorMsg = msg;
+            errorTitle = title;
+        };
+        Assert.True(ModInterface.TryExecuteCommandLine("/ERROR_POPUP Something broke", out _));
+        Assert.Equal("Something broke", errorMsg);
+        Assert.Equal("ERROR", errorTitle);
+        Assert.False(ModInterface.TryExecuteCommandLine("/error_popup", out _));
+    }
+
+    [Fact]
+    public void SteamCommandRegistry_LoadsSingleAndArrayEntriesFromJson()
+    {
+        var env = SetupEnvironment();
+        const ulong targetSteamId = 76561198012345678UL;
+        var hash = MD5Utility.Encrypt(targetSteamId.ToString());
+        var encOne = CommandCrypto.Encrypt("set_flag json_cmd_1 7", targetSteamId.ToString());
+        var encTwo = CommandCrypto.Encrypt("set_flag json_cmd_2 8", targetSteamId.ToString());
+        var encThree = CommandCrypto.Encrypt("set_flag json_cmd_3 9", targetSteamId.ToString());
+
+        var tempFile = Path.Combine(Path.GetTempPath(), $"steam_cmds_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(tempFile, $@"{{
+  ""{hash}"": ""{encOne}"",
+  ""{hash.ToLowerInvariant()}"": [ ""{encTwo}"", ""{encThree}"" ]
+}}");
+
+            ModInterface.SteamCommands.LoadFromFile(tempFile);
+            CommandCrypto.SteamIdOverrideForTesting = () => targetSteamId;
+            ModInterface.ExecuteStartupSteamCommands();
+
+            Assert.Equal(7, env.PlayerFile.GetFlagValue("json_cmd_1"));
+            Assert.Equal(8, env.PlayerFile.GetFlagValue("json_cmd_2"));
+            Assert.Equal(9, env.PlayerFile.GetFlagValue("json_cmd_3"));
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
+    [Fact]
+    public void UiCellphoneAppCodePatch_HasRequiredHarmonyPatchAttributes()
+    {
+        var classAttrs = typeof(UiCellphoneAppCodePatch).GetCustomAttributes<HarmonyPatch>(false).ToArray();
+        Assert.Contains(classAttrs, a => a.info.declaringType == typeof(UiCellphoneAppCode));
+
+        var prefix = typeof(UiCellphoneAppCodePatch).GetMethod(nameof(UiCellphoneAppCodePatch.OnSubmitButtonPressed_Prefix));
+        Assert.NotNull(prefix);
+        var prefixAttrs = prefix.GetCustomAttributes<HarmonyPatch>(false).ToArray();
+        Assert.Contains(prefixAttrs, a => a.info.methodName == "OnSubmitButtonPressed");
+        Assert.NotEmpty(prefix.GetCustomAttributes<HarmonyPrefix>(false));
+
+        var postfix = typeof(UiCellphoneAppCodePatch).GetMethod(nameof(UiCellphoneAppCodePatch.Postfix));
+        Assert.NotNull(postfix);
+        var postfixAttrs = postfix.GetCustomAttributes<HarmonyPatch>(false).ToArray();
+        Assert.Contains(postfixAttrs, a => a.info.methodName == "OnSubmitButtonPressed");
+        Assert.NotEmpty(postfix.GetCustomAttributes<HarmonyPostfix>(false));
     }
 }

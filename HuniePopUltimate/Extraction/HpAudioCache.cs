@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -24,6 +25,11 @@ public class HpAudioCache
 
     private readonly AudioPcmCacheReader _reader;
 
+    private HpAudioCache(AudioPcmCacheReader reader)
+    {
+        _reader = reader;
+    }
+
     /// <param name="cacheFilePath">
     /// Path to the .pcmx cache file. If it already exists on disk it is opened
     /// directly (fast path). Otherwise every Ogg clip found in
@@ -40,8 +46,83 @@ public class HpAudioCache
             return;
         }
 
-        HpDebugLog.AudioMessage("Cache not found - decoding all Ogg clips…");
+        HpDebugLog.AudioMessage("Cache not found - decoding all Ogg clips...");
+        var requests = CollectOggRequests(serializedFiles);
+        if (requests.Count == 0)
+        {
+            HpDebugLog.AudioWarning("No Ogg clips found - cache not written.");
+            return;
+        }
 
+        HpDebugLog.AudioMessage($"Decoding {requests.Count} Ogg audio clips...");
+        var sw = Stopwatch.StartNew();
+        _reader = AudioPcmCache.Build(
+            requests,
+            cacheFilePath,
+            SampleEncoding.PCM16,
+            (index, total, clipLabel) => HpDebugLog.AudioMessage($"Converting [{index}/{total}]: {clipLabel}"));
+        sw.Stop();
+
+        HpDebugLog.AudioMessage($"Done in {sw.Elapsed.TotalSeconds:F2}s ({sw.ElapsedMilliseconds:N0} ms)");
+        HpDebugLog.AudioMessage($"Cache written to: {cacheFilePath}");
+    }
+
+    public static IEnumerator CreateSteps(
+        string cacheFilePath,
+        IEnumerable<SerializedFile> serializedFiles,
+        Action<string> setStatus,
+        Stopwatch frameTimer,
+        int frameBudgetMs,
+        Action<HpAudioCache> onReady)
+    {
+        if (File.Exists(cacheFilePath))
+        {
+            HpDebugLog.AudioMessage($"Loading existing cache: {cacheFilePath}");
+            var reader = new AudioPcmCacheReader(cacheFilePath);
+            HpDebugLog.AudioMessage($"{reader.Count} entries loaded.");
+            onReady?.Invoke(new HpAudioCache(reader));
+            yield break;
+        }
+
+        HpDebugLog.AudioMessage("Cache not found - decoding all Ogg clips...");
+        var requests = CollectOggRequests(serializedFiles);
+        if (requests.Count == 0)
+        {
+            HpDebugLog.AudioWarning("No Ogg clips found - cache not written.");
+            onReady?.Invoke(new HpAudioCache((AudioPcmCacheReader)null));
+            yield break;
+        }
+
+        HpDebugLog.AudioMessage($"Decoding {requests.Count} Ogg audio clips...");
+        var sw = Stopwatch.StartNew();
+        AudioPcmCacheReader builtReader = null;
+
+        var buildSteps = AudioPcmCache.BuildSteps(
+            requests,
+            cacheFilePath,
+            SampleEncoding.PCM16,
+            (index, total, clipLabel) =>
+            {
+                HpDebugLog.AudioMessage($"Converting [{index}/{total}]: {clipLabel}");
+                setStatus?.Invoke($"HuniePopUltimate: Converting audio ({index}/{total}) {clipLabel}");
+            },
+            frameTimer,
+            frameBudgetMs,
+            r => builtReader = r);
+
+        while (buildSteps.MoveNext())
+        {
+            yield return buildSteps.Current;
+        }
+
+        sw.Stop();
+        HpDebugLog.AudioMessage($"Done in {sw.Elapsed.TotalSeconds:F2}s ({sw.ElapsedMilliseconds:N0} ms)");
+        HpDebugLog.AudioMessage($"Cache written to: {cacheFilePath}");
+        onReady?.Invoke(new HpAudioCache(builtReader));
+    }
+
+    private static List<AudioPcmCache.CacheBuildRequest> CollectOggRequests(IEnumerable<SerializedFile> serializedFiles)
+    {
         var requests = new List<AudioPcmCache.CacheBuildRequest>();
 
         foreach (var file in serializedFiles)
@@ -51,28 +132,20 @@ public class HpAudioCache
                 if (kvp.Value is not AudioClip ac) continue;
                 if (ac.m_Type != FMODSoundType.OGGVORBIS) continue;
 
+                var clipName = string.IsNullOrWhiteSpace(ac.m_Name)
+                    ? $"AudioClip_{kvp.Key}"
+                    : ac.m_Name;
+
                 requests.Add(new AudioPcmCache.CacheBuildRequest
                 {
                     Key = AudioPcmCache.MakeKey(file, kvp.Key),
+                    Name = $"{file.fileName}/{clipName}",
                     AudioData = ac.m_AudioData,
                 });
             }
         }
 
-        if (requests.Count == 0)
-        {
-            HpDebugLog.AudioWarning("No Ogg clips found - cache not written.");
-            return;
-        }
-
-        HpDebugLog.AudioMessage($"Decoding {requests.Count} clips…");
-
-        var sw = Stopwatch.StartNew();
-        _reader = AudioPcmCache.Build(requests, cacheFilePath, SampleEncoding.PCM16);
-        sw.Stop();
-
-        HpDebugLog.AudioMessage($"Done in {sw.Elapsed.TotalSeconds:F2}s ({sw.ElapsedMilliseconds:N0} ms)");
-        HpDebugLog.AudioMessage($"Cache written to: {cacheFilePath}");
+        return requests;
     }
 
     /// <summary>

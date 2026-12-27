@@ -50,6 +50,7 @@ public static class UiPrefabs
     /// <summary>Loads the sprites from the asset bundle and the charms for the base game girls.</summary>
     public static void InitExternals(AssetBundle assetBundle)
     {
+        ModInterface.Log.Message("SingleDate: Loading UI sprites from AssetBundle...");
         _singleUiAppPairSlotBg = assetBundle.LoadAsset<Sprite>("ui_app_pairs_pair_bg");
         _singleUiAppPairSlotBgOver = assetBundle.LoadAsset<Sprite>("ui_app_pairs_pair_bg_over");
         _sensitivityIcon = assetBundle.LoadAsset<Sprite>("ui_app_pair_icon_sensitivity");
@@ -58,6 +59,7 @@ public static class UiPrefabs
 
         if (Directory.Exists(_charmsDir))
         {
+            ModInterface.Log.Message("SingleDate: Loading/caching Digital Art Collection girl charms...");
             Plugin.SetGirlCharm(Hp2BaseMod.GirlId.Abia, GetCharmSprite("Abia"));
             Plugin.SetGirlCharm(Hp2BaseMod.GirlId.Ashley, GetCharmSprite("Ashley"));
             Plugin.SetGirlCharm(Hp2BaseMod.GirlId.Brooke, GetCharmSprite("Brooke"));
@@ -73,6 +75,11 @@ public static class UiPrefabs
             Plugin.SetGirlCharm(Hp2BaseMod.GirlId.Polly, GetCharmSprite("Polly"));
             Plugin.SetGirlCharm(Hp2BaseMod.GirlId.Sarah, GetCharmSprite("Sarah"));
             Plugin.SetGirlCharm(Hp2BaseMod.GirlId.Zoey, GetCharmSprite("Zoey"));
+            ModInterface.Log.Message("SingleDate: Loaded 15 girl charm sprites.");
+        }
+        else
+        {
+            ModInterface.Log.Message("SingleDate: Digital Art Collection Charms directory not found; using default charm.");
         }
 
         _defaultCharmSprite = assetBundle.LoadAsset<Sprite>("DefaultCharm");

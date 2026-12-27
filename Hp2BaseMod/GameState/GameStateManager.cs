@@ -35,7 +35,9 @@ public class GameStateManager
         var previousStateName = prevStateId?.ToString() ?? "NONE";
         _currentState?.Dispose();
 
-        _currentState = ModInterface.GameData.GameStates.Create(payload);
+        _currentState = payload is GameStateLoading.Payload && ModInterface.GameData == null
+            ? new GameStateLoading()
+            : ModInterface.GameData.GameStates.Create(payload);
 
         if (_currentState == null)
         {

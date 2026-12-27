@@ -176,15 +176,18 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
     
     private void DummyBaggage(RelativeId id)
     {
+        var readableName = $"HPU_DummyBaggage_{GirlAssetFileName}_{id.LocalId}";
+
         ModInterface.DataMod.AddDataMod(new AilmentDataMod(id, InsertStyle.append)
         {
+            Name = readableName,
             ItemDefinitionID = id,
             ScriptedAilmentFactory = (Ailment) => new DummyAilment(),
         });
 
         ModInterface.DataMod.AddDataMod(new CutsceneDataMod(id, InsertStyle.append)
         {
-            Name = $"HPU_DummyBaggage_{GirlAssetFileName}_{id.LocalId}",
+            Name = readableName,
             Steps = new List<IGameDefinitionInfo<CutsceneStepSubDefinition>>()
         });
     }
@@ -196,10 +199,30 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
     /// </summary>
     protected void SetCellphoneImages(AssetBundle assetBundle)
     {
-        _mod.CellphonePortrait = new SpriteInfoSprite(assetBundle.LoadAsset<Sprite>($"ui_girl_portrait_{GirlAssetFileName}"));
-        _mod.CellphoneHead = new SpriteInfoSprite(assetBundle.LoadAsset<Sprite>($"{GirlAssetFileName}_cellphoneHead"));
-        _mod.CellphoneMiniHead = new SpriteInfoSprite(assetBundle.LoadAsset<Sprite>($"{GirlAssetFileName}_cellphoneHeadMini"));
-        _setCharmSprite?.Invoke(_mod.Id, assetBundle.LoadAsset<Sprite>($"charm_{GirlAssetFileName}"));
+        var girlPrefix = $"HPU_{Girls.IdToName(GirlId)}";
+
+        _mod.CellphonePortrait = CreateNamedBundleSprite(assetBundle, $"ui_girl_portrait_{GirlAssetFileName}", $"{girlPrefix}_CellphonePortrait");
+        _mod.CellphoneHead = CreateNamedBundleSprite(assetBundle, $"{GirlAssetFileName}_cellphoneHead", $"{girlPrefix}_CellphoneHead");
+        _mod.CellphoneMiniHead = CreateNamedBundleSprite(assetBundle, $"{GirlAssetFileName}_cellphoneHeadMini", $"{girlPrefix}_CellphoneMiniHead");
+
+        var charmSprite = assetBundle.LoadAsset<Sprite>($"charm_{GirlAssetFileName}");
+        if (charmSprite != null)
+        {
+            charmSprite.name = $"{girlPrefix}_Charm";
+            _setCharmSprite?.Invoke(_mod.Id, charmSprite);
+        }
+    }
+
+    private static IGameDefinitionInfo<Sprite> CreateNamedBundleSprite(AssetBundle assetBundle, string assetName, string readableName)
+    {
+        var sprite = assetBundle.LoadAsset<Sprite>(assetName);
+        if (sprite == null)
+        {
+            ModInterface.Log.Warning($"HuniePopUltimate: Missing bundle sprite '{assetName}'");
+            return null;
+        }
+
+        return new NamedSpriteDefinition(readableName, new SpriteInfoSprite(sprite));
     }
 
     /// <summary>
@@ -224,7 +247,7 @@ public abstract class GirlConfiguratorBase : IGirlConfigurator
             ItemGiftHandlerId = Hp2BaseMod.ItemGiftHandlerId.Shoes,
             EnergyDefinitionID = ItemEnergyId,
             GirlDefinitionID = GirlId,
-            ItemSpriteInfo = new SpriteInfoSprite(assetBundle.LoadAsset<Sprite>($"{GirlAssetFileName}_shoes_{index}")),
+            ItemSpriteInfo = CreateNamedBundleSprite(assetBundle, $"{GirlAssetFileName}_shoes_{index}", $"HPU_{Girls.IdToName(GirlId)}_Shoes_{itemName}"),
             StoreCost = 4,
             StoreSectionPreference = true,
             AffectionId = _mod.FavoriteAffectionId,

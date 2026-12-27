@@ -252,16 +252,20 @@ public class HpLocationExtractor
         }
         else
         {
-            var blurBg = new SpriteInfoSprite(_assetBundle.LoadAsset<UnityEngine.Sprite>($"{locationName}_blur"));
+            var blurSprite = _assetBundle.LoadAsset<UnityEngine.Sprite>($"{locationName}_blur");
 
-            if (blurBg == null)
+            if (blurSprite == null)
             {
                 ModInterface.Log.Warning($"Ultimate missing blurBg for {locationName}");
                 locationMod.Backgrounds = [defaultBg, defaultBg];
             }
             else
             {
-                locationMod.Backgrounds = [defaultBg, blurBg];
+                locationMod.Backgrounds =
+                [
+                    defaultBg,
+                    new NamedSpriteDefinition($"HPU_{locationName}_Background_Blur", new SpriteInfoSprite(blurSprite))
+                ];
             }
         }
     }

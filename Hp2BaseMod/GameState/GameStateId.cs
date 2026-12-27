@@ -7,4 +7,5 @@ public static class GameStateId
     public static RelativeId Hub { get; } = new RelativeId(-1, 5);
     public static RelativeId Special { get; } = new RelativeId(-1, 6);
     public static RelativeId Title { get; } = new RelativeId(-1, 7);
+    public static RelativeId Loading { get; } = new RelativeId(-1, 8);
 }

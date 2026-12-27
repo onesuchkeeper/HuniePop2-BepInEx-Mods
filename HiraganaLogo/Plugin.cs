@@ -17,7 +17,11 @@ public partial class Plugin : Hp2BaseModPlugin
     protected override void Awake()
     {
         base.Awake();
+    }
 
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits and Hiragana title logo...");
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
             (
                 TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "silverwoodwork_credits_art.png"), true),

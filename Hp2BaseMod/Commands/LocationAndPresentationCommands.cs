@@ -1,6 +1,7 @@
 // Hp2BaseMod 2026, By OneSuchKeeper
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -356,6 +357,240 @@ public class SetVolumeCommand : ICommand
 
         Game.Manager?.Audio?.Refresh();
         result = $"Set {inputs[0].ToLowerInvariant()} volume to {clamped}.";
+        return true;
+    }
+}
+
+/// <summary>
+/// Displays an information popup dialog window.
+/// </summary>
+public class InfoPopupCommand : ICommand
+{
+    /// <inheritdoc/>
+    public string Name => "info_popup";
+
+    /// <inheritdoc/>
+    public string Help => "Usage: /info_popup <message...>. Displays an information popup window.";
+
+    /// <inheritdoc/>
+    public bool Invoke(string[] inputs, out string result)
+    {
+        if (inputs == null || inputs.Length == 0)
+        {
+            result = "Expected a message to display.";
+            return false;
+        }
+
+        var message = string.Join(" ", inputs);
+        CommandContext.ShowInfoPopup(message, "INFORMATION");
+        result = $"Displayed info popup: \"{message}\"";
+        return true;
+    }
+}
+
+/// <summary>
+/// Displays a warning popup dialog window.
+/// </summary>
+public class WarningPopupCommand : ICommand
+{
+    /// <inheritdoc/>
+    public string Name => "warning_popup";
+
+    /// <inheritdoc/>
+    public string Help => "Usage: /warning_popup <message...>. Displays a warning popup window.";
+
+    /// <inheritdoc/>
+    public bool Invoke(string[] inputs, out string result)
+    {
+        if (inputs == null || inputs.Length == 0)
+        {
+            result = "Expected a message to display.";
+            return false;
+        }
+
+        var message = string.Join(" ", inputs);
+        CommandContext.ShowWarningPopup(message, "WARNING");
+        result = $"Displayed warning popup: \"{message}\"";
+        return true;
+    }
+}
+
+/// <summary>
+/// Displays an error popup dialog window.
+/// </summary>
+public class ErrorPopupCommand : ICommand
+{
+    /// <inheritdoc/>
+    public string Name => "error_popup";
+
+    /// <inheritdoc/>
+    public string Help => "Usage: /error_popup <message...>. Displays an error popup window.";
+
+    /// <inheritdoc/>
+    public bool Invoke(string[] inputs, out string result)
+    {
+        if (inputs == null || inputs.Length == 0)
+        {
+            result = "Expected a message to display.";
+            return false;
+        }
+
+        var message = string.Join(" ", inputs);
+        CommandContext.ShowErrorPopup(message, "ERROR");
+        result = $"Displayed error popup: \"{message}\"";
+        return true;
+    }
+}
+
+/// <summary>
+/// Plays a random greeting voiceline from a random girl (or a specified girl).
+/// Works even on the title screen without an active game session or doll.
+/// </summary>
+public class PlayGreetingCommand : ICommand
+{
+    private static readonly RelativeId[] GREETING_TRIGGER_IDS =
+    {
+        DialogTriggerId.GreetingMorning,
+        DialogTriggerId.GreetingAfternoon,
+        DialogTriggerId.GreetingEvening,
+        DialogTriggerId.GreetingNight,
+        DialogTriggerId.DateGreeting,
+        DialogTriggerId.HubGreeting,
+    };
+
+    /// <inheritdoc/>
+    public string Name => "play_greeting";
+
+    /// <inheritdoc/>
+    public string Help => "Usage: /play_greeting [girl]. Plays a random greeting voiceline from a random girl.";
+
+    /// <inheritdoc/>
+    public bool Invoke(string[] inputs, out string result)
+    {
+        if (inputs != null && inputs.Length > 1)
+        {
+            result = "Expected 0 or 1 arguments: [girl]";
+            return false;
+        }
+
+        if (!CommandContext.TryGetGameData(out var gameData, out result))
+        {
+            return false;
+        }
+
+        var candidates = new List<(RelativeId Id, GirlDefinition Girl)>();
+        if (inputs != null && inputs.Length == 1)
+        {
+            if (!CommandLookup.TryFindGirl(inputs[0], out var targetGirl, out result))
+            {
+                return false;
+            }
+
+            if (ModInterface.Data.TryGetDataId(GameDataType.Girl, targetGirl.id, out var targetId))
+            {
+                candidates.Add((targetId, targetGirl));
+            }
+            else
+            {
+                candidates.Add((new RelativeId(-1, targetGirl.id), targetGirl));
+            }
+        }
+        else
+        {
+            foreach (var girlId in ModInterface.Data.GetIds(GameDataType.Girl))
+            {
+                var girl = gameData.GetGirl(girlId);
+                if (girl != null)
+                {
+                    candidates.Add((girlId, girl));
+                }
+            }
+        }
+
+        var greetingTriggers = new List<DialogTriggerDefinition>(GREETING_TRIGGER_IDS.Length);
+        for (var i = 0; i < GREETING_TRIGGER_IDS.Length; i++)
+        {
+            if (ModInterface.Data.TryGetRuntimeDataId(GameDataType.DialogTrigger, GREETING_TRIGGER_IDS[i], out var triggerRuntimeId)
+                && gameData.GetDefinition(GameDataType.DialogTrigger, triggerRuntimeId) is DialogTriggerDefinition trigger
+                && trigger.dialogLineSets != null)
+            {
+                greetingTriggers.Add(trigger);
+            }
+        }
+
+        var isFemale = CommandContext.TryGetPlayerFile(out var playerFile, out _)
+            && playerFile.settingGender == SettingGender.FEMALE;
+
+        var eligible = new List<(GirlDefinition Girl, List<AudioClip> Clips)>();
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var (girlId, girl) = candidates[i];
+            if (!ExpandedGirlDefinition.DialogTriggerIndexes.TryGetIndex(girlId, out var slotIndex))
+            {
+                slotIndex = (int)girl.dialogTriggerTab;
+            }
+
+            if (slotIndex <= 0)
+            {
+                continue;
+            }
+
+            var clips = new List<AudioClip>();
+            for (var t = 0; t < greetingTriggers.Count; t++)
+            {
+                var lineSets = greetingTriggers[t].dialogLineSets;
+                if (slotIndex >= lineSets.Count)
+                {
+                    continue;
+                }
+
+                var lines = lineSets[slotIndex]?.dialogLines;
+                if (lines == null)
+                {
+                    continue;
+                }
+
+                for (var l = 0; l < lines.Count; l++)
+                {
+                    var line = lines[l];
+                    if (line == null)
+                    {
+                        continue;
+                    }
+
+                    var clip = (line.yuri && isFemale && line.yuriAudioClip != null)
+                        ? line.yuriAudioClip
+                        : (line.audioClip ?? line.yuriAudioClip);
+
+                    if (clip != null && !clips.Contains(clip))
+                    {
+                        clips.Add(clip);
+                    }
+                }
+            }
+
+            if (clips.Count > 0)
+            {
+                eligible.Add((girl, clips));
+            }
+        }
+
+        if (eligible.Count == 0)
+        {
+            result = "No greeting voicelines are available.";
+            return false;
+        }
+
+        var chosen = eligible[CommandContext.NextRandomInt(eligible.Count)];
+        var chosenClip = chosen.Clips[CommandContext.NextRandomInt(chosen.Clips.Count)];
+        var volume = chosen.Girl.voiceVolume > 0f ? chosen.Girl.voiceVolume : 1f;
+
+        if (!CommandContext.TryPlayVoice(chosenClip, volume, out result))
+        {
+            return false;
+        }
+
+        result = $"Played greeting voiceline for {chosen.Girl.girlName}.";
         return true;
     }
 }

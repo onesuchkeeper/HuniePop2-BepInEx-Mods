@@ -1393,15 +1393,17 @@ public sealed class CustomDateOverlay : MonoBehaviour
         var outfitChoices = new List<(RelativeId id, string label)>();
         for (int i = 0; i < outfits.Count; i++)
         {
+            if (outfits[i] == null) continue;
             var oId = gExp != null && gExp.OutfitLookup.TryGetId(i, out var r) ? r : new RelativeId(-1, i);
-            outfitChoices.Add((oId, $"[{oId}] {outfits[i]?.outfitName ?? $"Outfit #{i}"}"));
+            outfitChoices.Add((oId, $"[{oId}] {outfits[i].outfitName ?? $"Outfit #{i}"}"));
         }
 
         var hairChoices = new List<(RelativeId id, string label)>();
         for (int i = 0; i < hairs.Count; i++)
         {
+            if (hairs[i] == null) continue;
             var hId = gExp != null && gExp.HairstyleLookup.TryGetId(i, out var r) ? r : new RelativeId(-1, i);
-            hairChoices.Add((hId, $"[{hId}] {hairs[i]?.hairstyleName ?? $"Hair #{i}"}"));
+            hairChoices.Add((hId, $"[{hId}] {hairs[i].hairstyleName ?? $"Hair #{i}"}"));
         }
 
         EditorUiHelpers.BuildRelativeIdDropdown(parent, "  Custom Outfit:", charSetup.CustomOutfitId, outfitChoices, id => charSetup.CustomOutfitId = id, true, 165f);

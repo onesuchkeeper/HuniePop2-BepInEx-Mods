@@ -15,6 +15,8 @@ namespace Hp2BaseMod.GameDataInfo;
 /// </summary>
 public class AilmentDataMod : DataMod, IGameDataMod<AilmentDefinition>
 {
+    public string Name;
+
     public RelativeId? ItemDefinitionID;
 
     public bool? PersistentFlags;
@@ -59,6 +61,7 @@ public class AilmentDataMod : DataMod, IGameDataMod<AilmentDefinition>
     internal AilmentDataMod(AilmentDefinition def)
         : base(new RelativeId(def), InsertStyle.replace, 0)
     {
+        Name = def.name;
         PersistentFlags = def.persistentFlags;
         EnableType = def.enableType;
         EnableTriggerIndex = def.enableTriggerIndex;
@@ -79,6 +82,11 @@ public class AilmentDataMod : DataMod, IGameDataMod<AilmentDefinition>
     /// <inheritdoc/>
     public void SetData(AilmentDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider)
     {
+        if (!string.IsNullOrWhiteSpace(Name))
+        {
+            def.name = Name;
+        }
+
         ValidatedSet.SetValue(ref def.persistentFlags, PersistentFlags);
         ValidatedSet.SetValue(ref def.enableType, EnableType);
         ValidatedSet.SetValue(ref def.enableTriggerIndex, EnableTriggerIndex);

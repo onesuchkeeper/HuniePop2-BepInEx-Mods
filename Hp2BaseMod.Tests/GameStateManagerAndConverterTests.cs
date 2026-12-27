@@ -121,6 +121,39 @@ public class GameStateManagerAndConverterTests
     }
 
     [Fact]
+    public void GameStateLoading_CanBeEnteredBeforeGameDataInitialized()
+    {
+        ModInterface.ResetForTesting();
+        Assert.Null(ModInterface.GameData);
+        Assert.False(ModInterface.IsDataLoaded);
+
+        ModInterface.GameState.ChangeState(new GameStateLoading.Payload());
+
+        Assert.NotNull(ModInterface.GameState.CurrentState);
+        Assert.Equal(GameStateId.Loading, ModInterface.GameState.CurrentState.Id);
+        Assert.IsType<GameStateLoading>(ModInterface.GameState.CurrentState);
+    }
+
+    [Fact]
+    public void ModLog_RecordsRecentLinesAndRaisesLogWritten()
+    {
+        var log = new ModLog("Hp2BaseMod.TestLog");
+        var streamed = new List<string>();
+        log.LogWritten += line => streamed.Add(line);
+
+        log.Message("Hello log");
+        log.Warning("Careful");
+        log.SaveChange("Cleaned item");
+
+        var recent = log.GetRecentLines();
+        Assert.Equal(3, recent.Length);
+        Assert.Equal(recent, streamed);
+        Assert.Contains("Hello log", recent[0]);
+        Assert.Contains("WARNING", recent[1]);
+        Assert.Contains("SAVE_CHANGE", recent[2]);
+    }
+
+    [Fact]
     public void GameStatePayloadConverter_RoundTripsAndHandlesUnknownOrUnregistered()
     {
         SetupRegistry(out _);

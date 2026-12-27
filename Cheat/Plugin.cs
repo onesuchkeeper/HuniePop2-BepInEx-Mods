@@ -85,13 +85,18 @@ public partial class Plugin : Hp2BaseModPlugin
 
         // Register custom scripted cheat ailment
         _cheatAilmentId = new RelativeId(this.ModId, 0);
+
+        ModInterface.Events.PrePuzzleStart += On_PrePuzzleStart;
+        ModInterface.Events.PreTalkWith += On_PreTalkWith;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering Cheat ailment data mod...");
         ModInterface.DataMod.AddDataMod(new AilmentDataMod(_cheatAilmentId, InsertStyle.append)
         {
             ScriptedAilmentFactory = (ailment) => new CheatAilment()
         });
-
-        ModInterface.Events.PrePuzzleStart += On_PrePuzzleStart;
-        ModInterface.Events.PreTalkWith += On_PreTalkWith;
     }
 
     private void OnDestroy()

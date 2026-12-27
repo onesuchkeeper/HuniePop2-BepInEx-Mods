@@ -244,7 +244,12 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
         var leftMode = leftSetup?.StyleMode ?? PuzzleStyleMode.Auto;
         var rightMode = rightSetup?.StyleMode ?? PuzzleStyleMode.Auto;
 
-        if (args.GirlPair != null && leftMode == PuzzleStyleMode.Auto && rightMode == PuzzleStyleMode.Auto)
+        if (args.GirlPair != null
+            && leftMode == PuzzleStyleMode.Auto
+            && rightMode == PuzzleStyleMode.Auto
+            && !setup.GetEffectiveRelationshipStatus(roundIndex).HasValue
+            && !setup.ForceSexDate
+            && !setup.ForceBonusRound)
         {
             return false;
         }
@@ -253,43 +258,43 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
             ? Game.Persistence.playerFile.GetPlayerFileGirlPair(args.GirlPair)
             : null;
 
-        if (leftGirl != null)
-        {
-            var leftStyle = ResolveCharacterStyle(
-                leftSetup,
-                isRightSide: false,
-                leftGirl,
-                leftFile,
-                args.GirlPair,
-                playerPair,
-                args.Location,
-                args.SidesFlipped,
-                roundIndex,
-                out var isCutsceneStyle);
-
-            leftStyle = Owner.ApplyStyleOverride(leftGirl, args.Location, leftStyle, isCutsceneStyle);
-            Owner.ApplyStyleToDoll(leftStyle, Game.Session.gameCanvas.dollLeft, leftGirl);
-        }
-
-        if (rightGirl != null)
-        {
-            var rightStyle = ResolveCharacterStyle(
-                rightSetup,
-                isRightSide: true,
-                rightGirl,
-                rightFile,
-                args.GirlPair,
-                playerPair,
-                args.Location,
-                args.SidesFlipped,
-                roundIndex,
-                out var isCutsceneStyle);
-
-            rightStyle = Owner.ApplyStyleOverride(rightGirl, args.Location, rightStyle, isCutsceneStyle);
-            Owner.ApplyStyleToDoll(rightStyle, Game.Session.gameCanvas.dollRight, rightGirl);
-        }
+        ApplySideDollStyle(leftGirl, leftFile, leftSetup, leftMode, isRightSide: false, args, playerPair, roundIndex, Game.Session.gameCanvas.dollLeft);
+        ApplySideDollStyle(rightGirl, rightFile, rightSetup, rightMode, isRightSide: true, args, playerPair, roundIndex, Game.Session.gameCanvas.dollRight);
 
         return true;
+    }
+
+    private void ApplySideDollStyle(
+        GirlDefinition girlDef,
+        PlayerFileGirl fileGirl,
+        PuzzleCharacterSetup charSetup,
+        PuzzleStyleMode mode,
+        bool isRightSide,
+        ResolveDollStylesArgs args,
+        PlayerFileGirlPair playerPair,
+        int roundIndex,
+        UiDoll doll)
+    {
+        if (girlDef == null || doll == null) return;
+
+        var style = ResolveCharacterStyle(
+            charSetup,
+            isRightSide,
+            girlDef,
+            fileGirl,
+            args.GirlPair,
+            playerPair,
+            args.Location,
+            args.SidesFlipped,
+            roundIndex,
+            out var isCutsceneStyle);
+
+        if (mode == PuzzleStyleMode.Auto)
+        {
+            style = Owner.ApplyStyleOverride(girlDef, args.Location, style, isCutsceneStyle);
+        }
+
+        Owner.ApplyStyleToDoll(style, doll, girlDef);
     }
 
     private GirlStyleInfo ResolveCharacterStyle(

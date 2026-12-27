@@ -218,4 +218,34 @@ public class GameStateLocationAndLogicTests
         Assert.False(help.Invoke(new[] { "NOPE" }, out var notFound));
         Assert.Contains("No command", notFound);
     }
+
+    [Fact]
+    public void BossPairArrival_DoesNotUnloadOrOverrideSoulsOutsideVanillaBossPuzzle()
+    {
+        var bossPair = TestFixtures.CreateUninitialized<GirlPairDefinition>();
+        var regularPair = TestFixtures.CreateUninitialized<GirlPairDefinition>();
+
+        var normalPuzzle = new StubPuzzleState(PuzzleStatusType.NORMAL);
+        var bossPuzzle = new StubPuzzleState(PuzzleStatusType.BOSS);
+        var nonPuzzle = new StubLocationState();
+
+        Assert.False(GameStateLocation.ShouldUnloadDollsOnArrival(bossPair, bossPair, normalPuzzle));
+        Assert.False(GameStateLocation.ShouldUnloadDollsOnArrival(bossPair, bossPair, nonPuzzle));
+        Assert.False(GameStateLocation.ShouldUnloadDollsOnArrival(regularPair, bossPair, bossPuzzle));
+        Assert.False(GameStateLocation.ShouldUnloadDollsOnArrival(null, bossPair, bossPuzzle));
+        Assert.True(GameStateLocation.ShouldUnloadDollsOnArrival(bossPair, bossPair, bossPuzzle));
+
+        Assert.False(ExpandedLocationManager.IsBossSoulOverrideActive(bossPair, bossPair, normalPuzzle));
+        Assert.False(ExpandedLocationManager.IsBossSoulOverrideActive(bossPair, bossPair, nonPuzzle));
+        Assert.False(ExpandedLocationManager.IsBossSoulOverrideActive(regularPair, bossPair, bossPuzzle));
+        Assert.True(ExpandedLocationManager.IsBossSoulOverrideActive(bossPair, bossPair, bossPuzzle));
+    }
+
+    [Fact]
+    public void ExpandedUiWindowDialogOptions_ShouldShowScrollbar_OnlyWhenContentOverflowsViewport()
+    {
+        Assert.False(ExpandedUiWindowDialogOptions.ShouldShowScrollbar(300f, 300f));
+        Assert.False(ExpandedUiWindowDialogOptions.ShouldShowScrollbar(300f, 300.4f));
+        Assert.True(ExpandedUiWindowDialogOptions.ShouldShowScrollbar(300f, 374f));
+    }
 }

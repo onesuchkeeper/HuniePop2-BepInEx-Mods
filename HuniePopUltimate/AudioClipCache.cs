@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using AssetStudio;
@@ -299,6 +301,11 @@ public static class AudioPcmCache
         /// </summary>
         public string Key;
 
+        /// <summary>
+        /// Human-readable clip name for progress logging.
+        /// </summary>
+        public string Name;
+
         /// <summary>Raw Ogg/Vorbis bytes from <c>AudioClip.m_AudioData</c>.</summary>
         public ResourceReader AudioData;
     }
@@ -332,7 +339,25 @@ public static class AudioPcmCache
     public static AudioPcmCacheReader Build(
         IReadOnlyList<CacheBuildRequest> requests,
         string cacheFilePath,
-        SampleEncoding encoding = SampleEncoding.ADPCM)
+        SampleEncoding encoding = SampleEncoding.ADPCM,
+        Action<int, int, string> onClipConverting = null)
+    {
+        AudioPcmCacheReader reader = null;
+        var steps = BuildSteps(requests, cacheFilePath, encoding, onClipConverting, null, 0, r => reader = r);
+        while (steps.MoveNext())
+        {
+        }
+        return reader;
+    }
+
+    public static IEnumerator BuildSteps(
+        IReadOnlyList<CacheBuildRequest> requests,
+        string cacheFilePath,
+        SampleEncoding encoding,
+        Action<int, int, string> onClipConverting,
+        Stopwatch frameTimer,
+        int frameBudgetMs,
+        Action<AudioPcmCacheReader> onCompleted)
     {
         if (requests == null || requests.Count == 0)
         {
@@ -346,66 +371,84 @@ public static class AudioPcmCache
         var entries = new EntryHeader[requests.Count];
         var blobs = new byte[requests.Count][];
 
-        for (int i = 0; i < requests.Count; i++)
+        for (var i = 0; i < requests.Count; i++)
         {
-            var ogg = requests[i].AudioData.GetData();
+            var clipLabel = string.IsNullOrWhiteSpace(requests[i].Name) ? requests[i].Key : requests[i].Name;
+            onClipConverting?.Invoke(i + 1, requests.Count, clipLabel);
 
-            int channels, sampleRate, totalSamples;
-            using (var ms = new MemoryStream(ogg, false))
-            using (var vr = new VorbisReader(ms, closeOnDispose: true))
+            DecodeAndEncodeClip(requests[i], encoding, blockSize, out blobs[i], out entries[i]);
+
+            if (frameTimer != null && frameTimer.ElapsedMilliseconds >= frameBudgetMs)
             {
-                channels = vr.Channels;
-                sampleRate = vr.SampleRate;
-                totalSamples = (int)vr.TotalSamples;
+                frameTimer.Restart();
+                yield return null;
             }
-
-            var interleaved = totalSamples * channels;
-            var pcm = new float[interleaved];
-
-            using (var ms = new MemoryStream(ogg, false))
-            using (var vr = new VorbisReader(ms, closeOnDispose: true))
-            {
-                int read = 0;
-                while (read < interleaved)
-                {
-                    int got = vr.ReadSamples(pcm, read, interleaved - read);
-                    if (got == 0) break;
-                    read += got;
-                }
-                if (read < interleaved) Array.Clear(pcm, read, interleaved - read);
-            }
-
-            byte[] blob;
-            if (encoding == SampleEncoding.PCM16)
-            {
-                blob = EncodePcm16(pcm);
-            }
-            else
-            {
-                blob = AdpcmCodec.Encode(pcm, channels, blockSize, out _);
-            }
-
-            blobs[i] = blob;
-            entries[i] = new EntryHeader
-            {
-                ClipHash = MakeHash(requests[i].Key),
-                Encoding = encoding,
-                Channels = channels,
-                SampleRate = sampleRate,
-                BlockSize = blockSize,
-                SampleCount = totalSamples,
-            };
         }
 
-        long pos = HeaderBase + (long)requests.Count * EntrySize;
-        for (int i = 0; i < requests.Count; i++)
+        WriteCacheFile(cacheFilePath, entries, blobs);
+        onCompleted?.Invoke(new AudioPcmCacheReader(cacheFilePath));
+    }
+
+    private static void DecodeAndEncodeClip(
+        CacheBuildRequest request,
+        SampleEncoding encoding,
+        int blockSize,
+        out byte[] blob,
+        out EntryHeader entry)
+    {
+        var ogg = request.AudioData.GetData();
+
+        int channels, sampleRate, totalSamples;
+        using (var ms = new MemoryStream(ogg, false))
+        using (var vr = new VorbisReader(ms, closeOnDispose: true))
+        {
+            channels = vr.Channels;
+            sampleRate = vr.SampleRate;
+            totalSamples = (int)vr.TotalSamples;
+        }
+
+        var interleaved = totalSamples * channels;
+        var pcm = new float[interleaved];
+
+        using (var ms = new MemoryStream(ogg, false))
+        using (var vr = new VorbisReader(ms, closeOnDispose: true))
+        {
+            var read = 0;
+            while (read < interleaved)
+            {
+                var got = vr.ReadSamples(pcm, read, interleaved - read);
+                if (got == 0) break;
+                read += got;
+            }
+            if (read < interleaved) Array.Clear(pcm, read, interleaved - read);
+        }
+
+        blob = encoding == SampleEncoding.PCM16
+            ? EncodePcm16(pcm)
+            : AdpcmCodec.Encode(pcm, channels, blockSize, out _);
+
+        entry = new EntryHeader
+        {
+            ClipHash = MakeHash(request.Key),
+            Encoding = encoding,
+            Channels = channels,
+            SampleRate = sampleRate,
+            BlockSize = blockSize,
+            SampleCount = totalSamples,
+        };
+    }
+
+    private static void WriteCacheFile(string cacheFilePath, EntryHeader[] entries, byte[][] blobs)
+    {
+        long pos = HeaderBase + (long)entries.Length * EntrySize;
+        for (var i = 0; i < entries.Length; i++)
         {
             entries[i].DataOffset = pos;
             entries[i].DataLength = blobs[i].Length;
             pos += blobs[i].Length;
         }
 
-        string dir = Path.GetDirectoryName(cacheFilePath);
+        var dir = Path.GetDirectoryName(cacheFilePath);
         if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
         using (var fs = new FileStream(cacheFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -413,7 +456,7 @@ public static class AudioPcmCache
         {
             bw.Write(Magic);
             bw.Write(Version);
-            bw.Write((uint)requests.Count);
+            bw.Write((uint)entries.Length);
 
             foreach (EntryHeader e in entries)
             {
@@ -427,12 +470,9 @@ public static class AudioPcmCache
                 bw.Write(e.DataLength);
             }
 
-            foreach (byte[] blob in blobs)
+            foreach (var blob in blobs)
                 fs.Write(blob, 0, blob.Length);
-
-        } // file closed before reader opens
-
-        return new AudioPcmCacheReader(cacheFilePath);
+        }
     }
 
     internal static byte[] EncodePcm16(float[] pcm)

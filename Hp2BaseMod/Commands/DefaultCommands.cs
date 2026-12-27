@@ -74,5 +74,9 @@ public static class DefaultCommands
         ModInterface.AddCommand(new DialogTriggerCommand());
         ModInterface.AddCommand(new NotifyCommand());
         ModInterface.AddCommand(new SetVolumeCommand());
+        ModInterface.AddCommand(new InfoPopupCommand());
+        ModInterface.AddCommand(new WarningPopupCommand());
+        ModInterface.AddCommand(new ErrorPopupCommand());
+        ModInterface.AddCommand(new PlayGreetingCommand());
     }
 }

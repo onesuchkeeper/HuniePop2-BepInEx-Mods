@@ -2,6 +2,7 @@ using DataLoader.CustomDate;
 using DataLoader.GameData.Metadata;
 using System.IO;
 using BepInEx;
+using BepInEx.Configuration;
 using DataLoader.Cutscenes.Registry;
 using DataLoader.Ui.RenderSteps;
 using Hp2BaseMod.JsonData.Abilities;
@@ -62,6 +63,12 @@ public partial class Plugin : Hp2BaseModPlugin
     public static string TokensDir => Path.Combine(RootDir, "Tokens");
     public static string OverridesTokensDir => Path.Combine(OverridesRootDir, "Tokens");
 
+    public static ConfigEntry<bool> HideDeveloperUi => _hideDeveloperUi;
+    private static ConfigEntry<bool> _hideDeveloperUi;
+
+    internal static bool? DeveloperUiHiddenOverride { get; set; }
+    internal static bool IsDeveloperUiHidden => DeveloperUiHiddenOverride ?? (_hideDeveloperUi?.Value == true);
+
     public static CutsceneStepRegistry StepRegistry { get; private set; }
     public static TextureRenderStepUiRegistry RenderStepUiRegistry { get; private set; }
 
@@ -71,9 +78,24 @@ public partial class Plugin : Hp2BaseModPlugin
     {
         base.Awake();
 
+        _hideDeveloperUi = Config.Bind(
+            CONFIG_GENERAL,
+            nameof(HideDeveloperUi),
+            false,
+            "If true, hides developer UI elements (the GameData editors dropdown on the title screen and the Custom Date button in the hub).");
+
         StepRegistry = BuiltInStepDescriptors.CreateDefaultRegistry();
         RenderStepUiRegistry = TextureRenderStepUiRegistry.CreateDefault();
 
+        CustomDateSession.CustomDatePuzzleStateId = new RelativeId(ModId, 0);
+
+        ModInterface.Events.TitleCanvasReady += TitleScreenEditorMenuHandler.OnTitleCanvasReady;
+        ModInterface.Events.PopulateHubOptions += HubCustomDateOptionHandler.OnPopulateHubOptions;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("DataLoader: Preparing content directories...");
         string[] dirs =
         {
             CutscenesDir, OverridesCutscenesDir,
@@ -96,11 +118,13 @@ public partial class Plugin : Hp2BaseModPlugin
             Directory.CreateDirectory(d);
         }
 
+        ModInterface.Log.Message("DataLoader: Loading mod metadata and rescanning asset catalog...");
         ModMetadataManager.LoadFromFileIfExists(RootMetadataPath);
         ModMetadataManager.LoadFromFileIfExists(OverridesMetadataPath);
         ModMetadataManager.RescanCatalog();
 
         // Register base dependencies first (DLCs, Codes, Energy, Tokens, Abilities, Ailments, Items, Locations, Questions, Girls, Photos, GirlPairs, Cutscenes, DialogTriggers)
+        ModInterface.Log.Message("DataLoader: Loading core JSON definitions (DLCs, Codes, Energy, Tokens, Abilities, Ailments)...");
         DlcJson.LoadFromDirectory(DlcsDir);
         DlcJson.LoadFromDirectory(OverridesDlcsDir);
         CodeJson.LoadFromDirectory(CodesDir);
@@ -113,6 +137,8 @@ public partial class Plugin : Hp2BaseModPlugin
         AbilityJson.LoadFromDirectory(OverridesAbilitiesDir);
         AilmentJson.LoadFromDirectory(AilmentsDir);
         AilmentJson.LoadFromDirectory(OverridesAilmentsDir);
+
+        ModInterface.Log.Message("DataLoader: Loading world & character JSON definitions (Items, Locations, Questions, Girls, Photos, GirlPairs)...");
         ItemJson.LoadFromDirectory(ItemsDir);
         ItemJson.LoadFromDirectory(OverridesItemsDir);
         LocationJson.LoadFromDirectory(LocationsDir);
@@ -125,12 +151,14 @@ public partial class Plugin : Hp2BaseModPlugin
         PhotoJson.LoadFromDirectory(OverridesPhotosDir);
         GirlPairJson.LoadFromDirectory(GirlPairsDir);
         GirlPairJson.LoadFromDirectory(OverridesGirlPairsDir);
+
+        ModInterface.Log.Message("DataLoader: Loading cutscene & dialog trigger JSON definitions...");
         CutsceneFileManager.LoadFromDirectory(CutscenesDir);
         CutsceneFileManager.LoadFromDirectory(OverridesCutscenesDir);
         DialogTriggerJson.LoadFromDirectory(DialogTriggersDir);
         DialogTriggerJson.LoadFromDirectory(OverridesDialogTriggersDir);
 
-        CustomDateSession.CustomDatePuzzleStateId = new RelativeId(ModId, 0);
+        ModInterface.Log.Message("DataLoader: Registering Custom Date puzzle state...");
         ModInterface.DataMod.AddData(
             CustomDateSession.CustomDatePuzzleStateId,
             new CustomDatePuzzleState.Factory(),
@@ -140,8 +168,11 @@ public partial class Plugin : Hp2BaseModPlugin
                 Description = "Custom date with any 2 characters, baggage, inventory items, and rule overrides.",
                 InputRequirement = PuzzleInputRequirement.TwoGirls
             });
+    }
 
-        ModInterface.Events.TitleCanvasReady += TitleScreenEditorMenuHandler.OnTitleCanvasReady;
-        ModInterface.Events.PopulateHubOptions += HubCustomDateOptionHandler.OnPopulateHubOptions;
+    private void OnDestroy()
+    {
+        ModInterface.Events.TitleCanvasReady -= TitleScreenEditorMenuHandler.OnTitleCanvasReady;
+        ModInterface.Events.PopulateHubOptions -= HubCustomDateOptionHandler.OnPopulateHubOptions;
     }
 }

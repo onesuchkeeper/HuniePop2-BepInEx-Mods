@@ -10,6 +10,8 @@ namespace Hp2BaseMod.GameDataInfo;
 /// </summary>
 public class DialogTriggerDataMod : DataMod, IGameDataMod<DialogTriggerDefinition>
 {
+    public string Name;
+
     public DialogTriggerForceType? ForceType;
 
     public RelativeId? ResponseTriggerDefinitionID;
@@ -27,6 +29,7 @@ public class DialogTriggerDataMod : DataMod, IGameDataMod<DialogTriggerDefinitio
     internal DialogTriggerDataMod(DialogTriggerDefinition def, AssetProvider assetProvider)
         : base(new RelativeId(def), InsertStyle.replace, 0)
     {
+        Name = def.name;
         ForceType = def.forceType;
         ResponseTriggerDefinitionID = new RelativeId(def.responseTriggerDefinition);
         Priority = def.priority;
@@ -35,6 +38,11 @@ public class DialogTriggerDataMod : DataMod, IGameDataMod<DialogTriggerDefinitio
     /// <inheritdoc/>
     public void SetData(DialogTriggerDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider)
     {
+        if (!string.IsNullOrWhiteSpace(Name))
+        {
+            def.name = Name;
+        }
+
         ValidatedSet.SetValue(ref def.forceType, ForceType);
         ValidatedSet.SetValue(ref def.priority, Priority);
 

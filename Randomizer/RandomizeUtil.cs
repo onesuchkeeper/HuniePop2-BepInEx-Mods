@@ -36,7 +36,13 @@ public static class RandomizeUtil
     /// <param name="swapHandlerDict"></param>
     public static void Randomize(IEnumerable<(RelativeId, Action<GirlDefinition, GirlDefinition>)> swapHandlers)
     {
-        if (Plugin.Disable.Value) return;
+        if (Plugin.Disable.Value)
+        {
+            ModInterface.Log.Message("Randomizer: Disabled in config; skipping randomization.");
+            return;
+        }
+
+        ModInterface.Log.Message("Randomizer: Starting post-data randomization...");
 
         var seed = Plugin.Seed.Value;
         if (seed == -1)
@@ -269,6 +275,7 @@ public static class RandomizeUtil
             return (x, newGirl, assignedNames[newGirl]);
         }).Append((lolaDef, lolaSwap, assignedNames[lolaSwap])).ToArray();
 
+        ModInterface.Log.Message("Randomizer: Updating cutscenes for randomized pairs and characters...");
         foreach (var cutscene in Game.Data.Cutscenes.GetAll().Where(x => !handledCutscenes.Contains(x)))
         {
             ReplaceCutsceneGirls(cutscene.steps, replaceGroups);
@@ -280,6 +287,8 @@ public static class RandomizeUtil
             girl_names.Key.girlName = girl_names.Value.name;
             girl_names.Key.girlNickName = girl_names.Value.nickName;
         }
+
+        ModInterface.Log.Message("Randomizer: Randomization complete.");
     }
 
     private static void ReplaceCutsceneGirls(IEnumerable<CutsceneStepSubDefinition> steps,

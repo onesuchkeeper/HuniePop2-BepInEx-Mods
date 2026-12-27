@@ -53,11 +53,14 @@ public partial class Plugin : Hp2BaseModPlugin
             true,
             "When true and SingleDate is installed, the Tiffany x Audrey pair only unlocks after going on a single-date with Tiffany and reaching lovers with Audrey.");
 
-        _assets = new AssetLoader(this);
-
         ModInterface.Events.PreDataMods += OnPreDataMods;
         TiffanyAudreyCutscenes.Initialize();
         LocationAndSingleDateGating.Initialize();
+    }
+
+    protected override void OnLoading()
+    {
+        _assets = new AssetLoader(this);
     }
 
     private void OnDestroy()
@@ -69,11 +72,14 @@ public partial class Plugin : Hp2BaseModPlugin
 
     private void OnPreDataMods()
     {
+        ModInterface.Log.Message("ExtraPairs: Registering Tiffany & Audrey baggages and dialog triggers...");
         BaggageRegistrar.RegisterDataMods(_assets);
 
+        ModInterface.Log.Message("ExtraPairs: Loading cutscenes...");
         var cutscenesDir = Path.Combine(Path.GetDirectoryName(Info.Location) ?? string.Empty, "Cutscenes");
         CutsceneFileManager.LoadFromDirectory(cutscenesDir);
 
+        ModInterface.Log.Message("ExtraPairs: Registering Tiffany x Audrey photo and pair...");
         TiffanyAudreyRegistrar.RegisterDataMods(_assets);
     }
 }

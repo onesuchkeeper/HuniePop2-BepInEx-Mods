@@ -26,10 +26,15 @@ public sealed class AssetLoader
 
         if (File.Exists(bundlePath))
         {
+            ModInterface.Log.Message($"Loading AssetBundle '{BundleFileName}'...");
             _bundle = ModAssetCatalog.GetOrLoadBundle(bundlePath);
             if (_bundle == null)
             {
                 ModInterface.Log.Warning($"Failed to load AssetBundle at '{bundlePath}'.");
+            }
+            else
+            {
+                ModInterface.Log.Message($"Loaded AssetBundle '{BundleFileName}'.");
             }
         }
         else

@@ -31,6 +31,13 @@ internal partial class Plugin : Hp2BaseModPlugin
         base.Awake();
         _unlockPhotos = Config.Bind(CONFIG_GENERAL, "Unlock All Photos", false, "If all photos should be automatically unlocked.");
 
+        ModInterface.Events.PreDataMods += On_PreDataMods;
+        ModInterface.Events.RequestUnlockedPhotos += On_RequestUnlockedPhotos;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits...");
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
             (
                 TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "ScallyCapFan_credits.png"), true),
@@ -43,9 +50,6 @@ internal partial class Plugin : Hp2BaseModPlugin
                 "https://linktr.ee/onesuchkeeper"
             ),
         ]);
-
-        ModInterface.Events.PreDataMods += On_PreDataMods;
-        ModInterface.Events.RequestUnlockedPhotos += On_RequestUnlockedPhotos;
 
         if (ModInterface.TryGetInterModValue("OSK.BepInEx.SingleDate", "AddGirlDatePhotos",
             out Action<RelativeId, IEnumerable<(RelativeId, float)>> addGirlDatePhotos))
@@ -61,6 +65,12 @@ internal partial class Plugin : Hp2BaseModPlugin
             {
                 addGirlDatePhotos(girlIds[i], [(new RelativeId(ModId, i), 0.5f)]);
             }
+
+            ModInterface.Log.Message($"Registered {girlIds.Length} mid-date photos with SingleDate.");
+        }
+        else
+        {
+            ModInterface.Log.Message("SingleDate not found; skipping mid-date photo registration.");
         }
     }
 
@@ -72,6 +82,7 @@ internal partial class Plugin : Hp2BaseModPlugin
 
     private void On_PreDataMods()
     {
+        ModInterface.Log.Message("MidSingleDatePhotos: Loading photo JSON definitions...");
         PhotoJson.LoadFromDirectory(PHOTOS_DIR);
     }
 

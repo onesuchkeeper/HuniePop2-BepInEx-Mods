@@ -60,7 +60,8 @@ internal static class GamePersistencePatches
     [HarmonyPatch("Load")]
     private static void LoadPost(GamePersistence __instance)
     {
-        if (!(bool)f_inited.GetValue(__instance)
+        if (!ModInterface.IsDataLoaded
+            || !(bool)f_inited.GetValue(__instance)
             || (bool)f_debugMode.GetValue(__instance))
         {
             return;
@@ -95,9 +96,13 @@ internal static class GamePersistencePatches
     [HarmonyPatch("Reset")]
     private static void ResetPre(GamePersistence __instance)
     {
+        if (!ModInterface.IsDataLoaded)
+        {
+            return;
+        }
+
         if ((bool)f_inited.GetValue(__instance))
         {
-            ModInterface.ApplyDataMods();
             ModInterface.Events.NotifyPrePersistenceReset(f_saveData.GetValue(__instance) as SaveData);
         }
     }
@@ -106,6 +111,11 @@ internal static class GamePersistencePatches
     [HarmonyPatch("Reset")]
     private static void ResetPost(GamePersistence __instance)
     {
+        if (!ModInterface.IsDataLoaded)
+        {
+            return;
+        }
+
         if ((bool)f_inited.GetValue(__instance))
         {
             ModInterface.Events.NotifyPostPersistenceReset(f_saveData.GetValue(__instance) as SaveData);
@@ -115,24 +125,33 @@ internal static class GamePersistencePatches
     }
 
     /// <summary>
-    /// The game can reset without initializing, but if it initializes the mods have to load first
-    /// so we handle it in both cases and whichever happens first gets to do it
+    /// Enters the loading state prior to base-game persistence initialization so data mods
+    /// and mod save handling can run visibly once the title screen is ready.
     /// </summary>
     /// <param name="__instance"></param>
     [HarmonyPrefix]
     [HarmonyPatch("Init")]
     private static void InitPre(GamePersistence __instance)
     {
-        if ((bool)f_inited.GetValue(__instance))
+        if ((bool)f_inited.GetValue(__instance) || ModInterface.IsDataLoaded)
         {
             return;
         }
 
-        ModInterface.ApplyDataMods();
+        if (ModInterface.GameState.CurrentState == null)
+        {
+            ModInterface.GameState.ChangeState(new GameStateLoading.Payload());
+        }
     }
 
+    internal static SaveData GetRawSaveData(GamePersistence persistence)
+        => persistence == null ? null : f_saveData.GetValue(persistence) as SaveData;
+
+    internal static bool IsInited(GamePersistence persistence)
+        => persistence != null && (bool)f_inited.GetValue(persistence);
+
     // files are cleaned per file by SavePipeline
-    private static void CleanSave(SaveData saveData)
+    internal static void CleanSave(SaveData saveData)
     {
         if (saveData.unlockedCodes != null)
         {

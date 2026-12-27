@@ -47,7 +47,7 @@ public class GirlStyleInfo
 
     public void Apply(UiDoll doll, int defaultOutfitIndex, int defaultHairstyleIndex)
     {
-        var def = doll.soulGirlDefinition ?? doll.girlDefinition;
+        var def = doll.girlDefinition ?? doll.soulGirlDefinition;
         if (!ModInterface.Data.TryGetDataId(GameDataType.Girl, def.id, out var girlId))
         {
             return;

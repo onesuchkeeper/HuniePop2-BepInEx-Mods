@@ -373,6 +373,14 @@ public partial class ExpandedLocationManager
         return false;
     }
 
+    internal static bool IsBossSoulOverrideActive(
+        GirlPairDefinition girlPair,
+        GirlPairDefinition bossPair,
+        IGameState currentState)
+        => !ReferenceEquals(girlPair, null)
+            && ReferenceEquals(girlPair, bossPair)
+            && (currentState as IPuzzleState)?.ConditionDateType == PuzzleStatusType.BOSS;
+
     /// <summary>
     /// Doll styling is fully delegated to the active IGameState: this just gathers
     /// the current arrival context and fires ResolveDollStyles. See the game states
@@ -397,7 +405,7 @@ public partial class ExpandedLocationManager
         if (!puzzleStatus.isEmpty)
         {
             var bossPair = Game.Session.Puzzle.bossGirlPairDefinition;
-            var isBoss = girlPair == bossPair;
+            var isBoss = IsBossSoulOverrideActive(girlPair, bossPair, ModInterface.GameState.CurrentState);
 
             Game.Session.gameCanvas.dollLeft.LoadGirl(puzzleStatus.girlStatusLeft.girlDefinition, -1, -1, -1, isBoss ? bossPair.girlDefinitionOne : null);
             Game.Session.gameCanvas.dollRight.LoadGirl(puzzleStatus.girlStatusRight.girlDefinition, -1, -1, -1, isBoss ? bossPair.girlDefinitionTwo : null);

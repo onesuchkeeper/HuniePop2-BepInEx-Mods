@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using AssetStudio;
@@ -58,9 +60,42 @@ public class HpExtraction : BaseExtraction
 
     public void Extract(string audioCacheFilePath)
     {
-        var audioCache = new HpAudioCache(audioCacheFilePath, _extractor.SerializedFiles);
+        var steps = ExtractSteps(audioCacheFilePath, null, null, 0);
+        while (steps.MoveNext())
+        {
+        }
+    }
+
+    public IEnumerator ExtractSteps(string audioCacheFilePath, Action<string> setStatus, Stopwatch frameTimer, int frameBudgetMs)
+    {
+        bool ShouldYield() => frameTimer != null && frameTimer.ElapsedMilliseconds >= frameBudgetMs;
+        void RestartTimer()
+        {
+            if (frameTimer != null)
+            {
+                frameTimer.Restart();
+            }
+        }
+
+        ModInterface.Log.Message("Initializing HP1 audio cache...");
+        setStatus?.Invoke("HuniePopUltimate: Initializing HP1 audio cache...");
+        HpAudioCache audioCache = null;
+        var audioSteps = HpAudioCache.CreateSteps(
+            audioCacheFilePath,
+            _extractor.SerializedFiles,
+            setStatus,
+            frameTimer,
+            frameBudgetMs,
+            cache => audioCache = cache);
+        while (audioSteps.MoveNext())
+        {
+            yield return audioSteps.Current;
+        }
+
         var spriteCache = new HpSpriteCache(_extractor);
 
+        ModInterface.Log.Message("Indexing HP1 sprite collections...");
+        setStatus?.Invoke("HuniePopUltimate: Indexing sprite collections...");
         var collectionData = new Dictionary<string, (SerializedFile, OrderedDictionary)>();
         foreach (var file_behaviorList in _extractor.ExtractMonoBehaviors("tk2dSpriteCollectionData"))
         {
@@ -72,23 +107,23 @@ public class HpExtraction : BaseExtraction
                 }
             }
         }
+        ModInterface.Log.Message($"Indexed {collectionData.Count} sprite collections.");
+        if (ShouldYield()) { RestartTimer(); yield return null; }
 
         var parts = new HpPartsExtractor(spriteCache);
-
         var dialog = new HpDialogExtractor(audioCache, _hpGirlConfigs);
-
         var cutscenes = new HpCutsceneExtractor(dialog, _hpGirlConfigs, _extractor);
-
         var thumbnailCollection = collectionData["AllPhotoIconsSpriteCollection"];
-
         var itemCache = new HpItemCache(_extractor, spriteCache);
-
         var itemFile = _extractor.SerializedFiles.FirstOrDefault(x => x.fileName == "sharedassets0.assets");
 
+        ModInterface.Log.Message("Extracting HP1 items...");
+        setStatus?.Invoke("HuniePopUltimate: Extracting HP1 items...");
         if (itemFile != null
             && collectionData.TryGetValue("ItemIconsSpriteCollection", out var itemIconSpriteCollection))
         {
             itemCache.Extract(itemFile, _hpGirlConfigs.Values.SelectMany(x => x.ExtractItemIds).Concat([(Items.WeirdThing, 9184)]), itemIconSpriteCollection);
+            ModInterface.Log.Message($"Extracted {itemCache.Mods.Count} items.");
         }
         else
         {
@@ -103,6 +138,7 @@ public class HpExtraction : BaseExtraction
         {
             ModInterface.Log.Warning("Failed to configure 'Weird Thing'");
         }
+        if (ShouldYield()) { RestartTimer(); yield return null; }
 
         var girls = new HpGirlExtractor(
             _extractor,
@@ -122,36 +158,61 @@ public class HpExtraction : BaseExtraction
 
         var locations = new HpLocationExtractor(spriteCache, audioCache, _assetBundle);
 
+        ModInterface.Log.Message("Extracting HP1 dialog triggers...");
+        setStatus?.Invoke("HuniePopUltimate: Extracting HP1 dialog triggers...");
+        var dialogTriggerCount = 0;
         foreach (var file_dialogTriggers in _extractor.ExtractMonoBehaviors("DialogTriggerDefinition"))
         {
             foreach (var dtDef in file_dialogTriggers.Value)
             {
                 dialog.ExtractDialogTrigger(dtDef, file_dialogTriggers.Key);
+                dialogTriggerCount++;
+                if (ShouldYield()) { RestartTimer(); yield return null; }
             }
         }
+        ModInterface.Log.Message($"Extracted {dialogTriggerCount} dialog triggers.");
 
         if (Plugin.PConfig.AddCharacters.Value)
         {
+            ModInterface.Log.Message("Extracting HP1 girls...");
             foreach (var file_girlDefs in _extractor.ExtractMonoBehaviors("GirlDefinition"))
             {
                 foreach (var girlDef in file_girlDefs.Value)
                 {
+                    var girlLabel = girlDef.TryGetValue("firstName", out string firstName) ? firstName : "Girl";
+                    setStatus?.Invoke($"HuniePopUltimate: Extracting {girlLabel}...");
                     girls.ExtractGirl(file_girlDefs.Key, girlDef, collectionData);
+                    if (ShouldYield()) { RestartTimer(); yield return null; }
                 }
             }
         }
+        else
+        {
+            ModInterface.Log.Message("Skipping HP1 girl extraction (disabled in config).");
+        }
 
+        ModInterface.Log.Message("Extracting HP1 locations...");
         foreach (var file_locationDef in _extractor.ExtractMonoBehaviors("LocationDefinition"))
         {
             foreach (var locationDef in file_locationDef.Value)
             {
+                var locLabel = locationDef.TryGetValue("name", out string locName) ? locName : "Location";
+                setStatus?.Invoke($"HuniePopUltimate: Extracting location {locLabel}...");
                 locations.ExtractLocation(file_locationDef.Key, locationDef, collectionData);
+                if (ShouldYield()) { RestartTimer(); yield return null; }
             }
         }
 
+        ModInterface.Log.Message("Applying HP2 location style compatibility mods...");
         AddHp2GirlMods();
 
-        spriteCache.FinalizeTextures();
+        ModInterface.Log.Message($"Uploading {spriteCache.TextureCount} sprite texture atlases to GPU...");
+        var finalizeSteps = spriteCache.FinalizeTexturesSteps(setStatus, frameTimer, frameBudgetMs);
+        while (finalizeSteps.MoveNext())
+        {
+            yield return finalizeSteps.Current;
+        }
+        ModInterface.Log.Message("HP1 asset extraction complete.");
     }
 
     public void AddHp2GirlMods()

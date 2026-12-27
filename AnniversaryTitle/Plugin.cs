@@ -20,6 +20,13 @@ public partial class Plugin : Hp2BaseModPlugin
     {
         base.Awake();
 
+        ModInterface.Events.PreTitleCanvasStart += OnPreTitleCanvasStart;
+        ModInterface.Events.TitleCanvasDestroyed += OnTitleCanvasDestroyed;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits...");
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
             (
                 TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "onesuchKeeper_credits_dev.png"), true),
@@ -27,9 +34,6 @@ public partial class Plugin : Hp2BaseModPlugin
                 "https://linktr.ee/onesuchkeeper"
             )
         ]);
-
-        ModInterface.Events.PreTitleCanvasStart += OnPreTitleCanvasStart;
-        ModInterface.Events.TitleCanvasDestroyed += OnTitleCanvasDestroyed;
     }
 
     private void OnDestroy()

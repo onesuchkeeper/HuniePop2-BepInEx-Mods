@@ -1,3 +1,4 @@
+using DG.Tweening;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,6 +41,9 @@ public partial class ExpandedUiWindowDialogOptions
     private const float ViewportVerticalPadding = 28f;
     private const float ScrollSensitivity = 36f;
     private const float ScrollElasticity = 0.15f;
+    private const float ScrollbarWidth = 12f;
+    private const float ScrollbarRightInset = 18f;
+    private const float ScrollFadeDuration = 0.32f;
 
     [HarmonyPatch(typeof(UiWindowDialogOptions))]
     private static class Patch
@@ -54,20 +58,47 @@ public partial class ExpandedUiWindowDialogOptions
         private static void Init_Postfix(UiWindowDialogOptions __instance)
             => Get(__instance).OnInitPostfix();
 
+        [HarmonyPatch(nameof(UiWindowDialogOptions.Show))]
+        [HarmonyPostfix]
+        private static void Show_Postfix(UiWindowDialogOptions __instance, Sequence sequence)
+            => Get(__instance).OnShow(sequence);
+
+        [HarmonyPatch(nameof(UiWindowDialogOptions.Hide))]
+        [HarmonyPostfix]
+        private static void Hide_Postfix(UiWindowDialogOptions __instance, Sequence sequence)
+            => Get(__instance).OnHide(sequence);
+
         [HarmonyPatch(nameof(UiWindowDialogOptions.OnHidden))]
         [HarmonyPostfix]
         private static void OnHidden(UiWindowDialogOptions __instance)
-            => Destroy(__instance);
+        {
+            Get(__instance).OnWindowHidden();
+            Destroy(__instance);
+        }
     }
 
     private int _defaultOptionCount;
     private bool _scrollInitialized;
+    private GameObject _scrollGo;
+    private GameObject _scrollbarGo;
+    private CanvasGroup _scrollbarCanvasGroup;
 
     private void OnInitPrefix()
     {
+        CleanupScrollPanel();
+
         if (_defaultOptionCount <= 0 && _core.dialogOptions != null)
         {
-            _defaultOptionCount = _core.dialogOptions.Count;
+            int originalCount = 0;
+            for (int i = 0; i < _core.dialogOptions.Count; i++)
+            {
+                var opt = _core.dialogOptions[i];
+                if (opt != null && !opt.name.Contains("_Mod_"))
+                {
+                    originalCount++;
+                }
+            }
+            _defaultOptionCount = originalCount > 0 ? originalCount : _core.dialogOptions.Count;
         }
 
         var infos = Game.Session?.Dialog?.dialogOptionInfos;
@@ -96,6 +127,72 @@ public partial class ExpandedUiWindowDialogOptions
         _scrollInitialized = true;
     }
 
+    private void OnShow(Sequence sequence)
+    {
+        if (_scrollbarCanvasGroup == null) return;
+
+        if (sequence != null)
+        {
+            sequence.Insert(0f, _scrollbarCanvasGroup.DOFade(1f, ScrollFadeDuration).SetEase(Ease.Linear));
+        }
+        else
+        {
+            _scrollbarCanvasGroup.alpha = 1f;
+        }
+    }
+
+    private void OnHide(Sequence sequence)
+    {
+        if (_scrollbarCanvasGroup == null) return;
+
+        if (sequence != null)
+        {
+            sequence.Insert(0f, _scrollbarCanvasGroup.DOFade(0f, ScrollFadeDuration).SetEase(Ease.Linear));
+        }
+        else
+        {
+            _scrollbarCanvasGroup.alpha = 0f;
+        }
+    }
+
+    private void OnWindowHidden()
+    {
+        CleanupScrollPanel();
+    }
+
+    private void CleanupScrollPanel()
+    {
+        if (_core.optionsContainer != null && _core.rectTransform != null && _core.optionsContainer.parent != _core.rectTransform)
+        {
+            int targetIndex = _scrollGo != null && _scrollGo.transform.parent == _core.rectTransform
+                ? _scrollGo.transform.GetSiblingIndex()
+                : _core.optionsContainer.GetSiblingIndex();
+
+            _core.optionsContainer.SetParent(_core.rectTransform, false);
+            _core.optionsContainer.SetSiblingIndex(targetIndex);
+            _core.optionsContainer.localScale = Vector3.one;
+            _core.optionsContainer.localRotation = Quaternion.identity;
+        }
+
+        if (_scrollbarGo != null)
+        {
+            Object.Destroy(_scrollbarGo);
+            _scrollbarGo = null;
+            _scrollbarCanvasGroup = null;
+        }
+
+        if (_scrollGo != null)
+        {
+            Object.Destroy(_scrollGo);
+            _scrollGo = null;
+        }
+
+        _scrollInitialized = false;
+    }
+
+    internal static bool ShouldShowScrollbar(float viewportHeight, float totalContentHeight)
+        => totalContentHeight > viewportHeight + 0.5f;
+
     private void SetupScrollPanel(int optionCount)
     {
         var windowRect = _core.rectTransform;
@@ -123,6 +220,7 @@ public partial class ExpandedUiWindowDialogOptions
 
         var scrollGo = new GameObject("DialogOptionsScroll", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
         scrollGo.layer = _core.gameObject.layer;
+        _scrollGo = scrollGo;
 
         var viewportRect = scrollGo.GetComponent<RectTransform>();
         viewportRect.SetParent(windowRect, false);
@@ -166,8 +264,94 @@ public partial class ExpandedUiWindowDialogOptions
         scrollRect.content = contentRect;
         scrollRect.verticalNormalizedPosition = 1f;
 
+        if (ShouldShowScrollbar(viewportHeight, totalContentHeight))
+        {
+            var scrollbar = CreateScrollbar(
+                windowRect,
+                viewportRect.GetSiblingIndex() + 1,
+                viewportCenterX + viewportWidth * 0.5f - ScrollbarRightInset,
+                viewportCenterY,
+                Mathf.Max(40f, viewportHeight - ViewportVerticalPadding),
+                Mathf.Clamp01(viewportHeight / totalContentHeight));
+
+            scrollRect.verticalScrollbar = scrollbar;
+            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            scrollRect.verticalScrollbarSpacing = 0f;
+        }
+
         // Start shifted down so Elastic ScrollRect smoothly springs upward on open, matching style lists.
         contentRect.anchoredPosition = new Vector2(0f, -viewportHeight * 0.5f);
+    }
+
+    private Scrollbar CreateScrollbar(
+        RectTransform windowRect,
+        int siblingIndex,
+        float localX,
+        float localY,
+        float height,
+        float handleSize)
+    {
+        var sbGo = new GameObject("DialogOptionsScrollbar", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(Scrollbar));
+        sbGo.layer = _core.gameObject.layer;
+        _scrollbarGo = sbGo;
+
+        var sbRt = sbGo.GetComponent<RectTransform>();
+        sbRt.SetParent(windowRect, false);
+        sbRt.SetSiblingIndex(siblingIndex);
+        sbRt.anchorMin = new Vector2(0.5f, 0.5f);
+        sbRt.anchorMax = new Vector2(0.5f, 0.5f);
+        sbRt.pivot = new Vector2(0.5f, 0.5f);
+        sbRt.localPosition = new Vector3(localX, localY, 0f);
+        sbRt.sizeDelta = new Vector2(ScrollbarWidth, height);
+
+        var trackImg = sbGo.GetComponent<Image>();
+        trackImg.color = new Color(0.08f, 0.06f, 0.12f, 0.72f);
+        trackImg.raycastTarget = true;
+
+        _scrollbarCanvasGroup = sbGo.GetComponent<CanvasGroup>();
+        _scrollbarCanvasGroup.alpha = 0f;
+
+        var slideAreaGo = new GameObject("Sliding Area", typeof(RectTransform));
+        slideAreaGo.layer = _core.gameObject.layer;
+        var slideRt = slideAreaGo.GetComponent<RectTransform>();
+        slideRt.SetParent(sbRt, false);
+        slideRt.anchorMin = Vector2.zero;
+        slideRt.anchorMax = Vector2.one;
+        slideRt.offsetMin = new Vector2(2f, 2f);
+        slideRt.offsetMax = new Vector2(-2f, -2f);
+
+        var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        handleGo.layer = _core.gameObject.layer;
+        var handleRt = handleGo.GetComponent<RectTransform>();
+        handleRt.SetParent(slideRt, false);
+        handleRt.anchorMin = Vector2.zero;
+        handleRt.anchorMax = Vector2.one;
+        handleRt.offsetMin = Vector2.zero;
+        handleRt.offsetMax = Vector2.zero;
+
+        var handleImg = handleGo.GetComponent<Image>();
+        handleImg.color = new Color(0.95f, 0.55f, 0.78f, 0.92f);
+        handleImg.raycastTarget = true;
+
+        var scrollbar = sbGo.GetComponent<Scrollbar>();
+        scrollbar.direction = Scrollbar.Direction.BottomToTop;
+        scrollbar.targetGraphic = handleImg;
+        scrollbar.handleRect = handleRt;
+        scrollbar.size = handleSize;
+        scrollbar.value = 1f;
+        scrollbar.transition = Selectable.Transition.ColorTint;
+        scrollbar.colors = new ColorBlock
+        {
+            normalColor = Color.white,
+            highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f),
+            pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f),
+            selectedColor = Color.white,
+            disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.5f),
+            colorMultiplier = 1f,
+            fadeDuration = 0.08f
+        };
+
+        return scrollbar;
     }
 
     private static void MeasureOptionsBounds(

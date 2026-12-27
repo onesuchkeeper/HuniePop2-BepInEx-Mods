@@ -68,6 +68,8 @@ public partial class Plugin : Hp2BaseModPlugin
 
     public static bool GameStarted { get; internal set; }
 
+    public static bool IsReady { get; private set; }
+
     private static Plugin _instance;
 
     #endregion
@@ -83,15 +85,26 @@ public partial class Plugin : Hp2BaseModPlugin
         base.Awake();
 
         InitializeConfiguration();
+        InitializeCompatibility();
+        RegisterEvents();
+    }
+
+    protected override void OnLoading()
+    {
+        IsReady = false;
+
+        ModInterface.Log.Message("Validating HuniePop 1 installation...");
         if (!ValidateInstallation()) return;
 
-        InitializeCompatibility();
+        ModInterface.Log.Message("Registering credits...");
+        RegisterModCredits();
+
+        ModInterface.Log.Message("Loading AssetBundle and shaders...");
         if (!InitializeAssets()) return;
 
         InitializeLocations();
-
         RegisterData();
-        RegisterEvents();
+        IsReady = true;
     }
 
     private void InitializeConfiguration()
@@ -106,8 +119,6 @@ public partial class Plugin : Hp2BaseModPlugin
         _singleDateSimId = new RelativeId(singleDateSourceId, 0);
 
         AssetStudio.Logger.Default = new Logger();
-
-        RegisterModCredits();
     }
 
     private bool InitializeAssets()
@@ -139,6 +150,7 @@ public partial class Plugin : Hp2BaseModPlugin
             return false;
         }
 
+        ModInterface.Log.Message("Loaded hpultimate_assetbundle and shaders.");
         return true;
     }
 
@@ -159,6 +171,7 @@ public partial class Plugin : Hp2BaseModPlugin
         }
 
         _sexLocs = sexLocs.ToArray();
+        ModInterface.Log.Message($"Configured {_sexLocs.Length} sex location blacklist entries.");
     }
 
     #endregion
@@ -191,6 +204,7 @@ public partial class Plugin : Hp2BaseModPlugin
             return false;
         }
 
+        ModInterface.Log.Message($"Found HuniePop 1 installation at '{_config.HuniePopDir.Value}'.");
         return true;
     }
 
@@ -200,6 +214,7 @@ public partial class Plugin : Hp2BaseModPlugin
 
     private void RegisterData()
     {
+        ModInterface.Log.Message("Registering bonus photos, favorites, and dialog triggers...");
         (_hasKyuOldPhoto, _hasThankYouPhoto) = PhotoRegistrar.RegisterPhotos(_config, _assetBundle);
         RegisterFavorites();
         RegisterDialogTriggers();
@@ -212,6 +227,7 @@ public partial class Plugin : Hp2BaseModPlugin
                 DialogTriggers.PreBedroom,
                 InsertStyle.append)
             {
+                Name = "HPU_PreBedroom",
                 ForceType = DialogTriggerForceType.NONE,
             });
 
@@ -220,6 +236,7 @@ public partial class Plugin : Hp2BaseModPlugin
                 DialogTriggers.PreSex,
                 InsertStyle.append)
             {
+                Name = "HPU_PreSex",
                 ForceType = DialogTriggerForceType.NONE,
             });
 
@@ -228,6 +245,7 @@ public partial class Plugin : Hp2BaseModPlugin
                 DialogTriggers.PostSex,
                 InsertStyle.append)
             {
+                Name = "HPU_PostSex",
                 ForceType = DialogTriggerForceType.NONE,
             });
     }
@@ -272,8 +290,8 @@ public partial class Plugin : Hp2BaseModPlugin
 
     private void RegisterEvents()
     {
-        ModInterface.Events.PreDataMods +=
-            ModEventHandles.On_PreDataMods;
+        ModInterface.Events.PreDataModsSteps +=
+            ModEventHandles.On_PreDataModsSteps;
 
         ModInterface.Events.RequestUnlockedPhotos +=
             ModEventHandles.On_RequestUnlockedPhotos;

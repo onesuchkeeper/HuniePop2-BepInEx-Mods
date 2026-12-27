@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using BepInEx.Bootstrap;
@@ -15,8 +17,13 @@ namespace HuniePopUltimate;
 
 public static class ModEventHandles
 {
-    internal static void On_PreDataMods()
+    internal static IEnumerator On_PreDataModsSteps(Action<string> setStatus, Stopwatch frameTimer, int frameBudgetMs)
     {
+        if (!Plugin.IsReady)
+        {
+            yield break;
+        }
+
         var nudeOutfitPart = Chainloader.PluginInfos.ContainsKey(Plugin.REPEAT_THREESOME_GUID)
             ? new GirlPartDataMod(new RelativeId(ModInterface.GetSourceId(Plugin.REPEAT_THREESOME_GUID), 0), InsertStyle.replace)
             {
@@ -42,24 +49,49 @@ public static class ModEventHandles
         }
         else
         {
+            ModInterface.Log.Message("HuniePopUltimate: Registering SingleDate charm animations...");
             SingleDateCharmAnimation.AddCharmAnimations(m_RegisterCharmAnimation);
         }
 
-        ModInterface.Log.Message("Loading HuniePop assembly (this may take a bit)");
+        ModInterface.Log.Message("HuniePopUltimate: Loading HuniePop assembly (this may take a bit)...");
+        setStatus?.Invoke("HuniePopUltimate: Loading HuniePop assembly...");
+        yield return null;
+        frameTimer?.Restart();
 
         HpExtraction hpExtraction = null;
         try
         {
             hpExtraction = new HpExtraction(Plugin.PConfig.HuniePopDir.Value, m_AddGirlDatePhotos, m_AddGirlSexPhotos, m_SetCharmSprite, nudeOutfitPart, Plugin.AssetBundle);
-            using (ModInterface.Log.MakeIndent("HuniePop assembly loaded successfully, beginning import:"))
-            {
-                hpExtraction.Extract(Path.Combine(Plugin.ROOT_DIR, "audio.pcmx"));
-            }
         }
         catch (Exception e)
         {
             ModInterface.Log.Error(e.Message + Environment.NewLine + e.StackTrace);
-            return;
+            yield break;
+        }
+
+        using (ModInterface.Log.MakeIndent("HuniePopUltimate: Assembly loaded, beginning import:"))
+        {
+            var extractSteps = hpExtraction.ExtractSteps(Path.Combine(Plugin.ROOT_DIR, "audio.pcmx"), setStatus, frameTimer, frameBudgetMs);
+            while (true)
+            {
+                bool hasNext;
+                try
+                {
+                    hasNext = extractSteps.MoveNext();
+                }
+                catch (Exception e)
+                {
+                    ModInterface.Log.Error(e.Message + Environment.NewLine + e.StackTrace);
+                    yield break;
+                }
+
+                if (!hasNext)
+                {
+                    break;
+                }
+
+                yield return extractSteps.Current;
+            }
         }
 
         if (ModInterface.TryGetInterModValue(singleDateId, "AddSexLocationBlackList", out Action<RelativeId, IEnumerable<RelativeId>> m_AddSexLocationBlackList)
@@ -67,6 +99,8 @@ public static class ModEventHandles
             && ModInterface.TryGetInterModValue(singleDateId, "SetBonusRoundSuccessCutscene", out Action<RelativeId, RelativeId> m_SetBonusRoundSuccessCutscene)
             && ModInterface.TryGetInterModValue(singleDateId, "MakeSexPhotoCutsceneStep", out Func<IGameDefinitionInfo<CutsceneStepSubDefinition>> m_MakeSexPhotoCutsceneStep))
         {
+            ModInterface.Log.Message("HuniePopUltimate: Configuring SingleDate compatibility pairs and cutscenes...");
+            setStatus?.Invoke("HuniePopUltimate: Configuring SingleDate pairs...");
             Plugin.HasSingleDate = true;
 
             PreSexCutscene.AddDataMods();
@@ -94,6 +128,7 @@ public static class ModEventHandles
 
                 ModInterface.DataMod.AddDataMod(new GirlPairDataMod(pairId, InsertStyle.assignNull, 1)
                 {
+                    Name = $"HPU_SingleDate_{Girls.IdToName(girlId)}",
                     GirlDefinitionOneID = singleDateNobodyId,
                     GirlDefinitionTwoID = girlId,
                     SpecialPair = false,

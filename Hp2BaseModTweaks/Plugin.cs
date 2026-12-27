@@ -87,30 +87,7 @@ public partial class Plugin : Hp2BaseModPlugin
         _puzzleGridColsOverride.SettingChanged += OnPuzzleGridDimensionSettingChanged;
         _puzzleGridRowsOverride.SettingChanged += OnPuzzleGridDimensionSettingChanged;
 
-        UiPrefabs.Init();
-        ApplyPuzzleGridVisuals();
-
-        if (UiPrefabs.CreditsLogo != null
-            && UiPrefabs.CreditsOneSuchKeeper != null
-            && UiPrefabs.CreditsOneSuchKeeperOver != null)
-        {
-            ModInterface.RegisterCredits(UiPrefabs.CreditsLogo, [
-                (
-                    UiPrefabs.CreditsOneSuchKeeper,
-                    UiPrefabs.CreditsOneSuchKeeperOver,
-                    "https://linktr.ee/onesuchkeeper"
-                )
-            ]);
-        }
-
-        if (_useModLogo.Value && UiPrefabs.ModLogo != null)
-        {
-            ModInterface.RegisterTitleLogo(UiPrefabs.ModLogo);
-        }
         ToggleCodeMods.InitIds(ModId);
-
-        CodeJson.LoadFromDirectory(Path.Combine(ROOT_DIR, "Codes"));
-        ItemJson.LoadFromDirectory(Path.Combine(ROOT_DIR, "Items"));
 
         ModInterface.AddCommand(new SetIconCommand());
         ModInterface.AddCommand(new HubCommand());
@@ -133,6 +110,45 @@ public partial class Plugin : Hp2BaseModPlugin
 
         ModInterface.AddCommand(new ArtCommand());
         ModInterface.Log.Message(Art.Random());
+    }
+
+    protected override void OnLoading()
+    {
+        UiPrefabs.Init();
+
+        ModInterface.Log.Message("Applying puzzle grid visual overrides...");
+        ApplyPuzzleGridVisuals();
+
+        if (UiPrefabs.CreditsLogo != null
+            && UiPrefabs.CreditsOneSuchKeeper != null
+            && UiPrefabs.CreditsOneSuchKeeperOver != null)
+        {
+            ModInterface.Log.Message("Registering credits...");
+            ModInterface.RegisterCredits(UiPrefabs.CreditsLogo, [
+                (
+                    UiPrefabs.CreditsOneSuchKeeper,
+                    UiPrefabs.CreditsOneSuchKeeperOver,
+                    "https://linktr.ee/onesuchkeeper"
+                )
+            ]);
+        }
+
+        if (_useModLogo.Value && UiPrefabs.ModLogo != null)
+        {
+            ModInterface.Log.Message("Registering title logo...");
+            ModInterface.RegisterTitleLogo(UiPrefabs.ModLogo);
+        }
+
+        ModInterface.Log.Message("Loading Code and Item JSON files...");
+        CodeJson.LoadFromDirectory(Path.Combine(ROOT_DIR, "Codes"));
+        ItemJson.LoadFromDirectory(Path.Combine(ROOT_DIR, "Items"));
+
+        var steamCommandsPath = Path.Combine(ROOT_DIR, "SteamCommands.json");
+        if (File.Exists(steamCommandsPath))
+        {
+            ModInterface.Log.Message("Loading SteamCommands.json...");
+            ModInterface.SteamCommands.LoadFromFile(steamCommandsPath);
+        }
     }
 
     private void OnDestroy()
@@ -323,6 +339,7 @@ public partial class Plugin : Hp2BaseModPlugin
             });
         }
 
+        ModInterface.Log.Message("Hp2BaseModTweaks: Registering character back positions...");
         MakeBackPosMod(GirlId.Abia, 253, 473);
         MakeBackPosMod(GirlId.Ashley, 227, 540);
         MakeBackPosMod(GirlId.Brooke, 263, 496);
@@ -365,6 +382,7 @@ public partial class Plugin : Hp2BaseModPlugin
             SpriteInfo = UiPrefabs.KyuEyesGlowHorny != null ? new SpriteInfoSprite(UiPrefabs.KyuEyesGlowHorny) : null
         };
 
+        ModInterface.Log.Message("Hp2BaseModTweaks: Registering Kyu eyes glow and head position...");
         ModInterface.DataMod.AddDataMod(new GirlDataMod(GirlId.Kyu, InsertStyle.append)
         {
             bodies = new()
@@ -418,8 +436,13 @@ public partial class Plugin : Hp2BaseModPlugin
 
         if (Directory.Exists(_digitalArtCollectionDir.Value))
         {
+            ModInterface.Log.Message("Hp2BaseModTweaks: Loading Digital Art Collection cellphone sprites for Jewn & Moxie...");
             CellphoneSprites.AddUiCellphoneSprites("Jewn", GirlId.Jewn, new Vector2(2636, 1990), new Vector2(3911, 4711));
             CellphoneSprites.AddUiCellphoneSprites("Moxie", GirlId.Moxie, new Vector2(2411, 2287), new Vector2(3900, 5068));
+        }
+        else
+        {
+            ModInterface.Log.Message("Hp2BaseModTweaks: Digital Art Collection directory not found; skipping Jewn & Moxie cellphone sprites.");
         }
     }
 
@@ -436,6 +459,8 @@ public partial class Plugin : Hp2BaseModPlugin
     private void On_PostDataMods()
     {
         ModInterface.Events.PostDataMods -= On_PostDataMods;
+
+        ModInterface.Log.Message("Hp2BaseModTweaks: Finalizing special character eyes glow references...");
 
         Game.Data.Girls.GetAllBySpecial(true)
             .SelectMany(x => x.expressions)

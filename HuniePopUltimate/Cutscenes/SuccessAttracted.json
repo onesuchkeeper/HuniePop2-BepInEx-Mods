@@ -13,7 +13,8 @@
         "StepType": "BANNER_TEXT",
         "ProceedType": "AUTOMATIC",
         "BannerTextPrefabName": "BannerTextSuccess",
-        "IntValue": 0
+        "IntValue": 0,
+        "BoolValue": true
       },
       {
         "StepType": "PUZZLE_REFOCUS",
@@ -28,7 +29,7 @@
       {
         "StepType": "BANNER_TEXT",
         "ProceedType": "AUTOMATIC",
-        "BoolValue": true
+        "BoolValue": false
       },
       {
         "StepType": "SUB_CUTSCENE",
@@ -49,7 +50,8 @@
         "StepType": "BANNER_TEXT",
         "ProceedType": "AUTOMATIC",
         "BannerTextPrefabName": "BannerTextBonusRound",
-        "IntValue": 0
+        "IntValue": 0,
+        "BoolValue": true
       },
       {
         "StepType": "TOGGLE_PHONE",

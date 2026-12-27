@@ -122,6 +122,7 @@ public class HpGirlExtractor
         ExtractGirlMetadata(nativeId, girlDef, file, girlConfig);
         ExtractGirlBody(nativeId, girlDef, file, collectionData, girlConfig);
         ExtractGirlPhotos(nativeId, girlDef, collectionData, girlConfig);
+        HpDebugLog.GirlMessage($"Finished extracting {girlConfig.Mod.GirlName ?? Girls.IdToName(girlConfig.Mod.Id)}");
     }
 
     /// <summary>
@@ -804,7 +805,12 @@ public class HpGirlExtractor
         foreach (var girlPhoto in photos.OfType<OrderedDictionary>())
         {
             j++;
-            var photoMod = new PhotoDataMod(new RelativeId(Plugin.ModId, Photos.Count++), InsertStyle.replace);
+            var photoMod = new PhotoDataMod(new RelativeId(Plugin.ModId, Photos.Count++), InsertStyle.replace)
+            {
+                Name = j == BonusRoundPhotoIndex
+                    ? $"{_assetPrefix}_BonusPhoto"
+                    : $"{_assetPrefix}_DatePhoto{j + 1}"
+            };
 
             if (j == BonusRoundPhotoIndex)
             {

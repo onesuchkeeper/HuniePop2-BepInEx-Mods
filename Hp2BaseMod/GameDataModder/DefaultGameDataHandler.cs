@@ -68,6 +68,7 @@ internal static class DefaultGameDataHandler
                 gameStates.Register(GameStateId.Sim, new GameStateSim.Factory());
                 gameStates.Register(GameStateId.Special, new GameStateSpecial.Factory());
                 gameStates.Register(GameStateId.Title, new GameStateTitle.Factory());
+                gameStates.Register(GameStateId.Loading, new GameStateLoading.Factory());
             }
 
             using (ModInterface.Log.MakeIndent("Puzzle State"))

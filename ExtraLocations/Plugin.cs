@@ -39,14 +39,6 @@ public partial class Plugin : Hp2BaseModPlugin
         _imagesDir = Path.Combine(_rootDir, "images");
         _locationsDir = Path.Combine(_rootDir, "Locations");
 
-        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "CreditsLogo.png"), true), [
-            (
-                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "onesuchKeeper_credits_dev.png"), true),
-                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "onesuchKeeper_credits_dev_over.png"), true),
-                "https://linktr.ee/onesuchkeeper"
-            ),
-        ]);
-
         _configDac = Config.Bind(CONFIG_GENERAL,
             "DigitalArtCollectionDir",
             Path.Combine(Paths.PluginPath, "..", "..", "Digital Art Collection"),
@@ -58,6 +50,18 @@ public partial class Plugin : Hp2BaseModPlugin
             "Directory containing the HuniePop 2 OST");
 
         ModInterface.Events.PreDataMods += OnPreDataMods;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits...");
+        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "CreditsLogo.png"), true), [
+            (
+                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "onesuchKeeper_credits_dev.png"), true),
+                TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "onesuchKeeper_credits_dev_over.png"), true),
+                "https://linktr.ee/onesuchkeeper"
+            ),
+        ]);
     }
 
     private void OnDestroy()
@@ -76,18 +80,27 @@ public partial class Plugin : Hp2BaseModPlugin
         var hasDac = !string.IsNullOrWhiteSpace(_configDac.Value) && Directory.Exists(_configDac.Value);
         var hasOst = !string.IsNullOrWhiteSpace(_configOst.Value) && Directory.Exists(_configOst.Value);
 
+        ModInterface.Log.Message($"ExtraLocations: Loading location JSONs (DAC={(hasDac ? "found" : "missing")}, OST={(hasOst ? "found" : "missing")})...");
+
         var pathResolver = new PathTokenResolver()
             .WithRoot("dac", () => hasDac ? _configDac.Value : null)
             .WithRoot("ost", () => hasOst ? _configOst.Value : null);
 
+        var loadedCount = 0;
         foreach (var file in Directory.GetFiles(_locationsDir, "*.json", SearchOption.AllDirectories))
         {
             if (!hasDac && string.Equals(Path.GetFileName(file), "HiddenWaterfall.json", StringComparison.OrdinalIgnoreCase))
             {
+                ModInterface.Log.Message("ExtraLocations: Skipping HiddenWaterfall.json (Digital Art Collection not found).");
                 continue;
             }
 
-            LocationJson.LoadFromFile(file, pathResolver);
+            if (LocationJson.LoadFromFile(file, pathResolver))
+            {
+                loadedCount++;
+            }
         }
+
+        ModInterface.Log.Message($"ExtraLocations: Loaded {loadedCount} location(s).");
     }
 }

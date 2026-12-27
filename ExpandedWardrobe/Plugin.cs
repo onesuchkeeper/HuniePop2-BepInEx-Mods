@@ -121,6 +121,13 @@ internal partial class Plugin : Hp2BaseModPlugin
             (_zoeyStyles, "Zoey.json"),
         ];
 
+        ModInterface.Events.PreDataMods += OnPreDataMods;
+        ModInterface.Events.PreLoadPlayerFile += On_PreLoadPlayerFile;
+    }
+
+    protected override void OnLoading()
+    {
+        ModInterface.Log.Message("Registering credits...");
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "CreditsLogo.png"), true), [
             (
                 TextureUtility.SpriteFromPng(Path.Combine(_imagesDir, "ScallyCapFan_credits.png"), true),
@@ -133,9 +140,6 @@ internal partial class Plugin : Hp2BaseModPlugin
                 "https://linktr.ee/onesuchkeeper"
             ),
         ]);
-
-        ModInterface.Events.PreDataMods += OnPreDataMods;
-        ModInterface.Events.PreLoadPlayerFile += On_PreLoadPlayerFile;
     }
 
     private void OnDestroy()
@@ -146,13 +150,24 @@ internal partial class Plugin : Hp2BaseModPlugin
 
     private void OnPreDataMods()
     {
+        ModInterface.Log.Message("ExpandedWardrobe: Loading girl wardrobe files...");
+        var loadedCount = 0;
+        var skippedCount = 0;
+
         foreach (var (toggle, fileName) in _girlStyleFiles)
         {
             if (toggle.Value)
             {
                 GirlFileManager.LoadFromFile(Path.Combine(_girlsDir, fileName));
+                loadedCount++;
+            }
+            else
+            {
+                skippedCount++;
             }
         }
+
+        ModInterface.Log.Message($"ExpandedWardrobe: Loaded {loadedCount} girl style file(s) ({skippedCount} disabled in config).");
     }
 
     // unlock all expanded wardrobe styles

@@ -1,7 +1,9 @@
 ﻿// Hp2BaseMod 2021, By OneSuchKeeper
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace Hp2BaseMod.Save;
@@ -97,6 +99,14 @@ public class ModSaveData
     /// <inheritdoc/>
     public void SetData(SaveData saveData)
     {
+        var steps = SetDataSteps(saveData, null, 0);
+        while (steps.MoveNext())
+        {
+        }
+    }
+
+    internal IEnumerator SetDataSteps(SaveData saveData, Stopwatch frameTimer, int frameBudgetMs)
+    {
         if (saveData == null) throw new ArgumentNullException(nameof(saveData));
 
         if (UnlockedCodes != null)
@@ -128,6 +138,12 @@ public class ModSaveData
             for (var i = 0; i < saveData.files.Count; i++)
             {
                 ModInterface.SaveManager.ProcessLoaded(i, this, saveData.files[i]);
+                if (frameTimer != null && frameTimer.ElapsedMilliseconds >= frameBudgetMs)
+                {
+                    frameTimer.Reset();
+                    frameTimer.Start();
+                    yield return null;
+                }
             }
         }
     }

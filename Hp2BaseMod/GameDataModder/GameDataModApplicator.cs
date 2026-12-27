@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo.Interface;
@@ -16,46 +18,105 @@ internal class GameDataModApplicator
         Dictionary<RelativeId, Dictionary<RelativeId, BodyData>> GirlToBodyToMods,
         Dictionary<RelativeId, Dictionary<RelativeId, Dictionary<RelativeId, List<IDialogLineDataMod>>>> dialogLineModsByIdByDialogTriggerByGirlId)
     {
+        var steps = ApplyDataModsSteps(
+            gameData,
+            gameDataProvider,
+            assetProvider,
+            context,
+            GirlToBodyToMods,
+            dialogLineModsByIdByDialogTriggerByGirlId,
+            null,
+            null,
+            0);
+        while (steps.MoveNext())
+        {
+        }
+    }
+
+    internal static IEnumerator ApplyDataModsSteps(
+        GameData gameData,
+        GameDefinitionProvider gameDataProvider,
+        AssetProvider assetProvider,
+        GameDataContext context,
+        Dictionary<RelativeId, Dictionary<RelativeId, BodyData>> GirlToBodyToMods,
+        Dictionary<RelativeId, Dictionary<RelativeId, Dictionary<RelativeId, List<IDialogLineDataMod>>>> dialogLineModsByIdByDialogTriggerByGirlId,
+        Action<float, string> onProgress,
+        Stopwatch frameTimer,
+        int frameBudgetMs)
+    {
+        bool ShouldYield() => frameTimer != null && frameTimer.ElapsedMilliseconds >= frameBudgetMs;
+        void ResetTimer()
+        {
+            if (frameTimer != null)
+            {
+                frameTimer.Reset();
+                frameTimer.Start();
+            }
+        }
+
         using (ModInterface.Log.MakeIndent("applying mod data to game data"))
         {
+            onProgress?.Invoke(0.00f, "Applying Ability mods...");
             using (ModInterface.Log.MakeIndent("Abilities"))
             {
-                SetData(context.abilityDataDict, context.abilityDataMods, gameDataProvider, assetProvider, GameDataType.Ability);
+                var step = SetDataSteps(context.abilityDataDict, context.abilityDataMods, gameDataProvider, assetProvider, GameDataType.Ability, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.06f, "Applying Ailment mods...");
             using (ModInterface.Log.MakeIndent("Ailments"))
             {
-                SetData(context.ailmentDataDict, context.ailmentDataMods, gameDataProvider, assetProvider, GameDataType.Ailment);
+                var step = SetDataSteps(context.ailmentDataDict, context.ailmentDataMods, gameDataProvider, assetProvider, GameDataType.Ailment, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.12f, "Applying Code mods...");
             using (ModInterface.Log.MakeIndent("Codes"))
             {
-                SetData(context.codeDataDict, context.codeDataMods, gameDataProvider, assetProvider, GameDataType.Code);
+                var step = SetDataSteps(context.codeDataDict, context.codeDataMods, gameDataProvider, assetProvider, GameDataType.Code, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.18f, "Applying Cutscene mods...");
             using (ModInterface.Log.MakeIndent("Cutscenes"))
             {
-                SetData(context.cutsceneDataDict, context.cutsceneDataMods, gameDataProvider, assetProvider, GameDataType.Cutscene);
+                var step = SetDataSteps(context.cutsceneDataDict, context.cutsceneDataMods, gameDataProvider, assetProvider, GameDataType.Cutscene, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.28f, "Applying Dialog Trigger mods...");
             using (ModInterface.Log.MakeIndent("Dialog triggers"))
             {
-                SetData(context.dialogTriggerDataDict, context.dialogTriggerDataMods, gameDataProvider, assetProvider, GameDataType.DialogTrigger);
+                var step = SetDataSteps(context.dialogTriggerDataDict, context.dialogTriggerDataMods, gameDataProvider, assetProvider, GameDataType.DialogTrigger, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.35f, "Applying DLC mods...");
             using (ModInterface.Log.MakeIndent("Dlcs"))
             {
-                SetData(context.dlcDataDict, context.dlcDataMods, gameDataProvider, assetProvider, GameDataType.Dlc);
+                var step = SetDataSteps(context.dlcDataDict, context.dlcDataMods, gameDataProvider, assetProvider, GameDataType.Dlc, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.40f, "Applying Energy mods...");
             using (ModInterface.Log.MakeIndent("Energy"))
             {
-                SetData(context.energyDataDict, context.energyDataMods, gameDataProvider, assetProvider, GameDataType.Energy);
+                var step = SetDataSteps(context.energyDataDict, context.energyDataMods, gameDataProvider, assetProvider, GameDataType.Energy, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.45f, "Applying Girl mods...");
             using (ModInterface.Log.MakeIndent("Girls"))
             {
-                SetData(context.girlDataDict, context.girlDataMods, gameDataProvider, assetProvider, GameDataType.Girl);
+                var step = SetDataSteps(context.girlDataDict, context.girlDataMods, gameDataProvider, assetProvider, GameDataType.Girl, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
 
                 foreach (var girlId_BodyToMods in GirlToBodyToMods)
                 {
@@ -72,8 +133,12 @@ internal class GameDataModApplicator
                                 using (ModInterface.Log.MakeIndent($"Body {bodyId_Mods.Key} - {girl.girlName}"))
                                 {
                                     SetSubDefMods(bodyId_Mods.Value.partMods, gameDataProvider, assetProvider, girl, body, body.GetOrNewPart);
+                                    if (ShouldYield()) { ResetTimer(); yield return null; }
+
                                     SetSubDefMods(bodyId_Mods.Value.specialPartMods, gameDataProvider, assetProvider, girl, body, body.GetOrNewSpecialPart);
                                     SetSubDefMods(bodyId_Mods.Value.outfitMods, gameDataProvider, assetProvider, girl, body, (x) => expansion.GetOrNewOutfit(body, x));
+                                    if (ShouldYield()) { ResetTimer(); yield return null; }
+
                                     SetSubDefMods(bodyId_Mods.Value.hairstyleMods, gameDataProvider, assetProvider, girl, body, (x) => expansion.GetOrNewHairstyle(body, x));
                                     SetSubDefMods(bodyId_Mods.Value.expressionMods, gameDataProvider, assetProvider, girl, body, (x) => expansion.GetOrNewExpression(body, x));
 
@@ -82,12 +147,16 @@ internal class GameDataModApplicator
                                         mod.SetData(body, gameDataProvider, assetProvider, girl);
                                     }
                                 }
+
+                                if (ShouldYield()) { ResetTimer(); yield return null; }
                             }
                         }
                     }
                 }
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.65f, "Applying Girl Dialog Line mods...");
             using (ModInterface.Log.MakeIndent("girl lines"))
             {
                 foreach (var girlId_ModsByIdByDialogTrigger in dialogLineModsByIdByDialogTriggerByGirlId)
@@ -106,13 +175,18 @@ internal class GameDataModApplicator
                                 mod.SetData(line, gameDataProvider, assetProvider);
                             }
                         }
+
+                        if (ShouldYield()) { ResetTimer(); yield return null; }
                     }
                 }
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.75f, "Applying Girl Pair mods...");
             using (ModInterface.Log.MakeIndent("girl pairs"))
             {
-                SetData(context.girlPairDataDict, context.girlPairDataMods, gameDataProvider, assetProvider, GameDataType.GirlPair);
+                var step = SetDataSteps(context.girlPairDataDict, context.girlPairDataMods, gameDataProvider, assetProvider, GameDataType.GirlPair, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
 
                 using (ModInterface.Log.MakeIndent("styles"))
                 {
@@ -128,39 +202,56 @@ internal class GameDataModApplicator
                     }
                 }
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.82f, "Applying Item mods...");
             using (ModInterface.Log.MakeIndent("items"))
             {
-                SetData(context.itemDataDict, context.itemDataMods, gameDataProvider, assetProvider, GameDataType.Item);
+                var step = SetDataSteps(context.itemDataDict, context.itemDataMods, gameDataProvider, assetProvider, GameDataType.Item, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.88f, "Applying Location mods...");
             using (ModInterface.Log.MakeIndent("locations"))
             {
-                SetData(context.locationDataDict, context.locationDataMods, gameDataProvider, assetProvider, GameDataType.Location);
+                var step = SetDataSteps(context.locationDataDict, context.locationDataMods, gameDataProvider, assetProvider, GameDataType.Location, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.92f, "Applying Photo mods...");
             using (ModInterface.Log.MakeIndent("photos"))
             {
-                SetData(context.photoDataDict, context.photoDataMods, gameDataProvider, assetProvider, GameDataType.Photo);
+                var step = SetDataSteps(context.photoDataDict, context.photoDataMods, gameDataProvider, assetProvider, GameDataType.Photo, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.96f, "Applying Question mods...");
             using (ModInterface.Log.MakeIndent("questions"))
             {
-                SetData(context.questionDataDict, context.questionDataMods, gameDataProvider, assetProvider, GameDataType.Question);
+                var step = SetDataSteps(context.questionDataDict, context.questionDataMods, gameDataProvider, assetProvider, GameDataType.Question, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
+            if (ShouldYield()) { ResetTimer(); yield return null; }
 
+            onProgress?.Invoke(0.98f, "Applying Token mods...");
             using (ModInterface.Log.MakeIndent("tokens"))
             {
-                SetData(context.tokenDataDict, context.tokenDataMods, gameDataProvider, assetProvider, GameDataType.Token);
+                var step = SetDataSteps(context.tokenDataDict, context.tokenDataMods, gameDataProvider, assetProvider, GameDataType.Token, ShouldYield, ResetTimer);
+                while (step.MoveNext()) yield return step.Current;
             }
         }
     }
 
-    private static void SetData<T>(Dictionary<int, T> data,
+    private static IEnumerator SetDataSteps<T>(Dictionary<int, T> data,
         IEnumerable<IGameDataMod<T>> mods,
         GameDefinitionProvider gameDataProvider,
         AssetProvider prefabProvider,
-        GameDataType type)
+        GameDataType type,
+        Func<bool> shouldYield,
+        Action resetTimer)
     {
         //first split into groups of the same id
         var modsByRuntimeId = new Dictionary<int, List<IGameDataMod<T>>>();
@@ -189,6 +280,12 @@ internal class GameDataModApplicator
             foreach (var mod in entry.Value.OrderBy(x => x.LoadPriority))
             {
                 mod.SetData(def, gameDataProvider, prefabProvider);
+            }
+
+            if (shouldYield())
+            {
+                resetTimer();
+                yield return null;
             }
         }
     }

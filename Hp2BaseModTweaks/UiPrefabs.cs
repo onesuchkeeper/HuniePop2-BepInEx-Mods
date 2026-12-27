@@ -96,6 +96,7 @@ public static class UiPrefabs
             return;
         }
 
+        ModInterface.Log.Message("Hp2BaseModTweaks: Loading AssetBundle...");
         AssetBundle bundle;
         using (var bundleFile = File.OpenRead(bundlePath))
         {
@@ -139,7 +140,9 @@ public static class UiPrefabs
         _puzzleGuideVer = LoadBundleOverride(bundle, imageType: null, scaleWithTokens: true, defaultCompactPadding: null, "ui_puzzle_guid_ver", "ui_puzzle_guide_ver");
         _puzzleGridCells = LoadBundleOverride(bundle, Image.Type.Tiled, scaleWithTokens: true, defaultCompactPadding: null, "ui_puzzle_grid_cells");
 
+        ModInterface.Log.Message("Hp2BaseModTweaks: Checking puzzle grid checkerboard visuals...");
         EnsureCrispBackgroundVisuals();
+        ModInterface.Log.Message("Hp2BaseModTweaks: UI AssetBundle initialization complete.");
     }
 
     private static void EnsureCrispBackgroundVisuals()

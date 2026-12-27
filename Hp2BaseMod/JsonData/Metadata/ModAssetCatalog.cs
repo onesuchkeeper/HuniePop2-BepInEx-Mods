@@ -95,6 +95,8 @@ public static class ModAssetCatalog
         AudioEntries.Clear();
         SpriteEntries.Clear();
 
+        ModInterface.Log?.Message("Hp2BaseMod: Scanning mod asset catalog...");
+
         if (folders != null)
         {
             foreach (var folder in folders)
@@ -158,6 +160,8 @@ public static class ModAssetCatalog
                 }
             }
         }
+
+        ModInterface.Log?.Message($"Hp2BaseMod: Asset catalog ready ({SpriteEntries.Count} sprites, {AudioEntries.Count} audio clips).");
     }
 
     private static void ScanDirectory(string folder, string tokenName)

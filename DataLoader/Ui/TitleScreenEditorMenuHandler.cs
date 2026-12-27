@@ -21,6 +21,7 @@ internal static class TitleScreenEditorMenuHandler
 
     public static void OnTitleCanvasReady(UiTitleCanvas titleCanvas)
     {
+        if (Plugin.IsDeveloperUiHidden) return;
         if (titleCanvas == null || !titleCanvas.titleCanvas) return;
 
         var coverArt = titleCanvas.GetCoverArt() ?? titleCanvas.coverArt;

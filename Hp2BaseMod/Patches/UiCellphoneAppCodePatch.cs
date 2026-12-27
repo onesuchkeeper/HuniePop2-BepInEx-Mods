@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 namespace Hp2BaseMod;
 
+[HarmonyPatch(typeof(UiCellphoneAppCode))]
 public static class UiCellphoneAppCodePatch
 {
     private static readonly MethodInfo m_showCodeResult = AccessTools.Method(typeof(UiCellphoneAppCode), "ShowCodeResult");
@@ -15,7 +16,7 @@ public static class UiCellphoneAppCodePatch
     /// <summary>
     /// Handles codes starting with '/' as commands. See <see cref="ICommand"/>
     /// </summary>
-    [HarmonyPatch(typeof(UiCellphoneAppCode), "OnSubmitButtonPressed")]
+    [HarmonyPatch("OnSubmitButtonPressed")]
     [HarmonyPrefix]
     public static bool OnSubmitButtonPressed_Prefix(UiCellphoneAppCode __instance, out string __state)
     {
@@ -25,12 +26,14 @@ public static class UiCellphoneAppCodePatch
             return true;
         }
 
-        var input = inputField.text?.ToUpper().Trim();
+        var input = inputField.text?.Trim();
 
         if (input != null && input.StartsWith("/"))
         {
             inputField.text = "";
             f_currentFieldText.SetValue(__instance, "");
+            inputField.Select();
+            __instance.Refresh();
 
             ModInterface.Log.Message($"Submitted code: \"{input}\" handled as command input");
 
@@ -44,10 +47,12 @@ public static class UiCellphoneAppCodePatch
             return false;
         }
 
-        __state = input;
+        __state = input?.ToUpperInvariant();
         return true;
     }
 
+    [HarmonyPatch("OnSubmitButtonPressed")]
+    [HarmonyPostfix]
     public static void Postfix(UiCellphoneAppCode __instance, string __state)
     {
         if (__state == null)
