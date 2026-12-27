@@ -1,3 +1,4 @@
+using DataLoader.CustomDate;
 using DataLoader.GameData.Metadata;
 using System.IO;
 using BepInEx;
@@ -129,6 +130,18 @@ public partial class Plugin : Hp2BaseModPlugin
         DialogTriggerJson.LoadFromDirectory(DialogTriggersDir);
         DialogTriggerJson.LoadFromDirectory(OverridesDialogTriggersDir);
 
+        CustomDateSession.CustomDatePuzzleStateId = new RelativeId(ModId, 0);
+        ModInterface.DataMod.AddData(
+            CustomDateSession.CustomDatePuzzleStateId,
+            new CustomDatePuzzleState.Factory(),
+            new PuzzleTypeDescriptor
+            {
+                Name = "Custom Date",
+                Description = "Custom date with any 2 characters, baggage, inventory items, and rule overrides.",
+                InputRequirement = PuzzleInputRequirement.TwoGirls
+            });
+
         ModInterface.Events.TitleCanvasReady += TitleScreenEditorMenuHandler.OnTitleCanvasReady;
+        ModInterface.Events.PopulateHubOptions += HubCustomDateOptionHandler.OnPopulateHubOptions;
     }
 }

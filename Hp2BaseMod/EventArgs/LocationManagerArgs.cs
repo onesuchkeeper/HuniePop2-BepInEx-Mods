@@ -175,6 +175,16 @@ public class LocationDepartSequenceArgs : EventArgs
     /// Sequence played when departing location.
     /// </summary>
     public Sequence Sequence;
+
+    /// <summary>
+    /// Whether the left doll slides off-screen to <see cref="DollPositionType.HIDDEN"/> during departure.
+    /// </summary>
+    public bool SlideLeftDollOut = true;
+
+    /// <summary>
+    /// Whether the right doll slides off-screen to <see cref="DollPositionType.HIDDEN"/> during departure.
+    /// </summary>
+    public bool SlideRightDollOut = true;
 }
 
 public class LocationSettledArgs

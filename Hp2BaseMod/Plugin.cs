@@ -1,6 +1,7 @@
 ﻿using System;
 using BepInEx;
 using HarmonyLib;
+using Hp2BaseMod.Commands;
 using UnityEngine;
 
 namespace Hp2BaseMod;
@@ -121,7 +122,6 @@ public class Plugin : BaseUnityPlugin
             return;
         }
 
-        ModInterface.AddCommand(new HelpCommand());
-        ModInterface.AddCommand(new EchoCommand());
+        DefaultCommands.RegisterAll();
     }
 }

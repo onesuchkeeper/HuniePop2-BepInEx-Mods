@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using DG.Tweening;
 using HarmonyLib;
+using Hp2BaseMod.Utility;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Hp2BaseMod;
 
@@ -17,6 +20,11 @@ public partial class ExpandedUiPuzzleGrid
     [HarmonyPatch(typeof(UiPuzzleGrid))]
     private static class Patch
     {
+        [HarmonyPatch("Start")]
+        [HarmonyPrefix]
+        private static bool Start(UiPuzzleGrid __instance)
+            => ExpandedUiPuzzleGrid.Get(__instance).Start_Prefix();
+
         [HarmonyPatch("AttemptGirlFocusSwitch")]
         [HarmonyPrefix]
         private static bool AttemptGirlFocusSwitch(UiPuzzleGrid __instance, ref bool __result)
@@ -25,7 +33,10 @@ public partial class ExpandedUiPuzzleGrid
         [HarmonyPatch(nameof(UiPuzzleGrid.StartPuzzle))]
         [HarmonyPrefix]
         private static void StartPuzzle_Prefix(UiPuzzleGrid __instance)
-            => ModInterface.Events.NotifyPrePuzzleStart(__instance);
+        {
+            ExpandedUiPuzzleGrid.Get(__instance).PreStartPuzzle();
+            ModInterface.Events.NotifyPrePuzzleStart(__instance);
+        }
 
         [HarmonyPatch(nameof(UiPuzzleGrid.StartPuzzle))]
         [HarmonyPostfix]
@@ -73,7 +84,10 @@ public partial class ExpandedUiPuzzleGrid
             return false;
         }
 
-        
+        [HarmonyPatch("OnDestroy")]
+        [HarmonyPostfix]
+        private static void OnDestroy(UiPuzzleGrid __instance)
+            => ExpandedUiPuzzleGrid.Destroy(__instance);
     }
 
     public static ExpandedUiPuzzleGrid Get() => Get(Game.Session.Puzzle.puzzleGrid);
@@ -138,7 +152,9 @@ public partial class ExpandedUiPuzzleGrid
 
         _moveSlotFrom = slot;
         slot.token.Hide();
-        Game.Session.gameCanvas.effectsContainerLow.dragCursor.Activate(slot.token.GetTokenSprite(true));
+        var dragCursor = Game.Session.gameCanvas.effectsContainerLow.dragCursor;
+        dragCursor.Activate(slot.token.GetTokenSprite(true));
+        dragCursor.rectTransform.localScale = _baseTokenScale * TokenScale;
         _core.guideContainer.ShowMovementGuides(slot);
         Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxTokenSelect, _core.pauseDefinition);
         _core.ChangeState(PuzzleGameState.MOVING);
@@ -481,9 +497,11 @@ public partial class ExpandedUiPuzzleGrid
 
             ClearMoveSlots();
 
-            Game.Session.gameCanvas.effectsContainerLow.dragCursor.Deactivate(moveSlotFrom.token.GetTokenSprite());
+            var dragCursor = Game.Session.gameCanvas.effectsContainerLow.dragCursor;
+            dragCursor.Deactivate(moveSlotFrom.token.GetTokenSprite());
+            dragCursor.rectTransform.localScale = _baseTokenScale * TokenScale;
 
-            var resetTweener = Game.Session.gameCanvas.effectsContainerLow.dragCursor.rectTransform
+            var resetTweener = dragCursor.rectTransform
                 .DOMove(moveSlotFrom.rectTransform.position, 0.25f, false)
                 .SetEase(Ease.OutSine)
                 .OnComplete(OnResetAnimationComplete);
@@ -701,23 +719,33 @@ public partial class ExpandedUiPuzzleGrid
         return excluded;
     }
 
+    private static readonly FieldInfo F_TOKEN_CURRENT_WEIGHT
+        = AccessTools.Field(typeof(PuzzleStatusToken), "_currentWeight");
+    private static readonly FieldInfo F_TOKEN_BONUS_WEIGHT
+        = AccessTools.Field(typeof(PuzzleStatusToken), "_bonusCurrentWeight");
+
+    private PuzzleStatus _scaledWeightStatus;
+
     private bool CreateToken_Prefix(int col, bool noMatch)
     {
         var status = _status;
         if (status == null || status.isEmpty) return true;
+        if (col < 0 || col >= _core.puzzleSpawners.Length) return false;
 
         var targetSlot = GetLowestEmptySlot(col);
         if (targetSlot == null) return false;
 
         var token = UnityEngine.Object.Instantiate(_core.tokenPrefab, _core.tokenContainer, false);
+        token.rectTransform.localScale = _baseTokenScale * TokenScale;
         token.rectTransform.position = _core.puzzleSpawners[col].position;
         _newTokenCount++;
         targetSlot.SetToken(token, _newTokenCount * 0.025f);
 
         var excludeTokenDefs = GetTotalExcludedTokenDefs(status);
+        var noBrokenMatchStartRow = Math.Max(0, Rows - 2);
 
         if (!_initialRoundSettleComplete
-            && targetSlot.row >= 5
+            && targetSlot.row >= noBrokenMatchStartRow
             && !excludeTokenDefs.Contains(Game.Session.Puzzle.noSpawnMatchTokenDefinition))
         {
             excludeTokenDefs.Add(Game.Session.Puzzle.noSpawnMatchTokenDefinition);
@@ -737,20 +765,43 @@ public partial class ExpandedUiPuzzleGrid
             }
         }
 
-        do {
+        var hasCandidate = false;
+        do
+        {
             int totalWeight = 0;
             foreach (var t in status.tokenStatus)
             {
                 if (!excludeTokenDefs.Contains(t.tokenDefinition))
+                {
                     totalWeight += t.GetCurrentWeight();
+                }
             }
 
-            // FIX 2: If all tokens are excluded or weights sum to <= 0, clear exclusions as fallback
             if (totalWeight <= 0)
             {
-                throw new Exception("Invalid weight total of 0, cannot handle token spawning");
-                // excludeTokenDefs.Clear();
-                // totalWeight = status.tokenStatus.Sum(t => t.GetCurrentWeight());
+                if (hasCandidate)
+                {
+                    // Keep the last selected candidate rather than failing when noMatch retries exhaust remaining weights.
+                    break;
+                }
+
+                if (TryReplenishDepletedWeights(status, excludeTokenDefs))
+                {
+                    continue;
+                }
+
+                selectedTokenStatus = SelectFallbackTokenIndex(status, excludeTokenDefs);
+                if (selectedTokenStatus < 0)
+                {
+                    return false;
+                }
+
+                token.Define(status.tokenStatus[selectedTokenStatus].tokenDefinition, true);
+                if (status.tokenStatus[selectedTokenStatus].GetCurrentWeight() > 0)
+                {
+                    status.tokenStatus[selectedTokenStatus].AdjustCurrentWeight(-1);
+                }
+                return false;
             }
 
             int selectedWeight = UnityEngine.Random.Range(1, totalWeight + 1);
@@ -770,16 +821,196 @@ public partial class ExpandedUiPuzzleGrid
             var tokenDef = status.tokenStatus[selectedTokenStatus].tokenDefinition;
             excludeTokenDefs.Add(tokenDef);
             token.Define(tokenDef, true);
-        } 
+            hasCandidate = true;
+        }
         while (excludeTokenDefs.Count < status.tokenStatus.Count
             && (noMatch
                 || !_initialRoundSettleComplete
                 || token.definition == status.girlStatusFocused.noSpawnMatchTokenDef
                 || status.girlStatusFocused.extraNoSpawnMatchTokenDefs.Contains(token.definition))
-            && GetMatchWithSlot(targetSlot, false, 3) != null
-        );
+            && GetMatchWithSlot(targetSlot, false, 3) != null);
 
-        status.tokenStatus[selectedTokenStatus].AdjustCurrentWeight(-1);
+        if (status.tokenStatus[selectedTokenStatus].GetCurrentWeight() > 0)
+        {
+            status.tokenStatus[selectedTokenStatus].AdjustCurrentWeight(-1);
+        }
         return false;
+    }
+
+    internal void ScaleBagWeightsForGridSize()
+    {
+        if (_status == null || _status.tokenStatus == null || _scaledWeightStatus == _status) return;
+        _scaledWeightStatus = _status;
+
+        var baseSlots = Math.Max(1, _baseCols * _baseRows);
+        var currentSlots = Math.Max(1, Cols * Rows);
+        if (currentSlots <= baseSlots) return;
+
+        var multiplier = Mathf.CeilToInt((float)currentSlots / baseSlots);
+        ScaleTokenWeights(_status.tokenStatus, multiplier);
+    }
+
+    private static int GetTokenBaseWeight(TokenDefinition tokenDef)
+    {
+        if (ReferenceEquals(tokenDef, null)) return 0;
+        return Game.Persistence?.playerFile != null ? tokenDef.GetBaseWeight() : tokenDef.weight;
+    }
+
+    internal static void ScaleTokenWeights(
+        IList<PuzzleStatusToken> tokenStatusList,
+        int multiplier,
+        Func<TokenDefinition, int> getBaseWeight = null)
+    {
+        if (tokenStatusList == null || multiplier <= 1) return;
+
+        getBaseWeight ??= GetTokenBaseWeight;
+        var extraFactor = multiplier - 1;
+        for (var i = 0; i < tokenStatusList.Count; i++)
+        {
+            var tokenStatus = tokenStatusList[i];
+            if (tokenStatus == null || ReferenceEquals(tokenStatus.tokenDefinition, null)) continue;
+
+            var baseWeight = getBaseWeight(tokenStatus.tokenDefinition);
+            if (baseWeight > 0)
+            {
+                F_TOKEN_CURRENT_WEIGHT.SetValue(tokenStatus, (int)F_TOKEN_CURRENT_WEIGHT.GetValue(tokenStatus) + baseWeight * extraFactor);
+            }
+
+            var bonusWeight = tokenStatus.tokenDefinition.bonusWeight;
+            if (bonusWeight > 0)
+            {
+                F_TOKEN_BONUS_WEIGHT.SetValue(tokenStatus, (int)F_TOKEN_BONUS_WEIGHT.GetValue(tokenStatus) + bonusWeight * extraFactor);
+            }
+        }
+    }
+
+    internal static bool TryReplenishDepletedWeights(
+        PuzzleStatus status,
+        ICollection<TokenDefinition> excludeTokenDefs,
+        Func<TokenDefinition, int> getBaseWeight = null)
+    {
+        if (status?.tokenStatus == null || status.tokenStatus.Count == 0) return false;
+
+        for (var i = 0; i < status.tokenStatus.Count; i++)
+        {
+            if (status.tokenStatus[i].GetCurrentWeight() > 0)
+            {
+                return false;
+            }
+        }
+
+        getBaseWeight ??= GetTokenBaseWeight;
+        var isBonus = status.bonusRound;
+        var addedToEligible = false;
+
+        for (var i = 0; i < status.tokenStatus.Count; i++)
+        {
+            var tokenStatus = status.tokenStatus[i];
+            var tokenDef = tokenStatus?.tokenDefinition;
+            if (ReferenceEquals(tokenDef, null)) continue;
+
+            var activeBase = isBonus ? tokenDef.bonusWeight : getBaseWeight(tokenDef);
+            if (activeBase <= 0) continue;
+
+            if (isBonus)
+            {
+                F_TOKEN_BONUS_WEIGHT.SetValue(tokenStatus, (int)F_TOKEN_BONUS_WEIGHT.GetValue(tokenStatus) + activeBase);
+            }
+            else
+            {
+                F_TOKEN_CURRENT_WEIGHT.SetValue(tokenStatus, (int)F_TOKEN_CURRENT_WEIGHT.GetValue(tokenStatus) + activeBase);
+            }
+
+            if (excludeTokenDefs == null || !excludeTokenDefs.Contains(tokenDef))
+            {
+                addedToEligible = true;
+            }
+        }
+
+        return addedToEligible;
+    }
+
+    internal static int SelectFallbackTokenIndex(
+        PuzzleStatus status,
+        ICollection<TokenDefinition> excludeTokenDefs,
+        Func<int, int, int> rangePicker = null,
+        Func<TokenDefinition, int> getBaseWeight = null)
+    {
+        var tokens = status?.tokenStatus;
+        if (tokens == null || tokens.Count == 0) return -1;
+
+        rangePicker ??= UnityEngine.Random.Range;
+        getBaseWeight ??= GetTokenBaseWeight;
+        var isBonus = status.bonusRound;
+        var index = PickWeightedFallbackIndex(tokens, excludeTokenDefs, isBonus, allowExcluded: false, rangePicker, getBaseWeight);
+        if (index >= 0) return index;
+
+        return PickWeightedFallbackIndex(tokens, excludeTokenDefs, isBonus, allowExcluded: true, rangePicker, getBaseWeight);
+    }
+
+    private static int PickWeightedFallbackIndex(
+        IList<PuzzleStatusToken> tokens,
+        ICollection<TokenDefinition> excludeTokenDefs,
+        bool isBonus,
+        bool allowExcluded,
+        Func<int, int, int> rangePicker,
+        Func<TokenDefinition, int> getBaseWeight)
+    {
+        var totalBaseWeight = 0;
+        var eligibleCount = 0;
+
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var tokenDef = tokens[i]?.tokenDefinition;
+            if (ReferenceEquals(tokenDef, null)) continue;
+            if (!allowExcluded && excludeTokenDefs != null && excludeTokenDefs.Contains(tokenDef)) continue;
+
+            eligibleCount++;
+            var baseWeight = isBonus ? tokenDef.bonusWeight : getBaseWeight(tokenDef);
+            if (baseWeight > 0)
+            {
+                totalBaseWeight += baseWeight;
+            }
+        }
+
+        if (eligibleCount == 0) return -1;
+
+        if (totalBaseWeight > 0)
+        {
+            var target = rangePicker(1, totalBaseWeight + 1);
+            var running = 0;
+            for (var i = 0; i < tokens.Count; i++)
+            {
+                var tokenDef = tokens[i]?.tokenDefinition;
+                if (ReferenceEquals(tokenDef, null)) continue;
+                if (!allowExcluded && excludeTokenDefs != null && excludeTokenDefs.Contains(tokenDef)) continue;
+
+                var baseWeight = isBonus ? tokenDef.bonusWeight : getBaseWeight(tokenDef);
+                if (baseWeight <= 0) continue;
+
+                running += baseWeight;
+                if (target <= running)
+                {
+                    return i;
+                }
+            }
+        }
+
+        var pick = rangePicker(0, eligibleCount);
+        var seen = 0;
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var tokenDef = tokens[i]?.tokenDefinition;
+            if (ReferenceEquals(tokenDef, null)) continue;
+            if (!allowExcluded && excludeTokenDefs != null && excludeTokenDefs.Contains(tokenDef)) continue;
+
+            if (seen == pick)
+            {
+                return i;
+            }
+            seen++;
+        }
+
+        return -1;
     }
 }

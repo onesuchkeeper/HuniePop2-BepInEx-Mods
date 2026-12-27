@@ -21,8 +21,14 @@ public sealed class SingleDatePuzzleState : SingleDateRules
         public IFullPuzzleState Create(IGameStateLocation gameState) => new SingleDatePuzzleState(gameState);
     }
 
+    private const int DefaultGridCols = 8;
+    private const int DefaultGridRows = 7;
+
     private readonly SingleDateLocationBehavior _behavior;
     private bool _disposed;
+    private bool _hasSavedGridDimensions;
+    private int _savedGridCols;
+    private int _savedGridRows;
 
     public SingleDatePuzzleState(IGameStateLocation owner) : base(owner)
     {
@@ -40,6 +46,8 @@ public sealed class SingleDatePuzzleState : SingleDateRules
 
         if (disposing)
         {
+            RestoreGridDimensionsIfNeeded();
+
             _behavior.Dispose();
 
             var ailmentManager = Game.Session.Ailment.GetExpansion();
@@ -50,6 +58,66 @@ public sealed class SingleDatePuzzleState : SingleDateRules
         }
 
         base.Dispose(disposing);
+    }
+
+    public override void OnLocationArrived(LocationArriveArgs args)
+    {
+        if (Setup?.SingleGirl != null)
+        {
+            var nobody = ModInterface.GameData.GetGirl(Girls.Nobody);
+            if (nobody != null)
+            {
+                Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(nobody, Setup.SingleGirl);
+                ApplySetupAfterStatusReset(roundIndex: 0);
+                ApplyDefaultGridDimensions();
+                return;
+            }
+        }
+
+        base.OnLocationArrived(args);
+        ApplyDefaultGridDimensions();
+    }
+
+    public override void OnPuzzleEnded(bool succeeded)
+    {
+        RestoreGridDimensionsIfNeeded();
+        base.OnPuzzleEnded(succeeded);
+    }
+
+    private void ApplyDefaultGridDimensions()
+    {
+        if (ModInterface.State == null) return;
+
+        if (!_hasSavedGridDimensions)
+        {
+            _savedGridCols = ModInterface.State.PuzzleGridCols;
+            _savedGridRows = ModInterface.State.PuzzleGridRows;
+            _hasSavedGridDimensions = true;
+        }
+
+        if (Setup?.GridColsOverride == null
+            && !(ModInterface.State.PuzzleGridColsOverride > 0))
+        {
+            ModInterface.State.PuzzleGridCols = DefaultGridCols;
+        }
+
+        if (Setup?.GridRowsOverride == null
+            && !(ModInterface.State.PuzzleGridRowsOverride > 0))
+        {
+            ModInterface.State.PuzzleGridRows = DefaultGridRows;
+        }
+    }
+
+    private void RestoreGridDimensionsIfNeeded()
+    {
+        if (!_hasSavedGridDimensions) return;
+        _hasSavedGridDimensions = false;
+
+        if (ModInterface.State != null)
+        {
+            ModInterface.State.PuzzleGridCols = _savedGridCols;
+            ModInterface.State.PuzzleGridRows = _savedGridRows;
+        }
     }
 
     // ---- stamina isn't a thing on a single date ----
@@ -158,8 +226,41 @@ public sealed class SingleDatePuzzleState : SingleDateRules
         if (!args.IsSuccess) return;
 
         var pair = Game.Session.Location.currentGirlPair;
+        if (pair == null)
+        {
+            if (Setup?.ForceSexDate == true)
+            {
+                args.IsSexDate = true;
+                args.LevelUpType = PuzzleRoundOverArgs.CutsceneType.AttractToLovers;
+                args.IsGameOver = Game.Session.Puzzle.puzzleStatus.bonusRound;
+            }
+            return;
+        }
+
         var pairFile = Game.Persistence.playerFile.GetPlayerFileGirlPair(pair);
         if (pairFile == null || pairFile.relationshipType != GirlPairRelationshipType.ATTRACTED) return;
+
+        if (Setup?.SandboxMode == true)
+        {
+            if (Setup.ForceSexDate
+                || ((pair.sexLocationDefinition == null || pair.sexLocationDefinition == Game.Session.Location.currentLocation)
+                    && pair.sexDaytime == (ClockDaytimeType)(Game.Persistence.playerFile.daytimeElapsed % 4)))
+            {
+                args.IsSexDate = true;
+                args.LevelUpType = PuzzleRoundOverArgs.CutsceneType.AttractToLovers;
+                args.IsGameOver = Game.Session.Puzzle.puzzleStatus.bonusRound;
+            }
+            else
+            {
+                if (args.LevelUpType == PuzzleRoundOverArgs.CutsceneType.AttractToLovers)
+                {
+                    args.LevelUpType = PuzzleRoundOverArgs.CutsceneType.None;
+                }
+                args.IsSexDate = false;
+                args.IsGameOver = true;
+            }
+            return;
+        }
 
         // Single pairs always have the real girl as girl two (girl one is Nobody).
         var girlId = ModInterface.Data.GetDataId(GameDataType.Girl, pair.girlDefinitionTwo.id);
@@ -209,7 +310,10 @@ public sealed class SingleDatePuzzleState : SingleDateRules
     // The rewards step makes one reward for every two fruit, each reward one fruit for each girl. Only one girl gets fruit
     // here, so twice as many rewards keeps the seeds a single date has always given.
     public override int GetPostRewardFruitCount(int baseFruitCount, out bool failed)
-        => base.GetPostRewardFruitCount(baseFruitCount, out failed) * 2;
+    {
+        var count = base.GetPostRewardFruitCount(baseFruitCount, out failed);
+        return Setup?.SandboxMode == true ? 0 : count * 2;
+    }
 
     public override void GetPostRewardFruits(int rewardIndex, out ItemDefinition forFocused, out ItemDefinition forUnfocused)
     {
@@ -227,6 +331,7 @@ public sealed class SingleDatePuzzleState : SingleDateRules
     protected override void AdjustDollStyle(PreDateDollResetArgs args)
     {
         var pair = Game.Session.Location.currentGirlPair;
+        if (pair == null) return;
         var girlSave = State.SaveFile.GetGirl(pair.girlDefinitionTwo.id);
 
         // must be non default and at pre max level

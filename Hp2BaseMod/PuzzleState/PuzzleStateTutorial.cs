@@ -26,15 +26,77 @@ public sealed class PuzzleStateTutorial(IGameStateLocation owner) : PuzzleStateN
     ];
 
     private int _rewardAffectionIndex;
+    private bool _hasSavedTutorialProgress;
+    private int _savedTutorialProgress;
+    private bool _hasSavedGridDimensions;
+    private int _savedGridCols;
+    private int _savedGridRows;
+    private int? _savedGridColsOverride;
+    private int? _savedGridRowsOverride;
 
     // The scripted layout of the grid, one column per row of the string. 0 is an empty slot.
     private const string PRELOADED_TOKENS = "9,7,1,2,5,2,6,4,1,1,9|8,6,8,4,1,8,8,8,8,3,8,6,3,6,2|5,4,7,4,8,7,1|2,1,5,7,2,5,8,9|3,6,3,7,9,2,5,4,3,5|5,3,5,4,1,6,2,9,3,4|9,6,3,1,8,5,1,7|6,1,4,2,4,5,7,2,3,6|4,9,8,6,9,9,3,9,8,1,2";
 
-    // The player can skip the tutorial. It then plays as an ordinary date at the tutorial location.
-    private static bool Skipped => Game.Persistence.playerFile.GetFlagValue(Flags.SKIP_TUTORIAL) > 0;
+    // The player can skip a vanilla story tutorial. Explicit PuzzleSetup launches always play the tutorial script.
+    private bool Skipped => Setup == null && Game.Persistence.playerFile.GetFlagValue(Flags.SKIP_TUTORIAL) > 0;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            RestoreTutorialStateIfNeeded();
+        }
+        base.Dispose(disposing);
+    }
+
+    public override void OnLocationArrived(LocationArriveArgs args)
+    {
+        ApplyDefaultTutorialGridDimensions();
+
+        // Tutorial scripts require Lola (left) and Kyu (right) on the default 9x7 grid.
+        var left = ModInterface.GameData.GetGirl(GirlId.Lola);
+        var right = ModInterface.GameData.GetGirl(GirlId.Kyu);
+
+        if (left == null || right == null)
+        {
+            var tutorialPair = ModInterface.GameData.GetGirlPair(new RelativeId(-1, 25)) ?? args.girlPairDef;
+            if (tutorialPair != null)
+            {
+                Owner.ResolveGirlDefinitions(tutorialPair, tutorialPair.introSidesFlipped, out var pairLeft, out var pairRight);
+                left ??= pairLeft;
+                right ??= pairRight;
+            }
+        }
+
+        Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(left, right);
+        if (Setup != null)
+        {
+            ApplySetupAfterStatusReset(roundIndex: 0);
+        }
+        else
+        {
+            Game.Session.Puzzle.puzzleStatus.PopulateAilments();
+        }
+    }
+
+    public override bool TryResolveDollStyles(ResolveDollStylesArgs args)
+    {
+        if (ApplyConfiguredDollStyles(args, 0))
+        {
+            return true;
+        }
+
+        return base.TryResolveDollStyles(args);
+    }
 
     public override void OnArrivalCompleted(ArrivalCompletedArgs args)
     {
+        if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.Intro))
+        {
+            args.ArrivalCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.Intro, Game.Session.Puzzle.cutsceneTutorialIntro);
+            return;
+        }
+
         if (args.ArrivalCutscene != null) return;
 
         args.ArrivalCutscene = Game.Session.Puzzle.cutsceneTutorialIntro;
@@ -45,7 +107,16 @@ public sealed class PuzzleStateTutorial(IGameStateLocation owner) : PuzzleStateN
     // The scripted token layout has to be in place before the grid creates its first tokens.
     public override void OnPuzzleStarting()
     {
+        ApplyDefaultTutorialGridDimensions();
+        base.OnPuzzleStarting();
+
         if (Skipped) return;
+
+        if (Setup?.SandboxMode == true && !_hasSavedTutorialProgress)
+        {
+            _savedTutorialProgress = Game.Persistence.playerFile.GetFlagValue(Flags.TUTORIAL_PROGRESS);
+            _hasSavedTutorialProgress = true;
+        }
 
         Game.Persistence.playerFile.SetFlagValue(Flags.TUTORIAL_PROGRESS, 0);
 
@@ -71,7 +142,11 @@ public sealed class PuzzleStateTutorial(IGameStateLocation owner) : PuzzleStateN
             && Game.Session.Puzzle.puzzleGrid.state == PuzzleGameState.WAITING)
         {
             Game.Persistence.playerFile.SetFlagValue(Flags.TUTORIAL_PROGRESS, 1);
-            Game.Session.Cutscenes.StartCutscene(Game.Session.Puzzle.cutsceneTutorialDate, null);
+            var cutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.TutorialDate, Game.Session.Puzzle.cutsceneTutorialDate);
+            if (cutscene != null)
+            {
+                Game.Session.Cutscenes.StartCutscene(cutscene, null);
+            }
         }
     }
 
@@ -85,11 +160,101 @@ public sealed class PuzzleStateTutorial(IGameStateLocation owner) : PuzzleStateN
         }
     }
 
-    // The tutorial always goes on to the post tutorial location (the airplane cabin).
+    // Round 0 of the tutorial always progresses into its sex/bonus round, even on saves where Lola & Kyu are already Lovers.
+    public override void OnRoundOver(PuzzleRoundOverContext context)
+    {
+        var status = Game.Session.Puzzle.puzzleStatus;
+        var puzzle = Game.Session.Puzzle;
+        var pair = Game.Session.Location.currentGirlPair;
+        var pairExp = pair?.GetExpansion();
+
+        if (!context.RoundSucceeded || status.bonusRound)
+        {
+            base.OnRoundOver(context);
+            return;
+        }
+
+        if (Setup?.SandboxMode == true)
+        {
+            context.GameOver = false;
+            context.RoundOverCutscene = ResolveSetupCutscene(
+                PuzzleCutsceneSlot.AttractedSuccess,
+                ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalAttractedSuccessId ?? RelativeId.Default)
+                    ?? puzzle.cutsceneSuccessAttracted);
+            context.NewRoundCutscene = ResolveSetupCutscene(
+                PuzzleCutsceneSlot.BonusNewRound,
+                ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalBonusNewRoundId ?? RelativeId.Default)
+                    ?? puzzle.cutsceneNewroundBonus);
+            return;
+        }
+
+        base.OnRoundOver(context);
+        if (context.GameOver)
+        {
+            context.GameOver = false;
+            context.RoundOverCutscene = ResolveSetupCutscene(
+                PuzzleCutsceneSlot.AttractedSuccess,
+                ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalAttractedSuccessId ?? RelativeId.Default)
+                    ?? puzzle.cutsceneSuccessAttracted);
+            context.NewRoundCutscene = ResolveSetupCutscene(
+                PuzzleCutsceneSlot.BonusNewRound,
+                ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalBonusNewRoundId ?? RelativeId.Default)
+                    ?? puzzle.cutsceneNewroundBonus);
+        }
+    }
+
+    // The tutorial goes on to the post tutorial location unless a custom setup handles completion.
     public override void OnPuzzleEnded(bool succeeded)
     {
+        RestoreTutorialStateIfNeeded();
+        if (HandleSetupPuzzleEnded(succeeded)) return;
+
         Owner.QueueTransition(new GameStateSpecial.Payload());
         Game.Session.Location.Depart(Game.Session.Puzzle.postTutorialLocationDefinition, null, false);
+    }
+
+    private void ApplyDefaultTutorialGridDimensions()
+    {
+        if (ModInterface.State != null)
+        {
+            if (!_hasSavedGridDimensions)
+            {
+                _savedGridCols = ModInterface.State.PuzzleGridCols;
+                _savedGridRows = ModInterface.State.PuzzleGridRows;
+                _savedGridColsOverride = ModInterface.State.PuzzleGridColsOverride;
+                _savedGridRowsOverride = ModInterface.State.PuzzleGridRowsOverride;
+                _hasSavedGridDimensions = true;
+            }
+
+            ModInterface.State.PuzzleGridCols = PuzzleManager.GRID_COLS;
+            ModInterface.State.PuzzleGridRows = PuzzleManager.GRID_ROWS;
+            ModInterface.State.PuzzleGridColsOverride = null;
+            ModInterface.State.PuzzleGridRowsOverride = null;
+        }
+
+        if (Game.Session?.Puzzle?.puzzleGrid != null)
+        {
+            ExpandedUiPuzzleGrid.Get().SetDimensions(PuzzleManager.GRID_COLS, PuzzleManager.GRID_ROWS);
+        }
+    }
+
+    private void RestoreTutorialStateIfNeeded()
+    {
+        if (_hasSavedGridDimensions)
+        {
+            _hasSavedGridDimensions = false;
+            if (ModInterface.State != null)
+            {
+                ModInterface.State.PuzzleGridCols = _savedGridCols;
+                ModInterface.State.PuzzleGridRows = _savedGridRows;
+                ModInterface.State.PuzzleGridColsOverride = _savedGridColsOverride;
+                ModInterface.State.PuzzleGridRowsOverride = _savedGridRowsOverride;
+            }
+        }
+
+        if (!_hasSavedTutorialProgress) return;
+        _hasSavedTutorialProgress = false;
+        Game.Persistence?.playerFile?.SetFlagValue(Flags.TUTORIAL_PROGRESS, _savedTutorialProgress);
     }
 
     // ---- rules of play ----

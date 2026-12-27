@@ -156,6 +156,9 @@ namespace Hp2BaseMod
         public event Action<StoreProductsPopulateArgs> PopulateStoreProducts;
         internal void NotifyPopulateStoreProducts(StoreProductsPopulateArgs args) => PopulateStoreProducts?.Invoke(args);
 
+        public event Action<PopulateHubOptionsArgs> PopulateHubOptions;
+        internal void NotifyPopulateHubOptions(PopulateHubOptionsArgs args) => PopulateHubOptions?.Invoke(args);
+
         public event Action<UiAppFinderSlot> FinderSlotSelected;
         internal void NotifyFinderSlotSelected(UiAppFinderSlot finderSlot) => FinderSlotSelected?.Invoke(finderSlot);
 

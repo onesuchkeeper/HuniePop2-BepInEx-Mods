@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
 using HarmonyLib;
 using Hp2BaseMod.Extension;
+using UnityEngine;
 
 namespace Hp2BaseMod;
 
@@ -35,6 +37,11 @@ public partial class ExpandedHubManager
         [HarmonyPrefix]
         private static bool CanPause_Prefix(HubManager __instance, out bool __result)
             => ExpandedHubManager.Get(__instance).CanPause_Prefix(out __result);
+
+        [HarmonyPatch("OnDestroy")]
+        [HarmonyPrefix]
+        private static void OnDestroy_Prefix(HubManager __instance)
+            => ExpandedHubManager.Get(__instance).CleanupCustomOptionState();
     }
 
     /// <summary>
@@ -57,7 +64,15 @@ public partial class ExpandedHubManager
     /// </summary>
     public bool IsHubMenuVisible { get; private set; }
 
+    private const HubStepType CustomOptionStepType = (HubStepType)100;
+    private const int CustomOptionBaseIndex = 1000;
+
     private LocationDefinition[] _nonStopLocs;
+    private List<HubOptionRegistration> _customOptions;
+    private HubOptionRegistration _activeCustomOption;
+    private HubOptionContext _activeCustomContext;
+    private bool _waitingCustomOptionsHide;
+    private bool _waitingCustomDialogHide;
 
     // Temporary tracing of the hub steps this class intercepts. Set to false once the hub flows are verified.
     private const bool DebugHubSteps = true;
@@ -105,6 +120,51 @@ public partial class ExpandedHubManager
         if (DebugHubSteps && (stepType == HubStepType.WINGS || stepType == HubStepType.NONSTOP))
         {
             ModInterface.Log.Message($"[HubDbg] HubStep {stepType} step {nextHubStepIndex}");
+        }
+
+        if (stepType == HubStepType.ROOT)
+        {
+            if (nextHubStepIndex == 0)
+            {
+                var popArgs = new PopulateHubOptionsArgs();
+                ModInterface.Events.NotifyPopulateHubOptions(popArgs);
+                _customOptions = popArgs.Options.Count > 0
+                    ? popArgs.Options.OrderBy(x => x.Order).ToList()
+                    : null;
+
+                if (_customOptions != null && _customOptions.Count > 0)
+                {
+                    _hubStepIndex = nextHubStepIndex;
+                    Game.Manager.Time.KillTween(_hubSequence, true, true);
+                    _hubSequence = DOTween.Sequence();
+
+                    var list = BuildRootDialogOptions(_customOptions);
+                    Game.Session.Dialog.ShowDialogOptions(list, false, false);
+                    Game.Session.Dialog.DialogOptionSelectedEvent += OnDialogSelected_Hook;
+                    return false;
+                }
+            }
+            else if (nextHubStepIndex == 1 && _customOptions != null)
+            {
+                int selected = Game.Session.Dialog.selectedDialogOptionIndex;
+                if (selected >= CustomOptionBaseIndex)
+                {
+                    int customIdx = selected - CustomOptionBaseIndex;
+                    if (customIdx >= 0 && customIdx < _customOptions.Count)
+                    {
+                        _hubStepIndex = nextHubStepIndex;
+                        _activeCustomOption = _customOptions[customIdx];
+                        m_ChangeStepType.Invoke(_core, [CustomOptionStepType]);
+                        return false;
+                    }
+                }
+            }
+        }
+
+        if (stepType == CustomOptionStepType)
+        {
+            HandleCustomOptionStep(nextHubStepIndex);
+            return false;
         }
 
         if (stepType == HubStepType.WINGS && nextHubStepIndex == 2)
@@ -193,17 +253,323 @@ public partial class ExpandedHubManager
 
     private void StartHub_Prefix()
     {
-        //I think the state already handles this
-        // if (Game.Persistence.playerFile.GetFlagValue(_core.firstLocationFlag) > 0)
-        // {
-        //     // first location from Hub is always a Sim location
-        //     StateDeparting?.Invoke(new GameStateSim.Payload());
-        // }
+        CleanupCustomOptionState();
     }
 
     private void OnDialogSelected_Hook()
     {
         Game.Session.Dialog.DialogOptionSelectedEvent -= OnDialogSelected_Hook;
         m_OnDialogSelected.Invoke(_core, null);
+    }
+
+    private List<DialogOptionInfo> BuildRootDialogOptions(List<HubOptionRegistration> customOptions)
+    {
+        var list = new List<DialogOptionInfo>
+        {
+            new(_core.optionRootSleep[UnityEngine.Random.Range(0, _core.optionRootSleep.Count)], 0)
+        };
+
+        if (Game.Persistence.playerFile.storyProgress > 11)
+        {
+            list.Add(new DialogOptionInfo(_core.optionRootNymphojinn[UnityEngine.Random.Range(0, _core.optionRootNymphojinn.Count)], 1));
+        }
+        else if (Game.Persistence.playerFile.storyProgress > 7)
+        {
+            list.Add(new DialogOptionInfo(_core.optionRootNymphojinnReady, 1));
+        }
+        else
+        {
+            list.Add(new DialogOptionInfo(_core.optionRootWings[UnityEngine.Random.Range(0, _core.optionRootWings.Count)], 1));
+        }
+
+        if (Game.Persistence.playerFile.storyProgress >= 14)
+        {
+            list.Add(new DialogOptionInfo(_core.optionRootGauntlet[UnityEngine.Random.Range(0, _core.optionRootGauntlet.Count)], 2));
+        }
+
+        list.Add(new DialogOptionInfo(_core.optionRootWardrobe[UnityEngine.Random.Range(0, _core.optionRootWardrobe.Count)], 3));
+        list.Add(new DialogOptionInfo(_core.optionRootAlbum[UnityEngine.Random.Range(0, _core.optionRootAlbum.Count)], 4));
+
+        for (int i = 0; i < customOptions.Count; i++)
+        {
+            list.Add(new DialogOptionInfo(customOptions[i].Label, CustomOptionBaseIndex + i));
+        }
+
+        return list;
+    }
+
+    private void HandleCustomOptionStep(int nextHubStepIndex)
+    {
+        _hubStepIndex = nextHubStepIndex;
+        Game.Manager.Time.KillTween(_hubSequence, true, true);
+        _hubSequence = DOTween.Sequence();
+
+        var option = _activeCustomOption;
+        if (option == null)
+        {
+            m_ChangeStepType.Invoke(_core, [HubStepType.ROOT]);
+            return;
+        }
+
+        switch (nextHubStepIndex)
+        {
+            case 0:
+                _waitingCustomOptionsHide = true;
+                Game.Manager.Windows.WindowHiddenEvent += OnCustomOptionsWindowHidden;
+
+                if (option.DialogTrigger != null && Game.Session?.gameCanvas?.dollRight != null)
+                {
+                    _waitingCustomDialogHide = true;
+                    Game.Session.gameCanvas.dollRight.DialogBoxHiddenEvent += OnCustomDialogBoxHidden;
+                    Game.Session.gameCanvas.dollRight.ReadDialogTrigger(option.DialogTrigger, DialogLineFormat.ACTIVE, -1);
+                }
+                else
+                {
+                    _waitingCustomDialogHide = false;
+                    Game.Session?.gameCanvas?.dollRight?.HideDialogBox(true);
+                }
+                break;
+
+            case 1:
+                if (option.HideHubStageOnOpen)
+                {
+                    BuildStageSlideOutSequence(_hubSequence);
+                }
+                else
+                {
+                    // Zero-duration marker to advance immediately into opening the menu
+                    OpenCustomOptionMenu(option);
+                    return;
+                }
+                break;
+
+            case 2:
+                OpenCustomOptionMenu(option);
+                return;
+
+            case 3:
+                _activeCustomOption = null;
+                _activeCustomContext = null;
+                m_ChangeStepType.Invoke(_core, [HubStepType.ROOT]);
+                return;
+        }
+
+        if (_hubSequence.Duration(true) > 0f)
+        {
+            _hubSequence.OnComplete(OnCustomSequenceComplete);
+            Game.Manager.Time.Play(_hubSequence, _core.pauseDefinition, 0f);
+        }
+    }
+
+    private void OpenCustomOptionMenu(HubOptionRegistration option)
+    {
+        _activeCustomContext = new HubOptionContext(this, option.HideHubStageOnOpen, option.PlayValedictionOnDepart);
+        option.OnSelected?.Invoke(_activeCustomContext);
+    }
+
+    internal void CompleteCustomOption(HubOptionContext context, bool hideStage)
+    {
+        if (context == null || !ReferenceEquals(context, _activeCustomContext) || !context.TryMarkFinished())
+        {
+            return;
+        }
+
+        _activeCustomOption = null;
+        _activeCustomContext = null;
+
+        if (_hubBailed)
+        {
+            return;
+        }
+
+        Game.Manager.Time.KillTween(_hubSequence, true, true);
+        _hubSequence = DOTween.Sequence();
+
+        if (hideStage)
+        {
+            BuildStageSlideInSequence(_hubSequence);
+            _hubSequence.OnComplete(OnCustomSequenceComplete);
+            Game.Manager.Time.Play(_hubSequence, _core.pauseDefinition, 0f);
+        }
+        else
+        {
+            m_ChangeStepType.Invoke(_core, [HubStepType.ROOT]);
+        }
+    }
+
+    /// <summary>
+    /// Leaves the Hub immediately for another location and GameState.
+    /// </summary>
+    public void DepartToState(
+        IGameStatePayload payload,
+        LocationDefinition location,
+        GirlPairDefinition girlPair = null,
+        bool sidesFlipped = false)
+        => DepartToState(payload, location, girlPair, sidesFlipped, playValediction: false);
+
+    /// <summary>
+    /// Leaves the Hub immediately for another location and GameState, optionally playing the Hub doll's valediction line.
+    /// </summary>
+    public void DepartToState(
+        IGameStatePayload payload,
+        LocationDefinition location,
+        GirlPairDefinition girlPair,
+        bool sidesFlipped,
+        bool playValediction)
+    {
+        CleanupCustomOptionState();
+        _hubBailed = true;
+        Game.Manager.Time.KillTween(_hubSequence, false, true);
+        if (playValediction)
+        {
+            _hubStepType = HubStepType.ROOT;
+        }
+        if (payload != null)
+        {
+            StateDeparting?.Invoke(payload);
+        }
+
+        Game.Session.Location.Depart(location, girlPair, sidesFlipped);
+    }
+
+    internal void DepartFromCustomOption(
+        HubOptionContext context,
+        IGameStatePayload payload,
+        LocationDefinition location,
+        GirlPairDefinition girlPair,
+        bool sidesFlipped,
+        bool playValediction = false)
+    {
+        if (context == null || !context.TryMarkFinished())
+        {
+            return;
+        }
+
+        DepartToState(payload, location, girlPair, sidesFlipped, playValediction);
+    }
+
+    private void BuildStageSlideOutSequence(Sequence seq)
+    {
+        var canvas = Game.Session?.gameCanvas;
+        if (canvas == null) return;
+
+        const float duration = 0.65f;
+        if (canvas.dollRight != null)
+        {
+            seq.Insert(0f, canvas.dollRight.slideLayer
+                .DOAnchorPos(canvas.dollRight.GetPositionByType(DollPositionType.HIDDEN), duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+
+        if (canvas.header != null)
+        {
+            seq.Insert(0.1f, canvas.header.rectTransform
+                .DOAnchorPosY(canvas.header.yValues.x, duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+
+        if (canvas.bgLocations != null && canvas.bgLocations.currentBg.art != null)
+        {
+            seq.Insert(0.1f, canvas.bgLocations.currentBg.art.rectTransform
+                .DOAnchorPosY(0f, duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+
+        if (canvas.frameBottom != null)
+        {
+            seq.Insert(0.1f, canvas.frameBottom.rectTransform
+                .DOAnchorPosY(canvas.frameBottom.hiddenPosY, duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+    }
+
+    private void BuildStageSlideInSequence(Sequence seq)
+    {
+        var canvas = Game.Session?.gameCanvas;
+        if (canvas == null) return;
+
+        const float duration = 0.65f;
+        if (canvas.dollRight != null)
+        {
+            seq.Insert(0.15f, canvas.dollRight.slideLayer
+                .DOAnchorPos(canvas.dollRight.GetPositionByType(DollPositionType.INNER), duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+
+        if (canvas.header != null)
+        {
+            seq.Insert(0f, canvas.header.rectTransform
+                .DOAnchorPosY(canvas.header.yValues.y, duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+
+        if (canvas.bgLocations != null
+            && canvas.bgLocations.currentBg.art != null
+            && Game.Session?.Location?.currentLocation != null)
+        {
+            seq.Insert(0f, canvas.bgLocations.currentBg.art.rectTransform
+                .DOAnchorPosY(Game.Session.Location.currentLocation.bgYOffset, duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+
+        if (canvas.frameBottom != null)
+        {
+            seq.Insert(0f, canvas.frameBottom.rectTransform
+                .DOAnchorPosY(canvas.frameBottom.origPosition.y, duration, false)
+                .SetEase(Ease.InOutCubic));
+        }
+    }
+
+    private void OnCustomOptionsWindowHidden()
+    {
+        if (Game.Manager?.Windows != null)
+        {
+            Game.Manager.Windows.WindowHiddenEvent -= OnCustomOptionsWindowHidden;
+        }
+        _waitingCustomOptionsHide = false;
+        TryAdvanceCustomOptionStart();
+    }
+
+    private void OnCustomDialogBoxHidden(UiDoll doll)
+    {
+        if (doll != null)
+        {
+            doll.DialogBoxHiddenEvent -= OnCustomDialogBoxHidden;
+        }
+        _waitingCustomDialogHide = false;
+        TryAdvanceCustomOptionStart();
+    }
+
+    private void TryAdvanceCustomOptionStart()
+    {
+        if (_hubBailed || _waitingCustomOptionsHide || _waitingCustomDialogHide) return;
+        m_HubStep.Invoke(_core, null);
+    }
+
+    private void OnCustomSequenceComplete()
+    {
+        if (_hubBailed) return;
+        m_HubStep.Invoke(_core, null);
+    }
+
+    private void CleanupCustomOptionState()
+    {
+        _activeCustomOption = null;
+        _activeCustomContext = null;
+        _waitingCustomOptionsHide = false;
+        _waitingCustomDialogHide = false;
+
+        if (Game.Manager?.Windows != null)
+        {
+            Game.Manager.Windows.WindowHiddenEvent -= OnCustomOptionsWindowHidden;
+        }
+        if (Game.Session?.gameCanvas?.dollRight != null)
+        {
+            Game.Session.gameCanvas.dollRight.DialogBoxHiddenEvent -= OnCustomDialogBoxHidden;
+        }
+        if (Game.Session?.Dialog != null)
+        {
+            Game.Session.Dialog.DialogOptionSelectedEvent -= OnDialogSelected_Hook;
+        }
     }
 }

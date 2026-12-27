@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using Hp2BaseMod.Extension;
+using Hp2BaseMod.GameDataInfo;
 
 namespace Hp2BaseMod;
 
@@ -12,8 +14,13 @@ namespace Hp2BaseMod;
 /// </summary>
 public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleState
 {
-    public virtual bool? LockedAltGirlFocus => null;
-    
+    public virtual bool? LockedAltGirlFocus => Setup?.LockedAltGirlFocus;
+
+    protected PuzzleSetup Setup => (Owner as GameStatePuzzle)?.Setup;
+
+    protected SettingDifficulty EffectiveDifficulty
+        => Setup?.DifficultyOverride ?? Game.Persistence.playerFile.settingDifficulty;
+
     protected IGameStateLocation Owner { get; } = owner;
     private bool _disposed = false;
     public void Dispose()
@@ -25,10 +32,11 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
     protected virtual void Dispose(bool disposing)
     {
         if (_disposed) return;
+        _disposed = true;
 
         if (disposing)
         {
-            //managed
+            Setup?.RestoreTemporaryOverrides();
         }
 
         //unmanaged
@@ -37,9 +45,21 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
     ///<inheritdoc/>
     public abstract void OnLocationArrived(LocationArriveArgs args);
 
+    protected CutsceneDefinition ResolveSetupCutscene(PuzzleCutsceneSlot slot, CutsceneDefinition defaultCutscene)
+        => Setup != null ? Setup.ResolveCutscene(slot, defaultCutscene) : defaultCutscene;
+
+    protected bool HasExplicitCutsceneOverride(PuzzleCutsceneSlot slot)
+        => Setup?.HasCutsceneOverride(slot) == true;
+
     ///<inheritdoc/>
     public virtual void OnArrivalCompleted(ArrivalCompletedArgs args)
     {
+        if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.Intro))
+        {
+            args.ArrivalCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.Intro, Game.Session.Puzzle.cutsceneIntro);
+            return;
+        }
+
         if (args.ArrivalCutscene != null) return;
 
         args.ArrivalCutscene = Game.Session.Puzzle.cutsceneIntro;
@@ -59,13 +79,23 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
     public virtual void OnDeactivated() { }
 
     ///<inheritdoc/>
-    public virtual void OnPuzzleStarting() { }
+    public virtual void OnPuzzleStarting()
+    {
+        ApplySetupDateGifts(Game.Session?.Puzzle?.puzzleStatus?.roundIndex ?? 0);
+    }
 
     ///<inheritdoc/>
     public abstract void OnRoundOver(PuzzleRoundOverContext context);
 
     ///<inheritdoc/>
-    public virtual void OnNextRound() { }
+    public virtual void OnNextRound()
+    {
+        var status = Game.Session?.Puzzle?.puzzleStatus;
+        if (status != null && !status.bonusRound)
+        {
+            ApplySetupDateGifts(status.roundIndex);
+        }
+    }
 
     ///<inheritdoc/>
     public virtual void OnPuzzleStateChanged() { }
@@ -78,10 +108,307 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
     private static readonly int[] _maxMoves = [35, 30, 25];
 
     ///<inheritdoc/>
-    public virtual int GetInitialMoves(SettingDifficulty difficulty) => _initialMoves[(int)difficulty];
+    public virtual int GetInitialMoves(SettingDifficulty difficulty)
+        => _initialMoves[(int)(Setup?.DifficultyOverride ?? difficulty)];
 
     ///<inheritdoc/>
-    public virtual int GetMaxMoves(SettingDifficulty difficulty) => _maxMoves[(int)difficulty];
+    public virtual int GetMaxMoves(SettingDifficulty difficulty)
+        => ApplyMaxMovesSetup(_maxMoves[(int)(Setup?.DifficultyOverride ?? difficulty)]);
+
+    protected int ApplyMaxMovesSetup(int baseMaxMoves)
+        => Setup?.StartingMovesOverride is int startMoves
+            ? Math.Max(baseMaxMoves, startMoves)
+            : baseMaxMoves;
+
+    protected void ApplySetupAfterStatusReset(int roundIndex = 0)
+    {
+        var setup = Setup;
+        if (setup == null) return;
+
+        var status = Game.Session.Puzzle.puzzleStatus;
+        if (status == null || status.isEmpty) return;
+
+        setup.ApplyTemporaryOverrides(Game.Persistence.playerFile, Game.Session.Location.currentGirlPair);
+
+        if (roundIndex == 0 && setup.StartingMovesOverride.HasValue)
+        {
+            status.movesRemaining = Math.Max(0, setup.StartingMovesOverride.Value);
+        }
+
+        ApplySideSetup(status.girlStatusLeft, isRightSide: false, roundIndex);
+        ApplySideSetup(status.girlStatusRight, isRightSide: true, roundIndex);
+    }
+
+    private void ApplySideSetup(PuzzleStatusGirl girlStatus, bool isRightSide, int roundIndex)
+    {
+        if (girlStatus == null) return;
+
+        var setup = Setup;
+        var charSetup = setup?.GetCharacterSetup(girlStatus.girlDefinition, isRightSide, roundIndex);
+
+        if (charSetup != null)
+        {
+            if (charSetup.StartingStamina.HasValue)
+            {
+                girlStatus.stamina = charSetup.StartingStamina.Value;
+            }
+
+            if (charSetup.InitialPassion > 0)
+            {
+                girlStatus.passion = charSetup.InitialPassion;
+            }
+
+            if (charSetup.InitialSentiment > 0)
+            {
+                girlStatus.sentiment = charSetup.InitialSentiment;
+            }
+        }
+
+        ApplyConfiguredAilments(girlStatus, charSetup, setup);
+    }
+
+    private void ApplyConfiguredAilments(PuzzleStatusGirl girlStatus, PuzzleCharacterSetup charSetup, PuzzleSetup setup)
+    {
+        var fileGirl = girlStatus.playerFileGirl;
+        setup?.TrackFileGirlForRestore(fileGirl);
+
+        girlStatus.ailments.Clear();
+
+        var ailments = PuzzleSetup.ResolveAilmentDefinitions(
+            girlStatus.girlDefinition,
+            fileGirl?.learnedBaggage,
+            fileGirl?.activeBaggageIndex ?? 0,
+            charSetup,
+            EffectiveDifficulty);
+
+        foreach (var ailmentDef in ailments)
+        {
+            if (ailmentDef != null)
+            {
+                girlStatus.ailments.Add(new Ailment(ailmentDef));
+            }
+        }
+
+        if (!(setup?.SandboxMode ?? false)
+            && (charSetup?.BaggageMode ?? PuzzleBaggageMode.Default) == PuzzleBaggageMode.Default
+            && fileGirl != null)
+        {
+            fileGirl.activeBaggageIndex = fileGirl.learnedBaggage.Count > 0
+                ? UnityEngine.Random.Range(0, fileGirl.learnedBaggage.Count)
+                : 0;
+        }
+    }
+
+    protected void ApplySetupDateGifts(int roundIndex = 0)
+    {
+        var setup = Setup;
+        var status = Game.Session?.Puzzle?.puzzleStatus;
+        if (setup == null || status == null || status.isEmpty) return;
+
+        ApplySideDateGifts(status.girlStatusLeft, isRightSide: false, roundIndex);
+        ApplySideDateGifts(status.girlStatusRight, isRightSide: true, roundIndex);
+    }
+
+    private void ApplySideDateGifts(PuzzleStatusGirl girlStatus, bool isRightSide, int roundIndex)
+    {
+        if (girlStatus == null) return;
+        var charSetup = Setup?.GetCharacterSetup(girlStatus.girlDefinition, isRightSide, roundIndex);
+        if (charSetup == null || !charSetup.OverrideInventoryItems) return;
+
+        girlStatus.dateGifts.Clear();
+        if (charSetup.InventoryItems == null) return;
+
+        for (int i = 0; i < charSetup.InventoryItems.Count && i < PlayerFileGirl.GIRL_DATE_GIFT_SLOT_COUNT; i++)
+        {
+            var item = charSetup.InventoryItems[i];
+            if (item != null)
+            {
+                girlStatus.dateGifts.Add(new PuzzleStatusDateGift(item));
+            }
+        }
+    }
+
+    protected bool ApplyConfiguredDollStyles(ResolveDollStylesArgs args, int roundIndex = 0)
+    {
+        var setup = Setup;
+        if (setup == null) return false;
+
+        var status = Game.Session.Puzzle.puzzleStatus;
+        var leftGirl = status.girlStatusLeft?.girlDefinition;
+        var rightGirl = status.girlStatusRight?.girlDefinition;
+        var leftFile = status.girlStatusLeft?.playerFileGirl;
+        var rightFile = status.girlStatusRight?.playerFileGirl;
+
+        var leftSetup = setup.GetCharacterSetup(leftGirl, isRightSide: false, roundIndex);
+        var rightSetup = setup.GetCharacterSetup(rightGirl, isRightSide: true, roundIndex);
+
+        var leftMode = leftSetup?.StyleMode ?? PuzzleStyleMode.Auto;
+        var rightMode = rightSetup?.StyleMode ?? PuzzleStyleMode.Auto;
+
+        if (args.GirlPair != null && leftMode == PuzzleStyleMode.Auto && rightMode == PuzzleStyleMode.Auto)
+        {
+            return false;
+        }
+
+        var playerPair = args.GirlPair != null
+            ? Game.Persistence.playerFile.GetPlayerFileGirlPair(args.GirlPair)
+            : null;
+
+        if (leftGirl != null)
+        {
+            var leftStyle = ResolveCharacterStyle(
+                leftSetup,
+                isRightSide: false,
+                leftGirl,
+                leftFile,
+                args.GirlPair,
+                playerPair,
+                args.Location,
+                args.SidesFlipped,
+                roundIndex,
+                out var isCutsceneStyle);
+
+            leftStyle = Owner.ApplyStyleOverride(leftGirl, args.Location, leftStyle, isCutsceneStyle);
+            Owner.ApplyStyleToDoll(leftStyle, Game.Session.gameCanvas.dollLeft, leftGirl);
+        }
+
+        if (rightGirl != null)
+        {
+            var rightStyle = ResolveCharacterStyle(
+                rightSetup,
+                isRightSide: true,
+                rightGirl,
+                rightFile,
+                args.GirlPair,
+                playerPair,
+                args.Location,
+                args.SidesFlipped,
+                roundIndex,
+                out var isCutsceneStyle);
+
+            rightStyle = Owner.ApplyStyleOverride(rightGirl, args.Location, rightStyle, isCutsceneStyle);
+            Owner.ApplyStyleToDoll(rightStyle, Game.Session.gameCanvas.dollRight, rightGirl);
+        }
+
+        return true;
+    }
+
+    private GirlStyleInfo ResolveCharacterStyle(
+        PuzzleCharacterSetup charSetup,
+        bool isRightSide,
+        GirlDefinition girlDef,
+        PlayerFileGirl fileGirl,
+        GirlPairDefinition pair,
+        PlayerFileGirlPair playerPair,
+        LocationDefinition location,
+        bool sidesFlipped,
+        int roundIndex,
+        out bool isCutsceneStyle)
+    {
+        isCutsceneStyle = false;
+        var mode = charSetup?.StyleMode ?? PuzzleStyleMode.Auto;
+
+        switch (mode)
+        {
+            case PuzzleStyleMode.FileWardrobe:
+                return fileGirl != null ? Owner.BuildStyleFromFile(fileGirl) : null;
+
+            case PuzzleStyleMode.LocationDefault:
+                return ResolveLocationStyleForGirl(girlDef, location);
+
+            case PuzzleStyleMode.SexStyle:
+                return ResolvePairSexStyle(pair, isRightSide, sidesFlipped) ?? new GirlStyleInfo(StyleId.Sexy);
+
+            case PuzzleStyleMode.Custom:
+                return new GirlStyleInfo
+                {
+                    OutfitId = charSetup?.CustomOutfitId,
+                    HairstyleId = charSetup?.CustomHairstyleId
+                };
+
+            case PuzzleStyleMode.Auto:
+            default:
+                var effectiveRel = Setup?.GetEffectiveRelationshipStatus(roundIndex) ?? playerPair?.relationshipType;
+                if (pair != null && effectiveRel == GirlPairRelationshipType.UNKNOWN)
+                {
+                    var (mLeft, mRight, cutsceneStyle) = Owner.ResolveMeetingStyles(pair, sidesFlipped);
+                    isCutsceneStyle = cutsceneStyle;
+                    return isRightSide ? mRight : mLeft;
+                }
+
+                var isScheduledSex = pair != null
+                    && effectiveRel == GirlPairRelationshipType.ATTRACTED
+                    && Game.Persistence.playerFile.daytimeElapsed % 4 == (int)pair.sexDaytime;
+
+                if (isScheduledSex || (pair != null && (Setup?.ForceSexDate == true || Setup?.ForceBonusRound == true)))
+                {
+                    var sexStyle = ResolvePairSexStyle(pair, isRightSide, sidesFlipped);
+                    if (sexStyle != null) return sexStyle;
+                }
+
+                if (fileGirl != null && fileGirl.stylesOnDates)
+                {
+                    return Owner.BuildStyleFromFile(fileGirl);
+                }
+
+                return ResolveLocationStyleForGirl(girlDef, location);
+        }
+    }
+
+    private static GirlStyleInfo ResolvePairSexStyle(GirlPairDefinition pair, bool isRightSide, bool sidesFlipped)
+    {
+        var pairStyle = pair?.GetExpansion()?.PairStyle;
+        if (pairStyle == null) return null;
+
+        var style = isRightSide
+            ? (sidesFlipped ? pairStyle.SexGirlOne : pairStyle.SexGirlTwo)
+            : (sidesFlipped ? pairStyle.SexGirlTwo : pairStyle.SexGirlOne);
+
+        if (style == null) return null;
+        if (style.OutfitId == RelativeId.Default && style.HairstyleId == RelativeId.Default) return null;
+        return style;
+    }
+
+    private static GirlStyleInfo ResolveLocationStyleForGirl(GirlDefinition girlDef, LocationDefinition location)
+    {
+        if (girlDef == null || location == null) return null;
+
+        if (ModInterface.Data.TryGetDataId(GameDataType.Location, location.id, out var locationId))
+        {
+            var body = girlDef.GetExpansion()?.GetCurrentBody();
+            if (body != null && body.LocationIdToOutfitId.TryGetValue(locationId, out var style))
+            {
+                return style;
+            }
+        }
+
+        var defaultStyle = location.GetExpansion()?.DefaultStyle;
+        return defaultStyle.HasValue ? new GirlStyleInfo(defaultStyle.Value) : null;
+    }
+
+    protected bool HandleSetupPuzzleEnded(bool succeeded)
+    {
+        var setup = Setup;
+        if (setup == null) return false;
+
+        setup.RestoreTemporaryOverrides();
+
+        if (setup.OnPuzzleEnded != null)
+        {
+            setup.OnPuzzleEnded(succeeded);
+            return true;
+        }
+
+        if (setup.ReturnLocation != null && (setup.ReturnStatePayload != null || setup.ReturnGirlPair != null))
+        {
+            var payload = setup.ReturnStatePayload ?? new GameStateSim.Payload(setup.ReturnGirlPair.ModId());
+            Owner.QueueTransition(payload);
+            Game.Session.Location.Depart(setup.ReturnLocation, setup.ReturnGirlPair, setup.ReturnSidesFlipped);
+            return true;
+        }
+
+        return false;
+    }
 
     ///<inheritdoc/>
     public virtual int MinMovesRemaining => 0;

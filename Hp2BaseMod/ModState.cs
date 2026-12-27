@@ -29,4 +29,40 @@ public class ModState
     /// Number of player inventory slots. Defaults to <see cref="PlayerFile.INVENTORY_SLOT_COUNT"/> (35).
     /// </summary>
     public int InventorySlotCount = PlayerFile.INVENTORY_SLOT_COUNT;
+
+    /// <summary>
+    /// Base number of columns in the puzzle grid. Defaults to <see cref="PuzzleManager.GRID_COLS"/> (9).
+    /// </summary>
+    public int PuzzleGridCols = PuzzleManager.GRID_COLS;
+
+    /// <summary>
+    /// Base number of rows in the puzzle grid. Defaults to <see cref="PuzzleManager.GRID_ROWS"/> (7).
+    /// </summary>
+    public int PuzzleGridRows = PuzzleManager.GRID_ROWS;
+
+    /// <summary>
+    /// Optional global override for the number of columns in the puzzle grid. Applied when greater than 0.
+    /// </summary>
+    public int? PuzzleGridColsOverride;
+
+    /// <summary>
+    /// Optional global override for the number of rows in the puzzle grid. Applied when greater than 0.
+    /// </summary>
+    public int? PuzzleGridRowsOverride;
+
+    /// <summary>
+    /// Effective puzzle grid columns: <see cref="PuzzleGridColsOverride"/> when greater than 0, otherwise <see cref="PuzzleGridCols"/>.
+    /// </summary>
+    public int EffectivePuzzleGridCols => System.Math.Max(1, PuzzleGridColsOverride is int cols && cols > 0 ? cols : PuzzleGridCols);
+
+    /// <summary>
+    /// Effective puzzle grid rows: <see cref="PuzzleGridRowsOverride"/> when greater than 0, otherwise <see cref="PuzzleGridRows"/>.
+    /// </summary>
+    public int EffectivePuzzleGridRows => System.Math.Max(1, PuzzleGridRowsOverride is int rows && rows > 0 ? rows : PuzzleGridRows);
+
+    /// <summary>
+    /// Scalable visual overrides for the puzzle grid UI.
+    /// </summary>
+    public PuzzleGridVisuals PuzzleGridVisuals => x_puzzleGridVisuals;
+    private readonly PuzzleGridVisuals x_puzzleGridVisuals = new PuzzleGridVisuals();
 }

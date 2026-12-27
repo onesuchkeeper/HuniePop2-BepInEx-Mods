@@ -56,6 +56,7 @@ internal static class DefaultGameDataHandler
         var itemStoreHandlers = gameDefinitionProvider._itemStoreHandlers;
         var gameStates = gameDefinitionProvider._gameStates;
         var puzzleStates = gameDefinitionProvider._puzzleStates;
+        var puzzleTypes = gameDefinitionProvider._puzzleTypes;
 
         // register default sub data
         using (ModInterface.Log.MakeIndent("registering default sub data"))
@@ -71,10 +72,46 @@ internal static class DefaultGameDataHandler
 
             using (ModInterface.Log.MakeIndent("Puzzle State"))
             {
-                puzzleStates[PuzzleStateId.Normal] = new PuzzleStateNormal.Factory();
-                puzzleStates[PuzzleStateId.Boss] = new PuzzleStateBoss.Factory();
-                puzzleStates[PuzzleStateId.Nonstop] = new PuzzleStateNonstop.Factory();
-                puzzleStates[PuzzleStateId.Tutorial] = new PuzzleStateTutorial.Factory();
+                void RegisterDefaultPuzzleType(RelativeId id, IPuzzleStateFactory factory, PuzzleTypeDescriptor descriptor)
+                {
+                    descriptor.Id = id;
+                    puzzleStates[id] = factory;
+                    puzzleTypes[id] = descriptor;
+                }
+
+                RegisterDefaultPuzzleType(PuzzleStateId.Normal, new PuzzleStateNormal.Factory(), new PuzzleTypeDescriptor
+                {
+                    Name = "Normal Date",
+                    Description = "Standard date with any 2 characters (optional pair metadata).",
+                    InputRequirement = PuzzleInputRequirement.TwoGirls
+                });
+
+                RegisterDefaultPuzzleType(PuzzleStateId.Boss, new PuzzleStateBoss.Factory(), new PuzzleTypeDescriptor
+                {
+                    Name = "Boss Date",
+                    Description = "Multi-round gauntlet ending with a boss bonus round.",
+                    InputRequirement = PuzzleInputRequirement.ManyPairs,
+                    MinPairs = 2
+                });
+
+                RegisterDefaultPuzzleType(PuzzleStateId.Nonstop, new PuzzleStateNonstop.Factory(), new PuzzleTypeDescriptor
+                {
+                    Name = "Non-Stop",
+                    Description = "Endless multi-round date drawing random pairings from a character pool.",
+                    InputRequirement = PuzzleInputRequirement.GirlPool,
+                    MinGirls = 2
+                });
+
+                RegisterDefaultPuzzleType(PuzzleStateId.Tutorial, new PuzzleStateTutorial.Factory(), new PuzzleTypeDescriptor
+                {
+                    Name = "Tutorial",
+                    Description = "Scripted tutorial date (Lola & Kyu, default 9x7 grid).",
+                    InputRequirement = PuzzleInputRequirement.None,
+                    SupportsBaggage = false,
+                    SupportsInventoryItems = false,
+                    SupportsRelationshipStatus = false,
+                    SupportsGridSize = false
+                });
             }
 
             using (ModInterface.Log.MakeIndent("Affection"))

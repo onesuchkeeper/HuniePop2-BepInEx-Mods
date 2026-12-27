@@ -56,6 +56,8 @@ public class DataModRegistry
 
     private GameStateFactoryRegistry _gameStates = new();
     private Dictionary<RelativeId, IPuzzleStateFactory> _puzzleStates = new();
+    private Dictionary<RelativeId, PuzzleTypeDescriptor> _puzzleTypes = new();
+    internal IReadOnlyDictionary<RelativeId, PuzzleTypeDescriptor> PuzzleTypeDescriptors => _puzzleTypes;
     private Dictionary<RelativeId, UiDollSpecialEffect> _dollSpecialEffects = new();
     private Dictionary<RelativeId, IPuzzleResource> _puzzleResources = new();
     private Dictionary<RelativeId, ITokenHandler> _tokenHandlers = new();
@@ -92,7 +94,8 @@ public class DataModRegistry
             _dollSpecialEffects,
             _gameStates,
             _puzzleStates,
-            _expDisplays);
+            _expDisplays,
+            _puzzleTypes);
         GameDataModder.Mod(Game.Data, gameDefinitionProvider);
 
         _dlcDataMods = null;
@@ -121,6 +124,7 @@ public class DataModRegistry
         _expDisplays = null;
         _gameStates = null;
         _puzzleStates = null;
+        _puzzleTypes = null;
 
         GC.Collect();
         return true;
@@ -302,12 +306,23 @@ public class DataModRegistry
     }
 
     public void AddData(RelativeId id, IPuzzleStateFactory puzzleState)
+        => AddData(id, puzzleState, null);
+
+    public void AddData(RelativeId id, IPuzzleStateFactory puzzleState, PuzzleTypeDescriptor descriptor)
     {
         if (puzzleState == null)
         {
             ModInterface.Log.Error($"Attempted to add {nameof(IPuzzleStateFactory)} with id {id}, but instance was null.");
             return;
         }
+
         _puzzleStates[id] = puzzleState;
+        descriptor ??= new PuzzleTypeDescriptor
+        {
+            Name = id.ToString(),
+            InputRequirement = PuzzleInputRequirement.Pair
+        };
+        descriptor.Id = id;
+        _puzzleTypes[id] = descriptor;
     }
 }

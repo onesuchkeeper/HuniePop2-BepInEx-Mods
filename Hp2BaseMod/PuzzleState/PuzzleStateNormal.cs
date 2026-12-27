@@ -18,6 +18,23 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
 
     public override void OnLocationArrived(LocationArriveArgs args)
     {
+        if (Setup != null)
+        {
+            GirlDefinition left = Setup.LeftGirl;
+            GirlDefinition right = Setup.RightGirl;
+            if ((left == null || right == null) && args.girlPairDef != null)
+            {
+                Owner.ResolveGirlDefinitions(args.girlPairDef, args.sidesFlipped, out left, out right);
+            }
+
+            if (left != null && right != null)
+            {
+                Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(left, right);
+                ApplySetupAfterStatusReset(roundIndex: 0);
+                return;
+            }
+        }
+
         // The girl pair is never null here: puzzles without one are non-stop and use PuzzleStateNonstop.
 
         // NOTE: this first Reset ran unconditionally in the old LocationArriving
@@ -26,8 +43,8 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         // can be false here while this one still needs to run, e.g. moving between
         // locations mid-date) - but if you know puzzleStatus well enough to say the
         // first one is always superseded, it can go.
-        Owner.ResolveGirlDefinitions(args.girlPairDef, args.sidesFlipped, out var left, out var right);
-        Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(left, right);
+        Owner.ResolveGirlDefinitions(args.girlPairDef, args.sidesFlipped, out var resolvedLeft, out var resolvedRight);
+        Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(resolvedLeft, resolvedRight);
 
         var locationManager = Game.Session.Location;
 
@@ -44,7 +61,8 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
     public override bool ChecksStaminaFreezeOnStart => true;
 
     // After the first round every round of a date is a bonus round.
-    public override bool IsBonusRound(int roundIndex, int girlsRemaining) => roundIndex > 0;
+    public override bool IsBonusRound(int roundIndex, int girlsRemaining)
+        => Setup?.ForceBonusRound == true || roundIndex > 0;
 
     public override PuzzleStatusType ConditionDateType => PuzzleStatusType.NORMAL;
 
@@ -55,6 +73,12 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         if (!bonusRound)
         {
             bonusDrainDelay = -1f;
+
+            if (Setup?.AffectionGoalOverride is int customGoal)
+            {
+                affectionGoal = System.Math.Max(1, customGoal);
+                return;
+            }
 
             // the goal climbs with every relationship level up, and with every post game date
             float goal = 200f;
@@ -72,6 +96,13 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
             }
 
             affectionGoal = Mathf.RoundToInt(goal / 5f) * 5;
+            return;
+        }
+
+        if (Setup?.ForceBonusRound == true && Setup.AffectionGoalOverride is int customBonusGoal)
+        {
+            affectionGoal = System.Math.Max(1, customBonusGoal);
+            bonusDrainDelay = 0.1f;
             return;
         }
 
@@ -123,10 +154,82 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         var pair = Game.Session.Location.currentGirlPair;
         var pairFile = pair == null ? null : Game.Persistence.playerFile.GetPlayerFileGirlPair(pair);
 
+        if (Setup?.SandboxMode == true)
+        {
+            var puzzle = Game.Session.Puzzle;
+            var status = puzzle.puzzleStatus;
+            var pairExp = pair?.GetExpansion();
+            var effectiveRel = Setup.GetEffectiveRelationshipStatus() ?? pairFile?.relationshipType;
+
+            if (!context.RoundSucceeded)
+            {
+                context.GameOver = true;
+                context.RoundOverCutscene = ResolveSetupCutscene(
+                    PuzzleCutsceneSlot.Failure,
+                    ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalFailureId ?? RelativeId.Default) ?? puzzle.cutsceneFailure);
+                return;
+            }
+
+            var isSexDate = Setup.ForceSexDate
+                || (effectiveRel == GirlPairRelationshipType.ATTRACTED
+                    && (pair == null || pairExp.IsSexLocation(Game.Session.Location.currentLocation)));
+
+            if (isSexDate && !status.bonusRound)
+            {
+                context.GameOver = false;
+                context.RoundOverCutscene = ResolveSetupCutscene(
+                    PuzzleCutsceneSlot.AttractedSuccess,
+                    ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalAttractedSuccessId ?? RelativeId.Default) ?? puzzle.cutsceneSuccessAttracted);
+                context.NewRoundCutscene = ResolveSetupCutscene(
+                    PuzzleCutsceneSlot.BonusNewRound,
+                    ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalBonusNewRoundId ?? RelativeId.Default) ?? puzzle.cutsceneNewroundBonus);
+                return;
+            }
+
+            context.GameOver = true;
+            if (status.bonusRound)
+            {
+                context.RoundOverCutscene = ResolveSetupCutscene(
+                    PuzzleCutsceneSlot.BonusSuccess,
+                    ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalBonusSuccessId ?? RelativeId.Default) ?? puzzle.cutsceneSuccessBonus);
+            }
+            else if (effectiveRel == GirlPairRelationshipType.COMPATIBLE)
+            {
+                context.RoundOverCutscene = ResolveSetupCutscene(
+                    PuzzleCutsceneSlot.CompatibleSuccess,
+                    ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalCompatibleSuccessId ?? RelativeId.Default) ?? puzzle.cutsceneSuccessCompatible);
+            }
+            else
+            {
+                context.RoundOverCutscene = ResolveSetupCutscene(
+                    PuzzleCutsceneSlot.Success,
+                    ModInterface.GameData.GetCutscene(pairExp?.CutsceneNormalSuccessId ?? RelativeId.Default) ?? puzzle.cutsceneSuccess);
+            }
+            return;
+        }
+
         // read before the rules below level the relationship up
         var args = BuildRoundOverArgs(pair, pairFile);
 
         ApplyRoundOverRules(context, pair, pairFile);
+
+        if (pair == null && context.RoundSucceeded && Setup?.RelationshipStatus == GirlPairRelationshipType.COMPATIBLE)
+        {
+            args.LevelUpType = PuzzleRoundOverArgs.CutsceneType.CompatToAttract;
+            context.RoundOverCutscene = Game.Session.Puzzle.cutsceneSuccessCompatible;
+        }
+
+        if (Setup?.ForceSexDate == true
+            && context.RoundSucceeded
+            && !(Game.Session.Puzzle.puzzleStatus.bonusRound)
+            && context.GameOver)
+        {
+            context.GameOver = false;
+            args.IsSexDate = true;
+            args.LevelUpType = PuzzleRoundOverArgs.CutsceneType.AttractToLovers;
+            context.RoundOverCutscene = Game.Session.Puzzle.cutsceneSuccessAttracted;
+            context.NewRoundCutscene = Game.Session.Puzzle.cutsceneNewroundBonus;
+        }
 
         // let mods have their say before the cutscenes are chosen
         args.IsGameOver = context.GameOver;
@@ -160,6 +263,57 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         else
         {
             args.NewRoundCutscene = context.NewRoundCutscene;
+        }
+
+        ApplyNormalCutsceneOverrides(context, args);
+    }
+
+    private void ApplyNormalCutsceneOverrides(PuzzleRoundOverContext context, PuzzleRoundOverArgs args)
+    {
+        if (Setup == null) return;
+
+        if (!context.RoundSucceeded)
+        {
+            if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.Failure))
+            {
+                context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.Failure, context.RoundOverCutscene);
+            }
+            return;
+        }
+
+        if (args.IsSexDate)
+        {
+            if (args.IsBonusRound)
+            {
+                if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.BonusSuccess))
+                {
+                    context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.BonusSuccess, context.RoundOverCutscene);
+                }
+            }
+            else
+            {
+                if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.AttractedSuccess))
+                {
+                    context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.AttractedSuccess, context.RoundOverCutscene);
+                }
+                if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.BonusNewRound))
+                {
+                    context.NewRoundCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.BonusNewRound, context.NewRoundCutscene);
+                }
+            }
+            return;
+        }
+
+        if (args.LevelUpType == PuzzleRoundOverArgs.CutsceneType.CompatToAttract)
+        {
+            if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.CompatibleSuccess))
+            {
+                context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.CompatibleSuccess, context.RoundOverCutscene);
+            }
+        }
+        else if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.Success))
+        {
+            context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.Success, context.RoundOverCutscene);
         }
     }
 
@@ -326,6 +480,8 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
     // A finished date opens the cellphone's finder, from which the player picks where to go next (see GameStatePuzzle).
     public override void OnPuzzleEnded(bool succeeded)
     {
+        if (HandleSetupPuzzleEnded(succeeded)) return;
+
         var cellphone = Game.Session.gameCanvas.cellphone;
         cellphone.openAppIndex = 1;
         cellphone.openAppLocked = true;
@@ -334,7 +490,7 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
     }
 
     // A normal date unlocks the styles the girls wore for it.
-    public override bool UnlocksStylesAfterRewards => true;
+    public override bool UnlocksStylesAfterRewards => !(Setup?.SandboxMode ?? false);
 
     // A failed date still pays out, by how far the affection got.
     public override int GetPostRewardFruitCount(int baseFruitCount, out bool failed)
@@ -342,6 +498,7 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
         var status = Game.Session.Puzzle.puzzleStatus;
 
         failed = Game.Session.Puzzle.puzzleGrid.roundState == PuzzleRoundState.FAILURE;
+        if (Setup?.SandboxMode == true) return 0;
         if (!failed) return baseFruitCount;
 
         var fruitCount = 2;
@@ -359,6 +516,11 @@ public class PuzzleStateNormal(IGameStateLocation owner) : PuzzleStateBase(owner
 
     public override bool TryResolveDollStyles(ResolveDollStylesArgs args)
     {
+        if (ApplyConfiguredDollStyles(args, Game.Session.Puzzle.puzzleStatus.roundIndex))
+        {
+            return true;
+        }
+
         if (args.GirlPair == null) return true;
 
         var playerPair = Game.Persistence.playerFile.GetPlayerFileGirlPair(args.GirlPair);

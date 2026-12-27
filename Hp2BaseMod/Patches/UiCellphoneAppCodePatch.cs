@@ -1,8 +1,8 @@
 // Hp2BaseMod 2025, By OneSuchKeeper
 
-using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using Hp2BaseMod.Commands;
 using UnityEngine.UI;
 
 namespace Hp2BaseMod;
@@ -34,9 +34,8 @@ public static class UiCellphoneAppCodePatch
             f_currentFieldText.SetValue(__instance, "");
 
             ModInterface.Log.Message($"Submitted code: \"{input}\" handled as command input");
-            var inputSplit = input.Substring(1, input.Length - 1).Split(' ');
 
-            var success = ModInterface.TryExecuteCommand(inputSplit.First(), inputSplit.Skip(1).ToArray(), out var result);
+            var success = ModInterface.TryExecuteCommandLine(input, out var result);
 
             ModInterface.Log.Message($"Command {(success ? "succeeded" : "failed")}: {result}");
 

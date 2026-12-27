@@ -71,9 +71,10 @@ public partial class ExpandedUiDoll
         [HarmonyPrefix()]
         private static bool ReadDialogTrigger(UiDoll __instance, DialogTriggerDefinition dialogTriggerDef, DialogLineFormat format, ref int lineIndex)
         {
-            // an unloaded doll has nothing to say, and the puzzle state may hold the girls back (the tutorial's cutscenes do the talking)
+            // an unloaded doll has nothing to say, and the puzzle state may hold passive/unchecked barks back (while active cutscene triggers must still play)
             if (__instance.girlDefinition == null
-                || (ModInterface.GameState.CurrentState as IPuzzleState)?.SuppressesDollDialog == true)
+                || (format != DialogLineFormat.ACTIVE
+                    && (ModInterface.GameState.CurrentState as IPuzzleState)?.SuppressesDollDialog == true))
             {
                 return false;
             }

@@ -374,7 +374,15 @@ internal partial class Plugin : Hp2BaseModPlugin
         ModInterface.DataMod.AddExp(new SensitivityExp());
 
         // states
-        ModInterface.DataMod.AddData(PuzzleStateIds.SingleDatePuzzle, new SingleDatePuzzleState.Factory());
+        ModInterface.DataMod.AddData(
+            PuzzleStateIds.SingleDatePuzzle,
+            new SingleDatePuzzleState.Factory(),
+            new PuzzleTypeDescriptor
+            {
+                Name = "Single Date",
+                Description = "Single-character date (focus locked to the right girl).",
+                InputRequirement = PuzzleInputRequirement.SingleGirl
+            });
         ModInterface.DataMod.AddData(GameStateIds.SingleDateSim, new SingleDateSim.Factory());
     }
 

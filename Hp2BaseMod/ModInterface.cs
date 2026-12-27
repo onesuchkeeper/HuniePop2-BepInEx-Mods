@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Hp2BaseMod.Commands;
 using Hp2BaseMod.Elements;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Save;
+using Hp2BaseMod.Utility;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -16,13 +18,18 @@ namespace Hp2BaseMod;
 /// </summary>
 public static class ModInterface
 {
+    private const int MAX_COMMAND_DEPTH = 16;
+
+    [ThreadStatic]
+    private static int _commandExecutionDepth;
+
     private static string _modSavePath;
 
     /// <summary>
     /// Commands registered to the mod interface
     /// </summary>
     public static IReadOnlyDictionary<string, ICommand> Commands => _commands;
-    private static Dictionary<string, ICommand> _commands = new Dictionary<string, ICommand>();
+    private static Dictionary<string, ICommand> _commands = new Dictionary<string, ICommand>(StringComparer.OrdinalIgnoreCase);
 
     private static Dictionary<int, Dictionary<string, object>> _interModValues = new Dictionary<int, Dictionary<string, object>>();
 
@@ -182,7 +189,10 @@ public static class ModInterface
         _dataMod = new DataModRegistry();
         _events = new ModEvents();
         _ui = new UiHandlerRegistry();
-        _commands = new Dictionary<string, ICommand>();
+        _commands = new Dictionary<string, ICommand>(StringComparer.OrdinalIgnoreCase);
+        _commandExecutionDepth = 0;
+        CommandContext.ResetForTesting();
+        CommandCrypto.SteamIdOverrideForTesting = null;
         _interModValues = new Dictionary<int, Dictionary<string, object>>();
         _credits = new List<ModCreditEntry>();
         _titleLogos = new List<Sprite>();
@@ -339,22 +349,83 @@ public static class ModInterface
     /// </summary>
     public static bool TryExecuteCommand(string commandName, string[] parameters, out string result)
     {
-        if (_commands.TryGetValue(commandName, out var command))
+        if (string.IsNullOrWhiteSpace(commandName))
         {
+            result = "No command name provided";
+            return false;
+        }
+
+        if (_commandExecutionDepth >= MAX_COMMAND_DEPTH)
+        {
+            result = $"Command recursion depth exceeded maximum ({MAX_COMMAND_DEPTH})";
+            return false;
+        }
+
+        if (_commands.TryGetValue(commandName.Trim(), out var command))
+        {
+            _commandExecutionDepth++;
             try
             {
-                return command.Invoke(parameters, out result);
+                return command.Invoke(parameters ?? Array.Empty<string>(), out result);
             }
             catch (Exception e)
             {
                 Log.Error("Command exception", e);
-                result = "Exception thrown while executing command";
+                result = $"Exception thrown while executing command: {e.Message}";
                 return false;
+            }
+            finally
+            {
+                _commandExecutionDepth--;
             }
         }
 
         result = $"No command {commandName} found";
         return false;
+    }
+
+    /// <summary>
+    /// Parses and executes a full command line string (with or without a leading <c>/</c>).
+    /// </summary>
+    public static bool TryExecuteCommandLine(string commandLine, out string result)
+    {
+        if (!CommandParser.ParseCommandLine(commandLine, out var commandName, out var parameters))
+        {
+            result = "Empty command line";
+            return false;
+        }
+
+        return TryExecuteCommand(commandName, parameters, out result);
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted command payload using <paramref name="key"/> and executes the resulting command line.
+    /// </summary>
+    public static bool TryExecuteEncryptedCommand(string key, string encryptedCommand, out string result)
+    {
+        if (!CommandCrypto.TryDecrypt(encryptedCommand, key, out var decryptedLine))
+        {
+            result = "Failed to decrypt command: invalid key or payload";
+            return false;
+        }
+
+        return TryExecuteCommandLine(decryptedLine, out result);
+    }
+
+    /// <summary>
+    /// Attempts to decrypt and execute an encrypted command payload keyed to the current player's Steam ID
+    /// (with an optional <paramref name="salt"/>). Fails cleanly if Steam is unavailable or the Steam ID does not match.
+    /// </summary>
+    public static bool TryExecuteEncryptedCommandForSteam(string encryptedCommand, out string result, string salt = "")
+    {
+        if (!CommandCrypto.TryGetSteamId(out var steamId))
+        {
+            result = "Steam ID is not available";
+            return false;
+        }
+
+        var key = CommandCrypto.BuildSteamKey(steamId, salt);
+        return TryExecuteEncryptedCommand(key, encryptedCommand, out result);
     }
 
     public static void AddCommand(ICommand command)

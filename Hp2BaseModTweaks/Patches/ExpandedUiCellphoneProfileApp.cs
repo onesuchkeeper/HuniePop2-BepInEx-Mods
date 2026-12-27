@@ -1,11 +1,8 @@
 ﻿using System;
-using System.IO;
 using System.Linq;
-using BepInEx;
 using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
-using Hp2BaseMod.Utility;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,8 +11,6 @@ namespace Hp2BaseModTweaks.CellphoneApps;
 [UiHandler(typeof(UiCellphoneAppProfile))]
 public partial class UiCellphoneAppProfileUiHandler : ProfileAppUiHandler
     {
-        private static readonly string PROFILE_BACKGROUND_PATH = Path.Combine(Paths.PluginPath, "Hp2BaseModTweaks/images/ui_app_profile_modded_background.png");
-        private static readonly string PROFILE_FAVORITES_BACKGROUND_PATH = Path.Combine(Paths.PluginPath, "Hp2BaseModTweaks/images/ui_app_profile_favorites_background.png");
         private const int PAIRS_PER_PAGE = 4;
 
         private Hp2ButtonWrapper _previousPage;
@@ -35,7 +30,7 @@ public partial class UiCellphoneAppProfileUiHandler : ProfileAppUiHandler
             var activeContainer = _core.transform.Find("ActiveContainer");
 
             var backgroundImage = _core.transform.Find("Background").GetComponent<Image>();
-            backgroundImage.sprite = TextureUtility.SpriteFromPng(PROFILE_BACKGROUND_PATH, true);
+            backgroundImage.sprite = UiPrefabs.ProfileBG;
             backgroundImage.SetNativeSize();
 
             // pairs
@@ -113,11 +108,8 @@ public partial class UiCellphoneAppProfileUiHandler : ProfileAppUiHandler
             var favoritesPanelBG_GO = new GameObject("FavoritesBG");
             favoritesPanelBG_GO.transform.SetParent(favAnswersPanel_GO.transform, false);
 
-            var favoritesPanelBG_Texture = TextureUtility.LoadFromPng(PROFILE_FAVORITES_BACKGROUND_PATH, true);
-            favoritesPanelBG_Texture.wrapMode = TextureWrapMode.Repeat;
-
             var favoritesPanelBG_Image = favoritesPanelBG_GO.AddComponent<Image>();
-            favoritesPanelBG_Image.sprite = TextureUtility.TextureToSprite(favoritesPanelBG_Texture, Vector2.zero);
+            favoritesPanelBG_Image.sprite = UiPrefabs.ProfileFavoritesBG;
             favoritesPanelBG_Image.type = Image.Type.Tiled;
             favoritesPanelBG_Image.pixelsPerUnitMultiplier = 1f;
             favoritesPanelBG_Image.rectTransform.anchorMin = new Vector2(0.5f, 1);

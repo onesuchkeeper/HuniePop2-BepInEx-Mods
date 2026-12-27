@@ -178,6 +178,7 @@ public partial class ExpandedCutsceneManager
 
         var isBannerTextNull = false;
         var windowShown = false;
+        var skippedWindow = false;
 
         switch (currentStep.stepType)
         {
@@ -345,6 +346,7 @@ public partial class ExpandedCutsceneManager
             case CutsceneStepType.PUZZLE_GRID:
                 if (currentStep.boolValue)
                 {
+                    Game.Session.Puzzle.puzzleGrid.GetExpansion().SyncDimensionsToState(refreshVisualsIfUnchanged: false);
                     Game.Session.Puzzle.puzzleGrid.backgroundBlur.Enable();
                 }
 
@@ -439,7 +441,12 @@ public partial class ExpandedCutsceneManager
                     break;
                 }
             case CutsceneStepType.SHOW_WINDOW:
-                if (!currentStep.boolValue)
+                if (ShouldSkipPhotoWindow(currentStep.windowPrefab))
+                {
+                    skippedWindow = true;
+                    (ModInterface.GameState.CurrentState as IPuzzleState)?.OnPhotoWindowClosed();
+                }
+                else if (!currentStep.boolValue)
                 {
                     Game.Manager.Windows.ShowWindow(currentStep.windowPrefab, true);
                 }
@@ -575,6 +582,11 @@ public partial class ExpandedCutsceneManager
                         _checkStepProceed = true;
                         break;
                     case CutsceneStepType.SHOW_WINDOW:
+                        if (skippedWindow)
+                        {
+                            NextStep(stepSequence.Duration(true) <= 0f);
+                            return;
+                        }
                         if (!currentStep.boolValue)
                         {
                             if (!currentStep.proceedBool)
@@ -684,6 +696,28 @@ public partial class ExpandedCutsceneManager
         }
 
         return uiDoll == null;
+    }
+
+    private static bool ShouldSkipPhotoWindow(UiWindow windowPrefab)
+    {
+        if (Game.Manager.Windows.IsWindowActive(null, true, true))
+        {
+            return false;
+        }
+
+        if (windowPrefab is not UiWindowPhotos photosWindow)
+        {
+            return windowPrefab == null;
+        }
+
+        var currentLoc = Game.Session?.Location?.currentLocation;
+        if (currentLoc != null && currentLoc == photosWindow.kyuPhotoLocation)
+        {
+            return false;
+        }
+
+        var currentPair = Game.Session?.Location?.currentGirlPair;
+        return currentPair == null || currentPair.photoDefinition == null;
     }
 
     private void OnSpecialStepComplete_Hook(CutsceneStepSpecial specialStep)

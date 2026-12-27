@@ -1,6 +1,7 @@
 // Hp2BaseMod 2026, By OneSuchKeeper
 
 using System;
+using System.Collections.Generic;
 
 namespace Hp2BaseMod;
 
@@ -20,6 +21,29 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
 
     public override void OnLocationArrived(LocationArriveArgs args)
     {
+        if (Setup?.Pairs != null && Setup.Pairs.Count > 0)
+        {
+            var customGirls = new List<GirlDefinition>(Setup.Pairs.Count * 2);
+            foreach (var entry in Setup.Pairs)
+            {
+                if (entry == null) continue;
+                entry.ResolveGirls(out var left, out var right);
+                if (left != null && right != null)
+                {
+                    customGirls.Add(left);
+                    customGirls.Add(right);
+                }
+            }
+
+            if (customGirls.Count >= 2)
+            {
+                Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(customGirls);
+                ApplySetupAfterStatusReset(roundIndex: 0);
+                ModInterface.Log.Message($"Boss date (custom): {Setup.Pairs.Count} pair(s) configured");
+                return;
+            }
+        }
+
         var bossPair = args.girlPairDef;
         var girls = PuzzleGirlPool.GetMetRegularGirls();
         ListUtils.ShuffleList(girls);
@@ -36,13 +60,26 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
         girls.Add(bossPair.girlDefinitionTwo);
 
         Game.Session.Puzzle.puzzleStatus.GetExpansion().Reset(girls);
-        Game.Session.Puzzle.puzzleStatus.PopulateAilments();
+        if (Setup != null)
+        {
+            ApplySetupAfterStatusReset(roundIndex: 0);
+        }
+        else
+        {
+            Game.Session.Puzzle.puzzleStatus.PopulateAilments();
+        }
 
         ModInterface.Log.Message($"Boss date: {girls.Count - 2} regular girls + the boss pair");
     }
 
     public override void OnArrivalCompleted(ArrivalCompletedArgs args)
     {
+        if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.Intro))
+        {
+            args.ArrivalCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.Intro, Game.Session.Puzzle.cutsceneIntro);
+            return;
+        }
+
         // The boss intro cutscenes are normally queued by the location's arrive bundles. The generic date intro is the base game's fallback.
         if (args.ArrivalCutscene != null)
         {
@@ -62,7 +99,11 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
 
     // The dolls of a boss date hold the status girls with the boss pair as their soul girls. The generic pair based styling would apply
     // the boss pair's styles to the wrong girls, so keep what the base game loaded.
-    public override bool TryResolveDollStyles(ResolveDollStylesArgs args) => true;
+    public override bool TryResolveDollStyles(ResolveDollStylesArgs args)
+    {
+        var roundIdx = Game.Session?.Puzzle?.puzzleStatus?.roundIndex ?? 0;
+        return ApplyConfiguredDollStyles(args, roundIdx) || true;
+    }
 
     // ---- rules of the status ----
 
@@ -70,19 +111,29 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
     private static readonly int[] _initialMoves = [120, 100, 80];
     private static readonly int[] _maxMoves = [140, 120, 100];
 
-    public override int GetInitialMoves(SettingDifficulty difficulty) => _initialMoves[(int)difficulty];
+    public override int GetInitialMoves(SettingDifficulty difficulty)
+        => _initialMoves[(int)(Setup?.DifficultyOverride ?? difficulty)];
 
-    public override int GetMaxMoves(SettingDifficulty difficulty) => _maxMoves[(int)difficulty];
+    public override int GetMaxMoves(SettingDifficulty difficulty)
+        => ApplyMaxMovesSetup(_maxMoves[(int)(Setup?.DifficultyOverride ?? difficulty)]);
 
     public override bool PopulatesRandomAilments => true;
 
     // The last pair, the boss pair, plays the bonus round.
-    public override bool IsBonusRound(int roundIndex, int girlsRemaining) => girlsRemaining <= 2;
+    public override bool IsBonusRound(int roundIndex, int girlsRemaining)
+        => Setup?.ForceBonusRound == true || girlsRemaining <= 2;
 
     public override PuzzleStatusType ConditionDateType => PuzzleStatusType.BOSS;
 
     public override void GetRoundGoal(int roundIndex, bool bonusRound, out int affectionGoal, out float bonusDrainDelay)
     {
+        if (Setup?.AffectionGoalOverride is int customGoal && !bonusRound)
+        {
+            affectionGoal = Math.Max(1, customGoal);
+            bonusDrainDelay = -1f;
+            return;
+        }
+
         affectionGoal = bonusRound ? 1000 : 5000;
         bonusDrainDelay = bonusRound ? 0.04f : -1f;
     }
@@ -90,9 +141,12 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
     public override bool TryGetHeaderLabel(out PuzzleHeaderLabel label)
     {
         var status = Game.Session.Puzzle.puzzleStatus;
+        var totalRegularRounds = Setup?.Pairs != null && Setup.Pairs.Count > 1
+            ? Setup.Pairs.Count - 1
+            : 4;
         label = new PuzzleHeaderLabel(
             PuzzleHeaderIcon.Daytime,
-            status.bonusRound ? "BONUS" : $"ROUND {status.roundIndex + 1}/4");
+            status.bonusRound ? "BONUS" : $"ROUND {status.roundIndex + 1}/{totalRegularRounds}");
         return true;
     }
 
@@ -102,55 +156,87 @@ public sealed class PuzzleStateBoss(IGameStateLocation owner) : PuzzleStateBase(
     {
         var playerFile = Game.Persistence.playerFile;
         var status = Game.Session.Puzzle.puzzleStatus;
+        var sandbox = Setup?.SandboxMode == true;
 
         if (context.RoundSucceeded)
         {
             if (status.bonusRound)
             {
                 // the boss pair's own round: beating it ends the puzzle and saves the story
-                context.RoundOverCutscene = Game.Session.Puzzle.cutsceneSuccessBonus;
-                if (playerFile.storyProgress <= PlayerFile.STORY_PROGRESS_NYMPHOJINN_FUCKED)
+                context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.BossBonusSuccess, Game.Session.Puzzle.cutsceneSuccessBonus);
+                if (!sandbox)
                 {
-                    playerFile.storyProgress = PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING;
-                }
-
-                if (playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING)
-                {
-                    Game.Manager.Platform.UnlockAchievement("savior", true);
-                    if (playerFile.settingDifficulty == SettingDifficulty.HARD)
+                    if (playerFile.storyProgress <= PlayerFile.STORY_PROGRESS_NYMPHOJINN_FUCKED)
                     {
-                        Game.Manager.Platform.UnlockAchievement("super_savior", true);
+                        playerFile.storyProgress = PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING;
+                    }
+
+                    if (playerFile.storyProgress >= PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING)
+                    {
+                        Game.Manager.Platform.UnlockAchievement("savior", true);
+                        if (playerFile.settingDifficulty == SettingDifficulty.HARD)
+                        {
+                            Game.Manager.Platform.UnlockAchievement("super_savior", true);
+                        }
                     }
                 }
             }
             else
             {
                 // another round follows; the last pair in the list is the boss pair, which plays the bonus round
-                context.RoundOverCutscene = Game.Session.Puzzle.cutsceneSuccessBoss;
+                context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.BossSuccess, Game.Session.Puzzle.cutsceneSuccessBoss);
                 context.NewRoundCutscene = status.girlListCount <= 2
-                    ? Game.Session.Puzzle.cutsceneNewroundBossBonus
-                    : Game.Session.Puzzle.cutsceneNewroundBoss;
+                    ? ResolveSetupCutscene(PuzzleCutsceneSlot.BossBonusNewRound, Game.Session.Puzzle.cutsceneNewroundBossBonus)
+                    : ResolveSetupCutscene(PuzzleCutsceneSlot.BossNewRound, Game.Session.Puzzle.cutsceneNewroundBoss);
                 context.GameOver = false;
             }
         }
-        else if (playerFile.storyProgress < PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING && playerFile.GetFlagValue(Flags.NYMPHOJINN_FAILURE) < 0)
+        else
         {
-            playerFile.SetFlagValue(Flags.NYMPHOJINN_FAILURE, 0);
+            if (HasExplicitCutsceneOverride(PuzzleCutsceneSlot.Failure))
+            {
+                context.RoundOverCutscene = ResolveSetupCutscene(PuzzleCutsceneSlot.Failure, context.RoundOverCutscene);
+            }
+
+            if (!sandbox && playerFile.storyProgress < PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING && playerFile.GetFlagValue(Flags.NYMPHOJINN_FAILURE) < 0)
+            {
+                playerFile.SetFlagValue(Flags.NYMPHOJINN_FAILURE, 0);
+            }
         }
     }
 
     // Every round of a boss date, the bonus round included, is played by a new pair of dolls.
     public override void OnNextRound()
     {
+        var status = Game.Session?.Puzzle?.puzzleStatus;
+        if (Setup != null && status != null && !status.bonusRound)
+        {
+            ApplySetupAfterStatusReset(status.roundIndex);
+        }
+
+        base.OnNextRound();
+
         if (Game.Session.Puzzle.puzzleStatus.bonusRound)
         {
             Game.Session.Location.ResetDolls(false);
         }
     }
 
+    public override int GetPostRewardFruitCount(int baseFruitCount, out bool failed)
+    {
+        if (Setup?.SandboxMode == true)
+        {
+            failed = false;
+            return 0;
+        }
+
+        return base.GetPostRewardFruitCount(baseFruitCount, out failed);
+    }
+
     // A win at the end of the story goes to the post boss location, anything else back to the hub.
     public override void OnPuzzleEnded(bool succeeded)
     {
+        if (HandleSetupPuzzleEnded(succeeded)) return;
         var playerFile = Game.Persistence.playerFile;
         var toPostBoss = succeeded
             && (playerFile.storyProgress == PlayerFile.STORY_PROGRESS_POOLSIDE_ENDING || playerFile.GetFlagValue(Flags.KYU_HOLE_SELECTION) < 0);

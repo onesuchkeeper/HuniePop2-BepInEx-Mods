@@ -72,7 +72,7 @@ public sealed class GameStateSpecial : GameStateLocation
 
     private void On_PreLocationArrive(LocationArriveArgs args)
     {
-        args.autosave = true;
+        args.autosave = _isSavable;
     }
 
     private void OnResolveDollStyles(ResolveDollStylesArgs args) => ApplyDefaultDollStyles(args);
@@ -93,5 +93,5 @@ public sealed class GameStateSpecial : GameStateLocation
         FinishArrival(args);
     }
 
-    public override IGameStatePayload GeneratePayload() => new Payload();
+    public override IGameStatePayload GeneratePayload() => new Payload(_isSavable);
 }

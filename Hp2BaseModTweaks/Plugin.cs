@@ -33,6 +33,12 @@ public partial class Plugin : Hp2BaseModPlugin
     public static ConfigEntry<int> InventorySlotCount => _inventorySlotCount;
     private static ConfigEntry<int> _inventorySlotCount;
 
+    public static ConfigEntry<int> PuzzleGridColsOverride => _puzzleGridColsOverride;
+    private static ConfigEntry<int> _puzzleGridColsOverride;
+
+    public static ConfigEntry<int> PuzzleGridRowsOverride => _puzzleGridRowsOverride;
+    private static ConfigEntry<int> _puzzleGridRowsOverride;
+
     internal static TweaksSaveData Save => _instance._save;
     private TweaksSaveData _save;
 
@@ -53,25 +59,52 @@ public partial class Plugin : Hp2BaseModPlugin
         _digitalArtCollectionDir = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(DigitalArtCollectionDir), Path.Combine(Paths.PluginPath, "..", "..", "Digital Art Collection"), "Directory containing the HuniePop 2 Digital Art Collection Dlc");
         _rewardSpeedMult = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(RewardSpeedMult), 1f, "Multiplies the speed at which you get rewards after a date (the fruit).");
         _inventorySlotCount = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(InventorySlotCount), PlayerFile.INVENTORY_SLOT_COUNT, "Number of player inventory slots.");
-        
+        _puzzleGridColsOverride = Config.Bind(
+            Hp2BaseModPlugin.CONFIG_GENERAL,
+            nameof(PuzzleGridColsOverride),
+            -1,
+            $"Overrides the number of columns in the puzzle grid when greater than 0. Default grid size is {PuzzleManager.GRID_COLS}x{PuzzleManager.GRID_ROWS} (8x7 for SingleDate); values <= 0 use the default.");
+        _puzzleGridRowsOverride = Config.Bind(
+            Hp2BaseModPlugin.CONFIG_GENERAL,
+            nameof(PuzzleGridRowsOverride),
+            -1,
+            $"Overrides the number of rows in the puzzle grid when greater than 0. Default grid size is {PuzzleManager.GRID_COLS}x{PuzzleManager.GRID_ROWS} (8x7 for SingleDate); values <= 0 use the default.");
+
         ModInterface.State.RewardSpeedMult = _rewardSpeedMult.Value;
         ModInterface.State.InventorySlotCount = Math.Max(1, _inventorySlotCount.Value);
+        if (_puzzleGridColsOverride.Value > 0)
+        {
+            ModInterface.State.PuzzleGridColsOverride = _puzzleGridColsOverride.Value;
+        }
+        if (_puzzleGridRowsOverride.Value > 0)
+        {
+            ModInterface.State.PuzzleGridRowsOverride = _puzzleGridRowsOverride.Value;
+        }
         ModInterface.State.UseSpriteMeshForModdedImages = true;
 
-        ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "CreditsLogo.png"), true), [
-            (
-                TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "onesuchkeeper_credits_art.png"), true),
-                TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "onesuchkeeper_credits_art_over.png"), true),
-                "https://linktr.ee/onesuchkeeper"
-            )
-        ]);
-
-        if (_useModLogo.Value)
-        {
-            ModInterface.RegisterTitleLogo(TextureUtility.SpriteFromPng(Path.Combine(ImagesDir, "logo.png"), true));
-        }
+        _puzzleGridColsOverride.SettingChanged += OnPuzzleGridDimensionSettingChanged;
+        _puzzleGridRowsOverride.SettingChanged += OnPuzzleGridDimensionSettingChanged;
 
         UiPrefabs.Init();
+        ApplyPuzzleGridVisuals();
+
+        if (UiPrefabs.CreditsLogo != null
+            && UiPrefabs.CreditsOneSuchKeeper != null
+            && UiPrefabs.CreditsOneSuchKeeperOver != null)
+        {
+            ModInterface.RegisterCredits(UiPrefabs.CreditsLogo, [
+                (
+                    UiPrefabs.CreditsOneSuchKeeper,
+                    UiPrefabs.CreditsOneSuchKeeperOver,
+                    "https://linktr.ee/onesuchkeeper"
+                )
+            ]);
+        }
+
+        if (_useModLogo.Value && UiPrefabs.ModLogo != null)
+        {
+            ModInterface.RegisterTitleLogo(UiPrefabs.ModLogo);
+        }
         ToggleCodeMods.AddMods(ModId);
 
         ModInterface.DataMod.AddDataMod(new ItemDataMod(new RelativeId(ModId, 0), Hp2BaseMod.Utility.InsertStyle.replace)
@@ -297,7 +330,7 @@ public partial class Plugin : Hp2BaseModPlugin
             X = 590,
             Y = 854,
             PartType = GirlPartType.EYESGLOW,
-            SpriteInfo = new SpriteInfoTexture(new TextureInfoExternal(Path.Combine(ImagesDir, "kyu_eyesglow_neutral.png"), true))
+            SpriteInfo = UiPrefabs.KyuEyesGlowNeutral != null ? new SpriteInfoSprite(UiPrefabs.KyuEyesGlowNeutral) : null
         };
 
         var kyuEyesGlowAnnoyedPartId = new RelativeId(ModId, 1);
@@ -306,7 +339,7 @@ public partial class Plugin : Hp2BaseModPlugin
             X = 592,
             Y = 852,
             PartType = GirlPartType.EYESGLOW,
-            SpriteInfo = new SpriteInfoTexture(new TextureInfoExternal(Path.Combine(ImagesDir, "kyu_eyesglow_annoyed.png"), true))
+            SpriteInfo = UiPrefabs.KyuEyesGlowAnnoyed != null ? new SpriteInfoSprite(UiPrefabs.KyuEyesGlowAnnoyed) : null
         };
 
         var kyuEyesGlowHornyPartId = new RelativeId(ModId, 2);
@@ -315,7 +348,7 @@ public partial class Plugin : Hp2BaseModPlugin
             X = 590,
             Y = 851,
             PartType = GirlPartType.EYESGLOW,
-            SpriteInfo = new SpriteInfoTexture(new TextureInfoExternal(Path.Combine(ImagesDir, "kyu_eyesglow_horny.png"), true))
+            SpriteInfo = UiPrefabs.KyuEyesGlowHorny != null ? new SpriteInfoSprite(UiPrefabs.KyuEyesGlowHorny) : null
         };
 
         ModInterface.DataMod.AddDataMod(new GirlDataMod(GirlId.Kyu, InsertStyle.append)
@@ -423,6 +456,38 @@ public partial class Plugin : Hp2BaseModPlugin
         else if (id == ToggleCodeMods.FairyWingsCodeId)
         {
             UpdatePinkBitch();
+        }
+    }
+
+    private static void ApplyPuzzleGridVisuals()
+    {
+        var visuals = ModInterface.State.PuzzleGridVisuals;
+        if (UiPrefabs.PuzzleGridBackground != null) visuals.Background = UiPrefabs.PuzzleGridBackground;
+        if (UiPrefabs.PuzzleGridBackgroundTileMask != null) visuals.BackgroundTileMask = UiPrefabs.PuzzleGridBackgroundTileMask;
+        if (UiPrefabs.PuzzleGridBackgroundTiles != null) visuals.BackgroundTiles = UiPrefabs.PuzzleGridBackgroundTiles;
+        if (UiPrefabs.PuzzleGridForeground != null) visuals.Foreground = UiPrefabs.PuzzleGridForeground;
+        if (UiPrefabs.PuzzleGridForegroundStripesMask != null) visuals.ForegroundStripesMask = UiPrefabs.PuzzleGridForegroundStripesMask;
+        if (UiPrefabs.PuzzleGridForegroundStripes != null) visuals.ForegroundStripes = UiPrefabs.PuzzleGridForegroundStripes;
+        if (UiPrefabs.PuzzleGuideHor != null) visuals.GuideHorizontal = UiPrefabs.PuzzleGuideHor;
+        if (UiPrefabs.PuzzleGuideVer != null) visuals.GuideVertical = UiPrefabs.PuzzleGuideVer;
+        if (UiPrefabs.PuzzleGridBlurMask != null) visuals.BlurMask = UiPrefabs.PuzzleGridBlurMask;
+        if (UiPrefabs.PuzzleGridMask != null) visuals.Mask = UiPrefabs.PuzzleGridMask;
+        if (UiPrefabs.PuzzleGridCells != null) visuals.Cells = UiPrefabs.PuzzleGridCells;
+    }
+
+    private static void OnPuzzleGridDimensionSettingChanged(object sender, EventArgs e)
+    {
+        ModInterface.State.PuzzleGridColsOverride = _puzzleGridColsOverride.Value > 0
+            ? _puzzleGridColsOverride.Value
+            : null;
+        ModInterface.State.PuzzleGridRowsOverride = _puzzleGridRowsOverride.Value > 0
+            ? _puzzleGridRowsOverride.Value
+            : null;
+
+        var puzzleGrid = Game.Session?.Puzzle?.puzzleGrid;
+        if (puzzleGrid != null && !Game.Session.Puzzle.isPuzzleActive)
+        {
+            puzzleGrid.GetExpansion().ResetToBaseDimensions();
         }
     }
 }

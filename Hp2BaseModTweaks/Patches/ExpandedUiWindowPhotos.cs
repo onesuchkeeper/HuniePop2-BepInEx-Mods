@@ -35,7 +35,14 @@ namespace Hp2BaseModTweaks.CellphoneApps
             _bg_image.transform.localPosition = _core.bigPhotoImage.transform.localPosition;
             _bg_image.transform.SetAsFirstSibling();
             _bg_image.useSpriteMesh = true;
-            _bg_image.material = GameObject.Instantiate<Material>(UiPrefabs.BgBlur);
+            if (UiPrefabs.BgBlur != null)
+            {
+                _bg_image.material = GameObject.Instantiate<Material>(UiPrefabs.BgBlur);
+            }
+            else
+            {
+                _bg_image.enabled = false;
+            }
 
             var earnedPhotos = ModInterface.RequestPlayerPhotos();
 
@@ -273,8 +280,10 @@ namespace Hp2BaseModTweaks.CellphoneApps
             _core.bigPhotoImage.sprite = sprite;
             _bg_image.sprite = sprite;
 
-            if (_bg_image.sprite != null
-                && _bg_image.material != null)
+            if (_bg_image.enabled
+                && _bg_image.sprite != null
+                && _bg_image.material != null
+                && _bg_image.material.HasProperty("_AspectRatio"))
             {
                 var ratio = (_bg_image.sprite.rect.size.x / _bg_image.sprite.rect.size.y)
                     / (_bg_image.rectTransform.sizeDelta.x / _bg_image.rectTransform.sizeDelta.y);
@@ -339,12 +348,15 @@ namespace Hp2BaseModTweaks.CellphoneApps
                 && f_nextPhotos.GetValue<List<PhotoDefinition>>(_core).Count <= 0)
             {
                 var mat = _bg_image.material;
-                DOTween.To(
-                    () => mat.GetFloat("_BlurSize"),
-                    x => mat.SetFloat("_BlurSize", x),
-                    0f,
-                    0.5f
-                );
+                if (_bg_image.enabled && mat != null && mat.HasProperty("_BlurSize"))
+                {
+                    DOTween.To(
+                        () => mat.GetFloat("_BlurSize"),
+                        x => mat.SetFloat("_BlurSize", x),
+                        0f,
+                        0.5f
+                    );
+                }
             }
         }
     }

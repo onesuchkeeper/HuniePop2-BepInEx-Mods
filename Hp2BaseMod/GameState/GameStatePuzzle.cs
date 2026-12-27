@@ -12,7 +12,7 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
 {
     public class Factory : IGameStateFactory<Payload>
     {
-        public IGameState Create(Payload payload) => new GameStatePuzzle(payload.InitialPuzzleStateId);
+        public IGameState Create(Payload payload) => new GameStatePuzzle(payload.InitialPuzzleStateId, payload.Setup);
 
         public string GetProfileString(PlayerFile playerFile)
         {
@@ -31,10 +31,23 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
     }
 
     [Serializable]
-    public class Payload(RelativeId initialPuzzleStateId) : IGameStatePayload
+    public class Payload : IGameStatePayload
     {
-        public RelativeId InitialPuzzleStateId = initialPuzzleStateId;
+        public RelativeId InitialPuzzleStateId;
+
+        [NonSerialized]
+        public PuzzleSetup Setup;
+
+        public Payload() { }
+
+        public Payload(RelativeId initialPuzzleStateId, PuzzleSetup setup = null)
+        {
+            InitialPuzzleStateId = initialPuzzleStateId;
+            Setup = setup;
+        }
     }
+
+    public PuzzleSetup Setup { get; }
 
     private RelativeId _puzzleStateId;
     private IFullPuzzleState _puzzleState;
@@ -55,11 +68,11 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
 
     private bool _disposed;
 
-    public GameStatePuzzle(RelativeId initialPuzzleState)
+    public GameStatePuzzle(RelativeId initialPuzzleState, PuzzleSetup setup = null)
         : base()
     {
+        Setup = setup;
         var locationManager = Game.Session.Location.GetExpansion();
-        locationManager.PreLocationArrive += On_PreLocationArrive;
         locationManager.PreLocationSettled += OnPreLocationSettled;
         locationManager.ResolveDollStyles += OnResolveDollStyles;
         locationManager.ArrivalCompleted += On_ArrivalCompleted;
@@ -88,7 +101,6 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
             if (Game.Session?.Location != null)
             {
                 var locationManager = Game.Session.Location.GetExpansion();
-                locationManager.PreLocationArrive -= On_PreLocationArrive;
                 locationManager.PreLocationSettled -= OnPreLocationSettled;
                 locationManager.ResolveDollStyles -= OnResolveDollStyles;
                 locationManager.ArrivalCompleted -= On_ArrivalCompleted;
@@ -108,11 +120,6 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
         }
 
         base.Dispose(disposing);
-    }
-
-    private void On_PreLocationArrive(LocationArriveArgs args)
-    {
-        args.autosave = true;
     }
 
     private void On_QueryCellphoneVisibility(CellphoneVisibilityArgs args)
@@ -185,7 +192,9 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
 
     private void On_ArrivalCompleted(ArrivalCompletedArgs args)
     {
-        Game.Session.Puzzle.puzzleGrid.ailmentsContainer.Activate();
+        var puzzleGrid = Game.Session.Puzzle.puzzleGrid;
+        puzzleGrid.GetExpansion().SyncDimensionsToState();
+        puzzleGrid.ailmentsContainer.Activate();
         _puzzleState.OnArrivalCompleted(args);
     }
 

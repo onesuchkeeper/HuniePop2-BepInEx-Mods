@@ -42,6 +42,9 @@ public class GameDefinitionProvider
     public IReadOnlyDictionary<RelativeId, IPuzzleStateFactory> PuzzleStates => _puzzleStates;
     internal readonly Dictionary<RelativeId, IPuzzleStateFactory> _puzzleStates;
 
+    public IReadOnlyDictionary<RelativeId, PuzzleTypeDescriptor> PuzzleTypes => _puzzleTypes;
+    internal readonly Dictionary<RelativeId, PuzzleTypeDescriptor> _puzzleTypes;
+
     public IReadOnlyList<IExpInfo> ExpDisplays => _expDisplays;
     internal readonly List<IExpInfo> _expDisplays;
 
@@ -60,7 +63,8 @@ public class GameDefinitionProvider
         Dictionary<RelativeId, UiDollSpecialEffect> dollSpecialEffects,
         GameStateFactoryRegistry gameStates,
         Dictionary<RelativeId, IPuzzleStateFactory> puzzleStates,
-        List<IExpInfo> expDisplays)
+        List<IExpInfo> expDisplays,
+        Dictionary<RelativeId, PuzzleTypeDescriptor> puzzleTypes = null)
     {
         _itemStoreHandlers = itemStoreHandlers;
         _itemGiftHandlers = itemGiftHandlers;
@@ -71,6 +75,7 @@ public class GameDefinitionProvider
         _dollSpecialEffects = dollSpecialEffects;
         _gameStates = gameStates;
         _puzzleStates = puzzleStates;
+        _puzzleTypes = puzzleTypes ?? new Dictionary<RelativeId, PuzzleTypeDescriptor>();
         _expDisplays = expDisplays;
         _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
     }
