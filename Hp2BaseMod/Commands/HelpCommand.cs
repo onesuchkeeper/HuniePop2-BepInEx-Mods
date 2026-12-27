@@ -1,22 +1,25 @@
 // Hp2BaseMod 2025, By OneSuchKeeper
 
+using System;
+using System.Linq;
+
 namespace Hp2BaseMod;
 
 /// <summary>
-/// Accepts the name of a command. Displays information about the command
+/// Accepts the name of a command. Displays information about the command.
 /// </summary>
 public class HelpCommand : ICommand
 {
-    ///<inheritdoc/>
+    /// <inheritdoc/>
     public string Name => "help";
 
-    ///<inheritdoc/>
-    public string Help => "Accepts the name of a command. Displays information about the command";
+    /// <inheritdoc/>
+    public string Help => "Accepts the name of a command. Displays information about the command. Use /commands to list all commands.";
 
-    ///<inheritdoc/>
+    /// <inheritdoc/>
     public bool Invoke(string[] inputs, out string result)
     {
-        if (inputs.Length != 1)
+        if (inputs == null || inputs.Length != 1)
         {
             result = "Expected 1 input with the name of a command";
             return false;
