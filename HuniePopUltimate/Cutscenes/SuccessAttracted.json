@@ -1,0 +1,61 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.HuniePopUltimate"
+  },
+  "Data": {
+    "Id": "0.2",
+    "Name": "HPU_SuccessAttracted",
+    "InsertStyle": "append",
+    "LoadPriority": 0,
+    "CleanUpType": -1,
+    "Steps": [
+      {
+        "StepType": "BANNER_TEXT",
+        "ProceedType": "AUTOMATIC",
+        "BannerTextPrefabName": "BannerTextSuccess",
+        "IntValue": 0
+      },
+      {
+        "StepType": "PUZZLE_REFOCUS",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": false
+      },
+      {
+        "StepType": "SPECIAL_STEP",
+        "ProceedType": "AUTOMATIC",
+        "SpecialStepPrefabName": "CutsceneStepPostRewards"
+      },
+      {
+        "StepType": "BANNER_TEXT",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": true
+      },
+      {
+        "StepType": "SUB_CUTSCENE",
+        "ProceedType": "AUTOMATIC",
+        "SubCutsceneType": "GIRL_PAIR",
+        "GirlPairRelationshipType": "ATTRACTED"
+      },
+      {
+        "StepType": "CHANGE_EXPRESSION",
+        "ProceedType": "AUTOMATIC",
+        "DollTargetType": "ORIENTATION_TYPE",
+        "TargetDollOrientation": "RIGHT",
+        "ExpressionType": "HORNY",
+        "SetMood": true,
+        "FloatValue": 0.0
+      },
+      {
+        "StepType": "BANNER_TEXT",
+        "ProceedType": "AUTOMATIC",
+        "BannerTextPrefabName": "BannerTextBonusRound",
+        "IntValue": 0
+      },
+      {
+        "StepType": "TOGGLE_PHONE",
+        "ProceedType": "AUTOMATIC",
+        "BoolValue": false
+      }
+    ]
+  }
+}

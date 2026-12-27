@@ -115,8 +115,8 @@ public static class RandomizeUtil
             ("Renee", null),
             
             // The Named
-            ("Lily", null),                 // Half Baked
-            ("Schmendolyn", "Schmendy"),    // Mallot
+            ("Lily", null), // Half Baked
+            ("Schmendolyn", "Schmendy"), // Mallot
             //opted for no name             // Tobias
 
             // Tele

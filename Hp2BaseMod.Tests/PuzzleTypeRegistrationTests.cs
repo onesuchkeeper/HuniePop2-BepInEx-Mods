@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Hp2BaseMod;
 using Xunit;
 
 namespace Hp2BaseMod.Tests;

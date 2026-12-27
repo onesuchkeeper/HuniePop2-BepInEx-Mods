@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Hp2BaseMod;
 using Hp2BaseMod.Utility;
 
@@ -33,46 +31,6 @@ internal static class PuzzleManagerHandler
         }
     }
 
-    private static void UnlockRandomStyle(GirlDefinition def, PlayerFileGirl playerFileGirl)
-    {
-        var lockedOutfitIndexes = new List<int>();
-        for (var i = 0; i < def.outfits.Count; i++)
-        {
-            if (!playerFileGirl.unlockedOutfits.Contains(i))
-            {
-                lockedOutfitIndexes.Add(i);
-            }
-        }
-
-        int unlockedOutfit = -1;
-        if (lockedOutfitIndexes.Any())
-        {
-            unlockedOutfit = lockedOutfitIndexes[UnityEngine.Random.Range(0, lockedOutfitIndexes.Count - 1)];
-            playerFileGirl.UnlockOutfit(unlockedOutfit);
-        }
-
-        if (unlockedOutfit != -1 && unlockedOutfit < def.hairstyles.Count)
-        {
-            playerFileGirl.UnlockHairstyle(unlockedOutfit);
-        }
-        else
-        {
-            var lockedHairstyleIndexes = new List<int>();
-            for (var i = 0; i < def.hairstyles.Count; i++)
-            {
-                if (!playerFileGirl.unlockedHairstyles.Contains(i))
-                {
-                    lockedHairstyleIndexes.Add(i);
-                }
-            }
-
-            if (lockedHairstyleIndexes.Any())
-            {
-                playerFileGirl.UnlockHairstyle(lockedHairstyleIndexes[UnityEngine.Random.Range(0, lockedHairstyleIndexes.Count - 1)]);
-            }
-        }
-    }
-
     private static PlayerFileGirl GetPlayerFileGirl(PlayerFile playerFile, GirlDefinition girlDef)
     {
         if (girlDef == null)
@@ -80,7 +38,7 @@ internal static class PuzzleManagerHandler
             return null;
         }
 
-        for (int i = 0; i < playerFile.girls.Count; i++)
+        for (var i = 0; i < playerFile.girls.Count; i++)
         {
             if (playerFile.girls[i].girlDefinition == girlDef)
             {
@@ -88,14 +46,11 @@ internal static class PuzzleManagerHandler
             }
         }
 
-        PlayerFileGirl playerFileGirl = new PlayerFileGirl(girlDef);
+        var playerFileGirl = new PlayerFileGirl(girlDef);
         playerFileGirl.hairstyleIndex = girlDef.defaultHairstyleIndex;
         playerFileGirl.outfitIndex = girlDef.defaultOutfitIndex;
 
-        // if (!girlDef.specialCharacter)
-        // {
         playerFile.girls.Add(playerFileGirl);
-        // }
 
         return playerFileGirl;
     }

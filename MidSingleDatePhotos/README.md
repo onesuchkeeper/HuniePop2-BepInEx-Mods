@@ -10,13 +10,14 @@ A new mid-relationship cg for every character
 ## Features
 
 * 12 new photos each featuring a single character
+* Optional integration with [Single Date](../SingleDate/README.md) to unlock each photo at 50% single-date relationship progress
+* Configurable `Unlock All Photos` option in `BepInEx/config/OSK.BepInEx.MidRelationshipPhotos.cfg`
 
 ## Dependencies
 
 * [**HuniePop 2 - Double Date**](<https://huniepop2doubledate.com/>)
 * [**BepInEx**](<https://github.com/BepInEx/BepInEx/releases>)
 * [**Hp2BaseMod**](<../Hp2BaseMod/README.md>)
-* [**Single Date**](<../SingleDate/README.md>)
 
 ## Contributions
 

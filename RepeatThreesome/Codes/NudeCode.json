@@ -1,0 +1,14 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.RepeatThreesome"
+  },
+  "Data": {
+    "Id": "0.1",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CodeType": "TOGGLE",
+    "CodeHash": "A4255A5FB2FD9F58A918DB8DC5CEE7EE",
+    "OnMessage": "Nudity during bonus rounds on.",
+    "OffMessage": "Nudity during bonus rounds off."
+  }
+}

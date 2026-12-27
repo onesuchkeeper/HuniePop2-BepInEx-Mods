@@ -53,7 +53,7 @@ public class HpAudioCache
 
                 requests.Add(new AudioPcmCache.CacheBuildRequest
                 {
-                    Key      = AudioPcmCache.MakeKey(file, kvp.Key),
+                    Key = AudioPcmCache.MakeKey(file, kvp.Key),
                     AudioData = ac.m_AudioData,
                 });
             }

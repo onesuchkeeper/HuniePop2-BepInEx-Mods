@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using DG.Tweening;
 using HarmonyLib;
-using Hp2BaseMod.Utility;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Hp2BaseMod;
 
@@ -60,6 +58,16 @@ public partial class ExpandedUiPuzzleGrid
         [HarmonyPostfix]
         private static void OnSlotEnter(UiPuzzleGrid __instance, UiPuzzleSlot slot)
             => ExpandedUiPuzzleGrid.Get(__instance).OnSlotEnter();
+
+        [HarmonyPatch(nameof(UiPuzzleGrid.RefreshGirlDolls))]
+        [HarmonyPostfix]
+        private static void RefreshGirlDolls(UiPuzzleGrid __instance)
+        {
+            if (!ModInterface.State.CellphoneOnLeft) return;
+            var focusButton = Game.Session.gameCanvas.dollLeft.focusButton;
+            focusButton.Disable();
+            focusButton.OnPointerExit(null);
+        }
 
         [HarmonyPatch("CheckRoundOver")]
         [HarmonyPrefix]
@@ -566,16 +574,16 @@ public partial class ExpandedUiPuzzleGrid
     }
 
     private bool ConsumePuzzleSet_Prefix(PuzzleSet puzzleSet, bool andDestroy, ref bool __result)
-	{
-		Game.Session.Ailment.Trigger(AilmentTriggerType.PRE_CONSUME, null);
-		_matchComboCount++;//reset to 0 when changing to inactive state
+    {
+        Game.Session.Ailment.Trigger(AilmentTriggerType.PRE_CONSUME, null);
+        _matchComboCount++;//reset to 0 when changing to inactive state
 
-		var slotRewards = puzzleSet.GetExpansion().GetRewards();
-		var hasPositiveReward = false;
-		var hasNegativeReward = false;
+        var slotRewards = puzzleSet.GetExpansion().GetRewards();
+        var hasPositiveReward = false;
+        var hasNegativeReward = false;
         var statusExp = _status.GetExpansion();
-		foreach (var slot_reward in slotRewards)
-		{
+        foreach (var slot_reward in slotRewards)
+        {
             foreach (var reward in slot_reward.Value.Rewards)
             {
                 reward.Apply(this, statusExp);
@@ -598,37 +606,37 @@ public partial class ExpandedUiPuzzleGrid
                 } 
             }
             
-		}
+        }
 
-		var onlyPositiveRewards = hasPositiveReward && !hasNegativeReward;
-		Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxsTokenMatch[Mathf.Min(_matchComboCount, _core.sfxsTokenMatch.Length - 1)], _core.pauseDefinition);
-		List<TokenDefinition> list = new List<TokenDefinition>();
+        var onlyPositiveRewards = hasPositiveReward && !hasNegativeReward;
+        Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxsTokenMatch[Mathf.Min(_matchComboCount, _core.sfxsTokenMatch.Length - 1)], _core.pauseDefinition);
+        List<TokenDefinition> list = new List<TokenDefinition>();
 
         //gross
-		if (_status.girlStatusFocused.HasAilment(Game.Session.Puzzle.brokenProtectionAilmentDefinition, true))
-		{
-			list.Add(Game.Session.Puzzle.noSpawnMatchTokenDefinition);
-		}
-		List<TokenDefinition> tokenDefsInSet = puzzleSet.GetTokenDefsInSet(list);
+        if (_status.girlStatusFocused.HasAilment(Game.Session.Puzzle.brokenProtectionAilmentDefinition, true))
+        {
+            list.Add(Game.Session.Puzzle.noSpawnMatchTokenDefinition);
+        }
+        List<TokenDefinition> tokenDefsInSet = puzzleSet.GetTokenDefsInSet(list);
 
-		for (int i = 0; i < tokenDefsInSet.Count; i++)
-		{
-			Game.Manager.Audio.Play(AudioCategory.SOUND, tokenDefsInSet[i].sfxMatch, _core.pauseDefinition);
-		}
-		Game.Session.Ailment.Trigger(AilmentTriggerType.POST_CONSUME, null);
+        for (int i = 0; i < tokenDefsInSet.Count; i++)
+        {
+            Game.Manager.Audio.Play(AudioCategory.SOUND, tokenDefsInSet[i].sfxMatch, _core.pauseDefinition);
+        }
+        Game.Session.Ailment.Trigger(AilmentTriggerType.POST_CONSUME, null);
 
-		if (!_status.bonusRound && onlyPositiveRewards && _matchComboCount % 3 == 0)
-		{
-			UiDoll doll = Game.Session.gameCanvas.GetDoll(_status.altGirlFocused);
-			if (!doll.IsTalking(false))
-			{
-				doll.ReadDialogTrigger(Game.Session.Puzzle.dtBigMove, DialogLineFormat.UNCHECKED, -1);
-			}
-		}
-		_status.CheckChanges();
+        if (!_status.bonusRound && onlyPositiveRewards && _matchComboCount % 3 == 0)
+        {
+            UiDoll doll = Game.Session.gameCanvas.GetDoll(_status.altGirlFocused);
+            if (!doll.IsTalking(false))
+            {
+                doll.ReadDialogTrigger(Game.Session.Puzzle.dtBigMove, DialogLineFormat.UNCHECKED, -1);
+            }
+        }
+        _status.CheckChanges();
 
-		if (andDestroy)
-		{
+        if (andDestroy)
+        {
             foreach (var slot in puzzleSet.allSlots)
             {
                 TokenDefinition replaceDef;
@@ -645,20 +653,20 @@ public partial class ExpandedUiPuzzleGrid
                     replaceUpgraded = false;
                 }
 
-				DestroyToken(slot,replaceDef, replaceUpgraded);
+                DestroyToken(slot,replaceDef, replaceUpgraded);
             }
-		}
+        }
 
-		if (_status.bonusRound && _puzzleState.SwitchesFocusInBonusRound)
-		{
-			_core.AttemptGirlFocusSwitch();
-		}
+        if (_status.bonusRound && _puzzleState.SwitchesFocusInBonusRound)
+        {
+            _core.AttemptGirlFocusSwitch();
+        }
 
-		Game.Session.Cutscenes.standbyProceed = true;
-		__result = onlyPositiveRewards;
+        Game.Session.Cutscenes.standbyProceed = true;
+        __result = onlyPositiveRewards;
 
         return false;
-	}
+    }
 
     // Grid's own collection of excluded tokens (kept separate from PuzzleStatusGirl.invalidTokenDefs)
     public HashSet<TokenDefinition> ExcludedTokenDefs { get; } = new HashSet<TokenDefinition>();

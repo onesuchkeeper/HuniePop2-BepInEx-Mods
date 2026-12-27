@@ -63,7 +63,7 @@ public class TextureRenderStepJson
     public JObject Parameters { get; set; }
 
     [JsonExtensionData]
-    private IDictionary<string, JToken> _extensionData;
+    private IDictionary<string, JToken> _extensionData = null;
 
     [OnDeserialized]
     private void OnDeserialized(StreamingContext context)

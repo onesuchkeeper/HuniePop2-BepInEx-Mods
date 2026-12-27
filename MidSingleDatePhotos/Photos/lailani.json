@@ -1,0 +1,20 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.MidRelationshipPhotos"
+  },
+  "Data": {
+    "Id": "0.3",
+    "InsertStyle": "append",
+    "LoadPriority": 0,
+    "BigPhotoCensored": {
+      "Path": "../images/lailani.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    },
+    "ThumbnailCensored": {
+      "Path": "../images/lailani_thumb.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    }
+  }
+}

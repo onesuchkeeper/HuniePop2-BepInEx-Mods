@@ -7,108 +7,107 @@ using Hp2BaseMod.Utility;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+/// <summary>
+/// Serializable information to make an AudioClip
+/// </summary>
+[Serializable]
+public class AudioClipInfo : IGameDefinitionInfo<AudioClip>
 {
+    public string Path;
+
+    public bool IsExternal;
+
     /// <summary>
-    /// Serializable information to make an AudioClip
+    /// Constructor
     /// </summary>
-    [Serializable]
-    public class AudioClipInfo : IGameDefinitionInfo<AudioClip>
+    public AudioClipInfo() { }
+
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    /// <param name="assetProvider">Asset provider containing the assets referenced by the definition.</param>
+    public AudioClipInfo(AudioClip def, AssetProvider assetProvider)
     {
-        public string Path;
+        if (def == null) throw new ArgumentNullException(nameof(def));
+        if (assetProvider == null) throw new ArgumentNullException(nameof(assetProvider));
 
-        public bool IsExternal;
+        assetProvider.NameAndAddAsset(ref Path, def);
 
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public AudioClipInfo() { }
+        IsExternal = false;
+    }
 
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        /// <param name="assetProvider">Asset provider containing the assets referenced by the definition.</param>
-        public AudioClipInfo(AudioClip def, AssetProvider assetProvider)
+    /// <inheritdoc/>
+    public void SetData(ref AudioClip def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
+    {
+        if (Path == null)
         {
-            if (def == null) throw new ArgumentNullException(nameof(def));
-            if (assetProvider == null) throw new ArgumentNullException(nameof(assetProvider));
-
-            assetProvider.NameAndAddAsset(ref Path, def);
-
-            IsExternal = false;
-        }
-
-        /// <inheritdoc/>
-        public void SetData(ref AudioClip def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
-        {
-            if (Path == null)
+            if (insertStyle == InsertStyle.assignNull)
             {
-                if (insertStyle == InsertStyle.assignNull)
-                {
-                    def = null;
-                }
+                def = null;
             }
-            else
+        }
+        else
+        {
+            if (IsExternal)
             {
-                if (IsExternal)
+                if (File.Exists(Path))
                 {
-                    if (File.Exists(Path))
+                    var ext = System.IO.Path.GetExtension(Path)?.ToLowerInvariant();
+                    if (ext == ".wav")
                     {
-                        var ext = System.IO.Path.GetExtension(Path)?.ToLowerInvariant();
-                        if (ext == ".wav")
+                        var loaded = AudioUtility.LoadWav(Path);
+                        if (loaded != null)
                         {
-                            var loaded = AudioUtility.LoadWav(Path);
-                            if (loaded != null)
-                            {
-                                def = loaded;
-                            }
-                        }
-                        else
-                        {
-                            var audioType = ext switch
-                            {
-                                ".ogg" => AudioType.OGGVORBIS,
-                                ".mp3" => AudioType.MPEG,
-                                _ => AudioType.UNKNOWN
-                            };
-
-                            using (var request = UnityWebRequestMultimedia.GetAudioClip("file://" + System.IO.Path.GetFullPath(Path), audioType))
-                            {
-                                request.SendWebRequest();
-
-                                while (!request.isDone) ;
-
-                                if (request.isNetworkError || request.isHttpError)
-                                {
-                                    ModInterface.Log.Error($"Error while loading external {nameof(AudioClip)}: {request.error}");
-                                }
-                                else
-                                {
-                                    def = DownloadHandlerAudioClip.GetContent(request);
-                                }
-                            }
+                            def = loaded;
                         }
                     }
                     else
                     {
-                        ModInterface.Log.Error($"Could not find {Path} to load {nameof(AudioClip)} from");
+                        var audioType = ext switch
+                        {
+                            ".ogg" => AudioType.OGGVORBIS,
+                            ".mp3" => AudioType.MPEG,
+                            _ => AudioType.UNKNOWN
+                        };
+
+                        using (var request = UnityWebRequestMultimedia.GetAudioClip("file://" + System.IO.Path.GetFullPath(Path), audioType))
+                        {
+                            request.SendWebRequest();
+
+                            while (!request.isDone) ;
+
+                            if (request.isNetworkError || request.isHttpError)
+                            {
+                                ModInterface.Log.Error($"Error while loading external {nameof(AudioClip)}: {request.error}");
+                            }
+                            else
+                            {
+                                def = DownloadHandlerAudioClip.GetContent(request);
+                            }
+                        }
                     }
                 }
                 else
                 {
-                    def = assetProvider.GetInternalAsset<AudioClip>(Path);
+                    ModInterface.Log.Error($"Could not find {Path} to load {nameof(AudioClip)} from");
                 }
             }
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            if (!IsExternal)
+            else
             {
-                assetProvider.RequestInternal(typeof(AudioClip), Path);
+                def = assetProvider.GetInternalAsset<AudioClip>(Path);
             }
+        }
+    }
+
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        if (!IsExternal)
+        {
+            assetProvider.RequestInternal(typeof(AudioClip), Path);
         }
     }
 }

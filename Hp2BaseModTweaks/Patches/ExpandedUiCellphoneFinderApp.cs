@@ -4,165 +4,164 @@ using Hp2BaseMod.Extension;
 using Hp2BaseMod.Ui;
 using UnityEngine;
 
-namespace Hp2BaseModTweaks.CellphoneApps
+namespace Hp2BaseModTweaks.CellphoneApps;
+
+[UiHandler(typeof(UiCellphoneAppFinder))]
+public partial class UiCellphoneAppFinderUiHandler : FinderAppUiHandler
 {
-    [UiHandler(typeof(UiCellphoneAppFinder))]
-    public partial class UiCellphoneAppFinderUiHandler : FinderAppUiHandler
+    private static readonly int FINDER_LOCATIONS_PER_PAGE = 8;
+
+    private Hp2ButtonWrapper _previousPage;
+    private Hp2ButtonWrapper _nextPage;
+
+    private int _currentPage = 0;
+    private int _pageMax;
+    private LocationDefinition[] _simLocations;
+
+    public override void Start(UiCellphoneAppFinder app)
     {
-        private static readonly int FINDER_LOCATIONS_PER_PAGE = 8;
+        _simLocations = Game.Data.Locations.GetAll().Where(x => x.GetExpansion().AllowSim).ToArray();
 
-        private Hp2ButtonWrapper _previousPage;
-        private Hp2ButtonWrapper _nextPage;
+        _pageMax = _simLocations.Length > 1
+            ? (_simLocations.Length - 1) / FINDER_LOCATIONS_PER_PAGE
+            : 0;
 
-        private int _currentPage = 0;
-        private int _pageMax;
-        private LocationDefinition[] _simLocations;
-
-        public override void Start(UiCellphoneAppFinder app)
+        if (_pageMax != 0)
         {
-            _simLocations = Game.Data.Locations.GetAll().Where(x => x.GetExpansion().AllowSim).ToArray();
-
-            _pageMax = _simLocations.Length > 1
-                ? (_simLocations.Length - 1) / FINDER_LOCATIONS_PER_PAGE
-                : 0;
-
-            if (_pageMax != 0)
+            var cellphoneButtonPressedKlip = new AudioKlip()
             {
-                var cellphoneButtonPressedKlip = new AudioKlip()
-                {
-                    clip = ModInterface.Assets.GetInternalAsset<AudioClip>(Common.Sfx_PhoneAppButtonPressed),
-                    volume = 1f
-                };
+                clip = ModInterface.Assets.GetInternalAsset<AudioClip>(Common.Sfx_PhoneAppButtonPressed),
+                volume = 1f
+            };
 
-                _previousPage = Hp2ButtonWrapper.MakeCellphoneButton("PreviousPage",
-                    ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowLeft),
-                    ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowLeftOver),
-                    cellphoneButtonPressedKlip);
+            _previousPage = Hp2ButtonWrapper.MakeCellphoneButton("PreviousPage",
+                ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowLeft),
+                ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowLeftOver),
+                cellphoneButtonPressedKlip);
 
-                _previousPage.GameObject.transform.SetParent(_core.transform, false);
-                _previousPage.RectTransform.anchoredPosition = new Vector2(30, -30);
-                _previousPage.ButtonBehavior.ButtonPressedEvent += (e) =>
-                {
-                    _currentPage--;
-                    Refresh();
-                };
+            _previousPage.GameObject.transform.SetParent(_core.transform, false);
+            _previousPage.RectTransform.anchoredPosition = new Vector2(30, -30);
+            _previousPage.ButtonBehavior.ButtonPressedEvent += (e) =>
+            {
+                _currentPage--;
+                Refresh();
+            };
 
-                _nextPage = Hp2ButtonWrapper.MakeCellphoneButton("NextPage",
-                    ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowRight),
-                    ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowRightOver),
-                    cellphoneButtonPressedKlip);
+            _nextPage = Hp2ButtonWrapper.MakeCellphoneButton("NextPage",
+                ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowRight),
+                ModInterface.Assets.GetInternalAsset<Sprite>(Common.Ui_AppSettingArrowRightOver),
+                cellphoneButtonPressedKlip);
 
-                _nextPage.GameObject.transform.SetParent(_core.transform, false);
-                _nextPage.RectTransform.anchoredPosition = new Vector2(1024, -30);
-                _nextPage.ButtonBehavior.ButtonPressedEvent += (e) =>
-                {
-                    _currentPage++;
-                    Refresh();
-                };
-            }
-
-            Refresh();
+            _nextPage.GameObject.transform.SetParent(_core.transform, false);
+            _nextPage.RectTransform.anchoredPosition = new Vector2(1024, -30);
+            _nextPage.ButtonBehavior.ButtonPressedEvent += (e) =>
+            {
+                _currentPage++;
+                Refresh();
+            };
         }
 
-        public override void Destroy(UiCellphoneAppFinder app)
-        {
-            _previousPage?.Destroy();
-            _nextPage?.Destroy();
-        }
+        Refresh();
+    }
 
-        public void Refresh()
-        {
-            //location slots
-            var locationIndex = _currentPage * FINDER_LOCATIONS_PER_PAGE;
+    public override void Destroy(UiCellphoneAppFinder app)
+    {
+        _previousPage?.Destroy();
+        _nextPage?.Destroy();
+    }
 
-            foreach (var slot in _core.finderSlots.Take(FINDER_LOCATIONS_PER_PAGE))
+    public void Refresh()
+    {
+        //location slots
+        var locationIndex = _currentPage * FINDER_LOCATIONS_PER_PAGE;
+
+        foreach (var slot in _core.finderSlots.Take(FINDER_LOCATIONS_PER_PAGE))
+        {
+            if (locationIndex < _simLocations.Length)
             {
-                if (locationIndex < _simLocations.Length)
+                slot.canvasGroup.alpha = 1f;
+                slot.canvasGroup.blocksRaycasts = true;
+                var locationDef = _simLocations[locationIndex];
+                slot.locationDefinition = locationDef;
+                slot.Populate(true);
+
+                //either at this location or its unpopulated
+                if ((
+                        Game.Persistence.playerFile.GetPlayerFileFinderSlot(locationDef)?.girlPairDefinition == null 
+                        && locationDef.ModId() != LocationId.HotelRoom
+                    )
+                    || locationDef == Game.Session.Location.currentLocation)
                 {
-                    slot.canvasGroup.alpha = 1f;
-                    slot.canvasGroup.blocksRaycasts = true;
-                    var locationDef = _simLocations[locationIndex];
-                    slot.locationDefinition = locationDef;
-                    slot.Populate(true);
+                    slot.headSlotLeft.canvasGroup.alpha = 0.25f;
+                    slot.headSlotRight.canvasGroup.alpha = 0.25f;
+                    slot.relationshipSlot.canvasGroup.alpha = 0.25f;
 
-                    //either at this location or its unpopulated
-                    if ((
-                            Game.Persistence.playerFile.GetPlayerFileFinderSlot(locationDef)?.girlPairDefinition == null 
-                            && locationDef.ModId() != LocationId.HotelRoom
-                        )
-                        || locationDef == Game.Session.Location.currentLocation)
-                    {
-                        slot.headSlotLeft.canvasGroup.alpha = 0.25f;
-                        slot.headSlotRight.canvasGroup.alpha = 0.25f;
-                        slot.relationshipSlot.canvasGroup.alpha = 0.25f;
+                    slot.headSlotLeft.canvasGroup.blocksRaycasts = false;
+                    slot.headSlotRight.canvasGroup.blocksRaycasts = false;
+                    slot.relationshipSlot.canvasGroup.blocksRaycasts = false;
 
-                        slot.headSlotLeft.canvasGroup.blocksRaycasts = false;
-                        slot.headSlotRight.canvasGroup.blocksRaycasts = false;
-                        slot.relationshipSlot.canvasGroup.blocksRaycasts = false;
-
-                        slot.locationIcon.color = ColorUtils.ColorAlpha(slot.locationIcon.color, 0.5f);
-                        slot.locationLabel.color = ColorUtils.ColorAlpha(slot.locationLabel.color, 0.4f);
-                        slot.locationButton.Disable();
-                    }
-                    //otherwise
-                    else
-                    {
-                        var hasLeftGirl = slot.headSlotLeft.GetGirlDefinition() != null;
-                        var hasRightGirl = slot.headSlotRight.GetGirlDefinition() != null;
-
-                        slot.headSlotLeft.canvasGroup.alpha = hasLeftGirl ? 1f : 0f;
-                        slot.headSlotRight.canvasGroup.alpha = hasRightGirl ? 1f : 0f;
-                        slot.relationshipSlot.canvasGroup.alpha = 1f;
-
-                        slot.headSlotLeft.canvasGroup.blocksRaycasts = hasLeftGirl;
-                        slot.headSlotRight.canvasGroup.blocksRaycasts = hasRightGirl;
-                        slot.relationshipSlot.canvasGroup.blocksRaycasts = true;
-
-                        slot.locationIcon.color = ColorUtils.ColorAlpha(slot.locationIcon.color, 1f);
-                        slot.locationLabel.color = ColorUtils.ColorAlpha(slot.locationLabel.color, 1f);
-                        slot.locationButton.Enable();
-                    }
-
-                    locationIndex++;
+                    slot.locationIcon.color = ColorUtils.ColorAlpha(slot.locationIcon.color, 0.5f);
+                    slot.locationLabel.color = ColorUtils.ColorAlpha(slot.locationLabel.color, 0.4f);
+                    slot.locationButton.Disable();
                 }
+                //otherwise
                 else
                 {
-                    slot.canvasGroup.alpha = 0f;
-                    slot.canvasGroup.blocksRaycasts = false;
-                }
-            }
+                    var hasLeftGirl = slot.headSlotLeft.GetGirlDefinition() != null;
+                    var hasRightGirl = slot.headSlotRight.GetGirlDefinition() != null;
 
-            foreach (var slot in _core.finderSlots.Skip(FINDER_LOCATIONS_PER_PAGE))
+                    slot.headSlotLeft.canvasGroup.alpha = hasLeftGirl ? 1f : 0f;
+                    slot.headSlotRight.canvasGroup.alpha = hasRightGirl ? 1f : 0f;
+                    slot.relationshipSlot.canvasGroup.alpha = 1f;
+
+                    slot.headSlotLeft.canvasGroup.blocksRaycasts = hasLeftGirl;
+                    slot.headSlotRight.canvasGroup.blocksRaycasts = hasRightGirl;
+                    slot.relationshipSlot.canvasGroup.blocksRaycasts = true;
+
+                    slot.locationIcon.color = ColorUtils.ColorAlpha(slot.locationIcon.color, 1f);
+                    slot.locationLabel.color = ColorUtils.ColorAlpha(slot.locationLabel.color, 1f);
+                    slot.locationButton.Enable();
+                }
+
+                locationIndex++;
+            }
+            else
             {
                 slot.canvasGroup.alpha = 0f;
                 slot.canvasGroup.blocksRaycasts = false;
             }
+        }
 
-            if (_pageMax == 0)
-            {
-                return;
-            }
+        foreach (var slot in _core.finderSlots.Skip(FINDER_LOCATIONS_PER_PAGE))
+        {
+            slot.canvasGroup.alpha = 0f;
+            slot.canvasGroup.blocksRaycasts = false;
+        }
 
-            //buttons
-            if (_currentPage <= 0)
-            {
-                _currentPage = 0;
-                _previousPage.ButtonBehavior.Disable();
-            }
-            else
-            {
-                _previousPage.ButtonBehavior.Enable();
-            }
+        if (_pageMax == 0)
+        {
+            return;
+        }
 
-            if (_currentPage >= _pageMax)
-            {
-                _currentPage = _pageMax;
-                _nextPage.ButtonBehavior.Disable();
-            }
-            else
-            {
-                _nextPage.ButtonBehavior.Enable();
-            }
+        //buttons
+        if (_currentPage <= 0)
+        {
+            _currentPage = 0;
+            _previousPage.ButtonBehavior.Disable();
+        }
+        else
+        {
+            _previousPage.ButtonBehavior.Enable();
+        }
+
+        if (_currentPage >= _pageMax)
+        {
+            _currentPage = _pageMax;
+            _nextPage.ButtonBehavior.Disable();
+        }
+        else
+        {
+            _nextPage.ButtonBehavior.Enable();
         }
     }
 }

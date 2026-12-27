@@ -4,59 +4,58 @@ using System;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+/// <summary>
+/// Serializable information to make a Color
+/// </summary>
+public class GiftConditionInfo : IGameDefinitionInfo<GiftCondition>
 {
+    public GiftConditionType? Type;
+
+    public ItemDateGiftType? DateGiftType;
+
+    public RelativeId? ItemDefinitionID;
+
+    public bool? Inverse;
+
     /// <summary>
-    /// Serializable information to make a Color
+    /// Constructor
     /// </summary>
-    public class GiftConditionInfo : IGameDefinitionInfo<GiftCondition>
+    public GiftConditionInfo() { }
+
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    public GiftConditionInfo(GiftCondition giftCondition)
     {
-        public GiftConditionType? Type;
+        if (giftCondition == null) throw new ArgumentNullException(nameof(giftCondition));
 
-        public ItemDateGiftType? DateGiftType;
+        Type = giftCondition.type;
+        ItemDefinitionID = new RelativeId(giftCondition.itemDefinition);
+        DateGiftType = giftCondition.dateGiftType;
+        Inverse = giftCondition.inverse;
+    }
 
-        public RelativeId? ItemDefinitionID;
-
-        public bool? Inverse;
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public GiftConditionInfo() { }
-
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        public GiftConditionInfo(GiftCondition giftCondition)
+    /// <inheritdoc/>
+    public void SetData(ref GiftCondition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
+    {
+        if (def == null)
         {
-            if (giftCondition == null) throw new ArgumentNullException(nameof(giftCondition));
-
-            Type = giftCondition.type;
-            ItemDefinitionID = new RelativeId(giftCondition.itemDefinition);
-            DateGiftType = giftCondition.dateGiftType;
-            Inverse = giftCondition.inverse;
+            def = Activator.CreateInstance<GiftCondition>();
         }
 
-        /// <inheritdoc/>
-        public void SetData(ref GiftCondition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
-        {
-            if (def == null)
-            {
-                def = Activator.CreateInstance<GiftCondition>();
-            }
+        ValidatedSet.SetValue(ref def.type, Type);
+        ValidatedSet.SetValue(ref def.dateGiftType, DateGiftType);
+        ValidatedSet.SetValue(ref def.inverse, Inverse);
 
-            ValidatedSet.SetValue(ref def.type, Type);
-            ValidatedSet.SetValue(ref def.dateGiftType, DateGiftType);
-            ValidatedSet.SetValue(ref def.inverse, Inverse);
+        ValidatedSet.SetValue(ref def.itemDefinition, gameDataProvider.GetItem(ItemDefinitionID), insertStyle);
+    }
 
-            ValidatedSet.SetValue(ref def.itemDefinition, gameDataProvider.GetItem(ItemDefinitionID), insertStyle);
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            //noop
-        }
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        //noop
     }
 }

@@ -4,6 +4,7 @@ using BepInEx;
 using BepInEx.Bootstrap;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.Utility;
 using UnityEngine;
 
@@ -111,7 +112,7 @@ public partial class Plugin : Hp2BaseModPlugin
 
     private bool InitializeAssets()
     {
-        _assetBundle = AssetBundle.LoadFromFile(
+        _assetBundle = ModAssetCatalog.GetOrLoadBundle(
             Path.Combine(ROOT_DIR, "hpultimate_assetbundle"));
 
         if (_assetBundle == null)

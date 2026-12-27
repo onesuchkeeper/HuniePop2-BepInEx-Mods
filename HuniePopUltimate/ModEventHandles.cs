@@ -7,6 +7,7 @@ using DG.Tweening;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
+using Hp2BaseMod.JsonData.Cutscenes;
 using Hp2BaseMod.Utility;
 using UnityEngine;
 
@@ -70,7 +71,7 @@ public static class ModEventHandles
 
             PreSexCutscene.AddDataMods();
             PostSexCutscene.AddDataMods();
-            SuccessAttractedCutscene.AddDataMods();
+            CutsceneFileManager.LoadFromDirectory(Path.Combine(Plugin.ROOT_DIR, "Cutscenes"));
             BonusRoundSuccessCutscene.AddDataMods(m_MakeSexPhotoCutsceneStep.Invoke());
 
             var defaultPhoto = new RelativeId(singleDateId, 0);

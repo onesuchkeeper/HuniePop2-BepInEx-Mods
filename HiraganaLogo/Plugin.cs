@@ -7,13 +7,17 @@ namespace HiraganaLogo;
 
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.0")]
-public class Plugin : BaseUnityPlugin
+public partial class Plugin : Hp2BaseModPlugin
 {
     private static readonly string PLUGIN_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
     private static readonly string IMAGES_DIR = Path.Combine(PLUGIN_DIR, "images");
 
-    private void Awake()
+    public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
+
+    protected override void Awake()
     {
+        base.Awake();
+
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
             (
                 TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "silverwoodwork_credits_art.png"), true),

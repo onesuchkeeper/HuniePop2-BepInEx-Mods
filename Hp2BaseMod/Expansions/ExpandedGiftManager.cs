@@ -48,10 +48,10 @@ public partial class ExpandedGiftManager
     private bool GiveGift_Prefix(UiDoll doll, ItemDefinition itemDef, ref bool __result)
     {
         var isAltGirl = doll == Game.Session.gameCanvas.GetDoll(true);
-		var girlDefinition = doll.girlDefinition;
-		var girlExp = girlDefinition.GetExpansion();
-		PlayerFileGirl playerFileGirl = Game.Persistence.playerFile.GetPlayerFileGirl(girlDefinition);
-		PuzzleStatusGirl statusGirl = Game.Session.Puzzle.puzzleStatus.GetStatusGirl(isAltGirl);
+        var girlDefinition = doll.girlDefinition;
+        var girlExp = girlDefinition.GetExpansion();
+        PlayerFileGirl playerFileGirl = Game.Persistence.playerFile.GetPlayerFileGirl(girlDefinition);
+        PuzzleStatusGirl statusGirl = Game.Session.Puzzle.puzzleStatus.GetStatusGirl(isAltGirl);
         var itemExp = itemDef.GetExpansion();
         var giftArgs = ModInterface.Events.NotifyQueryGiftAvailability(itemDef);
 
@@ -64,34 +64,34 @@ public partial class ExpandedGiftManager
         {
             var splashText = itemExp.GiftHandler.OnGiveSucceed(itemExp, doll, girlExp, statusGirl, playerFileGirl, isAltGirl);
             if (itemDef.energyDefinition != null)
-			{
-				var mousePosition = Game.Manager.gameCamera.GetMousePosition();
-				Object.Instantiate(_core.energyTrailPrefab).Init(EnergyTrailFormat.START_AND_END, 
+            {
+                var mousePosition = Game.Manager.gameCamera.GetMousePosition();
+                Object.Instantiate(_core.energyTrailPrefab).Init(EnergyTrailFormat.START_AND_END, 
                     itemDef.energyDefinition, 
                     mousePosition, 
                     doll, 
                     splashText, 
                     null);
-			}
-			Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxGiftSuccess, doll.pauseDefinition);
-			Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxResourceFlourish, doll.pauseDefinition);
-			Game.Session.Puzzle.puzzleStatus.CheckChanges();
+            }
+            Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxGiftSuccess, doll.pauseDefinition);
+            Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxResourceFlourish, doll.pauseDefinition);
+            Game.Session.Puzzle.puzzleStatus.CheckChanges();
 
             RaiseGiftGivenEvent(itemDef);
 
-			__result = true;
+            __result = true;
         }
         else
         {
             itemExp.GiftHandler.OnGiveFailed(itemExp, girlExp, statusGirl, doll);
             Game.Manager.Audio.Play(AudioCategory.SOUND, _core.sfxGiftFailure, doll.pauseDefinition);
-		    __result = false;
+            __result = false;
         }
         
-		if (giftArgs.FocusGirlOnGift)
-		{
-			Game.Session.Puzzle.puzzleStatus.SetGirlFocus(isAltGirl);
-		}
+        if (giftArgs.FocusGirlOnGift)
+        {
+            Game.Session.Puzzle.puzzleStatus.SetGirlFocus(isAltGirl);
+        }
 
         return false;
     }

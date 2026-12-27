@@ -4,56 +4,55 @@ using System;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+/// <summary>
+/// Serializable information to make a GirlPairFavQuestionSubDefinition
+/// </summary>
+public class GirlPairFavQuestionInfo : IGameDefinitionInfo<GirlPairFavQuestionSubDefinition>
 {
+    public RelativeId? QuestionDefinitionID;
+
+    public int? GirlResponseIndexOne;
+
+    public int? GirlResponseIndexTwo;
+
     /// <summary>
-    /// Serializable information to make a GirlPairFavQuestionSubDefinition
+    /// Constructor
     /// </summary>
-    public class GirlPairFavQuestionInfo : IGameDefinitionInfo<GirlPairFavQuestionSubDefinition>
+    public GirlPairFavQuestionInfo() { }
+
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    public GirlPairFavQuestionInfo(GirlPairFavQuestionSubDefinition def)
     {
-        public RelativeId? QuestionDefinitionID;
+        if (def == null) throw new ArgumentNullException(nameof(def));
 
-        public int? GirlResponseIndexOne;
+        GirlResponseIndexOne = def.girlResponseIndexOne;
+        GirlResponseIndexTwo = def.girlResponseIndexTwo;
 
-        public int? GirlResponseIndexTwo;
+        QuestionDefinitionID = new RelativeId(def.questionDefinition);
+    }
 
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public GirlPairFavQuestionInfo() { }
-
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        public GirlPairFavQuestionInfo(GirlPairFavQuestionSubDefinition def)
+    /// <inheritdoc/>
+    public void SetData(ref GirlPairFavQuestionSubDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
+    {
+        if (def == null)
         {
-            if (def == null) throw new ArgumentNullException(nameof(def));
-
-            GirlResponseIndexOne = def.girlResponseIndexOne;
-            GirlResponseIndexTwo = def.girlResponseIndexTwo;
-
-            QuestionDefinitionID = new RelativeId(def.questionDefinition);
+            def = Activator.CreateInstance<GirlPairFavQuestionSubDefinition>();
         }
 
-        /// <inheritdoc/>
-        public void SetData(ref GirlPairFavQuestionSubDefinition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
-        {
-            if (def == null)
-            {
-                def = Activator.CreateInstance<GirlPairFavQuestionSubDefinition>();
-            }
+        ValidatedSet.SetValue(ref def.girlResponseIndexOne, GirlResponseIndexOne);
+        ValidatedSet.SetValue(ref def.girlResponseIndexTwo, GirlResponseIndexTwo);
 
-            ValidatedSet.SetValue(ref def.girlResponseIndexOne, GirlResponseIndexOne);
-            ValidatedSet.SetValue(ref def.girlResponseIndexTwo, GirlResponseIndexTwo);
+        ValidatedSet.SetValue(ref def.questionDefinition, gameDataProvider.GetQuestion(QuestionDefinitionID), insertStyle);
+    }
 
-            ValidatedSet.SetValue(ref def.questionDefinition, gameDataProvider.GetQuestion(QuestionDefinitionID), insertStyle);
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            //noop
-        }
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        //noop
     }
 }

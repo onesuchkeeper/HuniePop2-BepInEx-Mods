@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using DG.Tweening;
-using Hp2BaseMod;
 using UnityEngine;
 using UnityEngine.UI;
 

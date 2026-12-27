@@ -1,0 +1,15 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.Hp2BaseModTweaks"
+  },
+  "Data": {
+    "Id": "0.3",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CodeType": "TOGGLE",
+    "CodeHash": "8B635487624B7FBB2929E8A01E885906",
+    "CodeRaw": "PINK BITCH!",
+    "OnMessage": "Awh yeah! She's unstoppable!",
+    "OffMessage": "Lack of hunies rivets us firmly to the ground, ones wings are clipped."
+  }
+}

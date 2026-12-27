@@ -190,9 +190,7 @@ public sealed class GameStateSim : GameStateLocation
             _pendingState = payload;
         }
 
-        //TODO, see about moving this to the states?
-        //I don't like checking the type of the pending state here
-        //this didn't work...
+        // Choose departure dialog trigger based on whether we're transitioning into a puzzle date or elsewhere.
         var dialogTriggerDefinition = _pendingState?.GetType() == typeof(GameStatePuzzle.Payload)
             ? Game.Session.Location.dtAskDate
             : Game.Session.Location.dtValediction;
@@ -244,7 +242,8 @@ public sealed class GameStateSim : GameStateLocation
             Game.Session.Puzzle.puzzleStatus.Clear();
         }
 
-        FinishArrival(args, processArriveBundles: false); // TODO: confirm Sim intentionally skips arrive bundles
+        // Sim intentionally skips arrive bundles during location arrival.
+        FinishArrival(args, processArriveBundles: false);
 
         if (args.girlPairDef != null && !args.girlPairDef.specialPair)
         {

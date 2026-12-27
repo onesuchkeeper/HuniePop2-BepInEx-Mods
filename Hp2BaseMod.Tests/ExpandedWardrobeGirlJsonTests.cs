@@ -5,10 +5,8 @@ using System.Linq;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.JsonData.Girls;
-using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.ModGameData;
 using Hp2BaseMod.Serialization;
-using Hp2BaseMod.Utility;
 using Xunit;
 
 namespace Hp2BaseMod.Tests;

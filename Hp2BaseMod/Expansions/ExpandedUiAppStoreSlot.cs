@@ -26,28 +26,28 @@ public partial class ExpandedUiAppStoreSlot
     {
         if (_playerFileStoreProduct == null) return;
 
-		if (_playerFileStoreProduct.itemDefinition != null)
-		{
+        if (_playerFileStoreProduct.itemDefinition != null)
+        {
             var itemExp = _playerFileStoreProduct.itemDefinition.GetExpansion();
 
-			if (!Game.Persistence.playerFile.IsInventoryFull() 
+            if (!Game.Persistence.playerFile.IsInventoryFull() 
                 && Game.Persistence.playerFile.GetFruitCount(_core.affectionType) >= _playerFileStoreProduct.itemCost 
                 && (highlightedItemType == ItemType.MISC 
                     || itemExp.StoreHandler.ShowWithStoreFilter(highlightedItemType)))
-			{
-				_core.button.Enable();
-				_core.itemSlot.slotBgCanvasGroup.alpha = 1f;
-				_core.itemSlot.itemIcon.color = ColorUtils.ColorAlpha(_core.itemSlot.itemIcon.color, 1f);
-				_core.countLabelPro.alpha = 1f;
-			}
+            {
+                _core.button.Enable();
+                _core.itemSlot.slotBgCanvasGroup.alpha = 1f;
+                _core.itemSlot.itemIcon.color = ColorUtils.ColorAlpha(_core.itemSlot.itemIcon.color, 1f);
+                _core.countLabelPro.alpha = 1f;
+            }
             //Keeping this here just in case, but item type has been depreciated. All items should have a custom category and description string
-			else if (highlightedItemType == ItemType.MISC || highlightedItemType == _playerFileStoreProduct.itemDefinition.itemType)
-			{
-				_core.button.Enable();
-				_core.itemSlot.slotBgCanvasGroup.alpha = 0.5f;
-				_core.itemSlot.itemIcon.color = ColorUtils.ColorAlpha(_core.itemSlot.itemIcon.color, 0.5f);
-				_core.countLabelPro.alpha = 0.75f;
-			}
-		}
+            else if (highlightedItemType == ItemType.MISC || highlightedItemType == _playerFileStoreProduct.itemDefinition.itemType)
+            {
+                _core.button.Enable();
+                _core.itemSlot.slotBgCanvasGroup.alpha = 0.5f;
+                _core.itemSlot.itemIcon.color = ColorUtils.ColorAlpha(_core.itemSlot.itemIcon.color, 0.5f);
+                _core.countLabelPro.alpha = 0.75f;
+            }
+        }
     }
 }

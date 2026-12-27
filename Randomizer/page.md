@@ -3,7 +3,7 @@
 Randomizes the game [HuniePop 2 - Double Date](https://huniepop2doubledate.com/).
 
 ## Features
-* Seeded randomization
+* Seeded randomization (also controllable in-game via the `/SetSeed <seed>` cellphone console command)
 * Toggleable name randomization
 * Toggleable baggage randomization
 * Toggleable pairing randomization
@@ -11,6 +11,7 @@ Randomizes the game [HuniePop 2 - Double Date](https://huniepop2doubledate.com/)
 * Toggleable inclusion of Kyu and the Nymphojinn
 * Toggleable forcing of special characters to swap with normal characters
 * Toggleable wings for special character swaps
+* `Disable` toggle to disable the randomizer without uninstalling it
 
 To configure the randomizer, you must edit the config file `BepInEx/config/OSK.BepInEx.Hp2Randomizer.cfg`. This can be done in notepad or any other text editor.
 

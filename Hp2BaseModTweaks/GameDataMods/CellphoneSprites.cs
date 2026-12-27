@@ -31,7 +31,7 @@ public static class CellphoneSprites
 
             var scale = KeepRatioInBounds(headSize, _cellphoneHeadSize);
             mod.CellphoneHead = new SpriteInfoTexture(new TextureInfoCache(
-                Path.Combine(Plugin.ImagesDir, $"{name}_cellphoneHead.png"),
+                Path.Combine(Plugin.IMAGES_DIR, $"{name}_cellphoneHead.png"),
                 new TextureInfoRender(cellphoneHeadInfo, false, [
                     new TextureRsScale(scale),
                     new TextureRsPad((int)(padding.x * scale.x) + 5, (int)(padding.y * scale.y) + 5),
@@ -40,7 +40,7 @@ public static class CellphoneSprites
 
             scale = KeepRatioInBounds(headSize, _cellphoneMiniHeadSize);
             mod.CellphoneMiniHead = new SpriteInfoTexture(new TextureInfoCache(
-                Path.Combine(Plugin.ImagesDir, $"{name}_cellphoneHeadMini.png"),
+                Path.Combine(Plugin.IMAGES_DIR, $"{name}_cellphoneHeadMini.png"),
                 new TextureInfoRender(cellphoneHeadInfo, false, [
                     new TextureRsScale(scale),
                     new TextureRsPad((int)(padding.x * scale.x) + 4, (int)(padding.y * scale.y) + 4),
@@ -56,7 +56,7 @@ public static class CellphoneSprites
             trimAmount *= scale.y;
 
             mod.CellphonePortrait = new SpriteInfoTexture(new TextureInfoCache(
-                Path.Combine(Plugin.ImagesDir, $"{name}_cellphonePortrait.png"),
+                Path.Combine(Plugin.IMAGES_DIR, $"{name}_cellphonePortrait.png"),
                 new TextureInfoExternal(texturePath, false, FilterMode.Bilinear, [
                     new TextureRsScale(scale),
                     new TextureRsPad(0, 0, 0, (int)-trimAmount),

@@ -1,0 +1,15 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.Hp2BaseModTweaks"
+  },
+  "Data": {
+    "Id": "0.4",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CodeType": "TOGGLE",
+    "CodeHash": "75ED8939361BA791101176A8A82BA39A",
+    "CodeRaw": "POR QUE NO LOS TRES",
+    "OnMessage": "All three Kyu photos will be available when unlocked.",
+    "OffMessage": "Only the selected Kyu photo will be available when unlocked."
+  }
+}

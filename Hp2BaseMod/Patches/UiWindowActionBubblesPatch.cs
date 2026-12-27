@@ -20,6 +20,21 @@ internal static class UiWindowActionBubblesPatch
     [HarmonyPrefix]
     private static bool OnActionBubblePressed(UiWindowActionBubbles __instance, UiActionBubble actionBubble)
     {
+        var eventArgs = new ActionBubbleEventArgs(__instance, actionBubble);
+        EnsureHandler(__instance)?.ActionBubblePressed(eventArgs);
+        if (eventArgs.Cancel)
+        {
+            f_selectedBubble.SetValue(__instance, null);
+            return false;
+        }
+
+        var bubbleHandler = actionBubble.GetExpansion().Handler;
+        if (bubbleHandler != null && !bubbleHandler.OnPressed(__instance, actionBubble))
+        {
+            f_selectedBubble.SetValue(__instance, null);
+            return false;
+        }
+
         if (actionBubble.actionBubbleType != ActionBubbleType.DATE)
         {
             return true;
@@ -140,11 +155,20 @@ internal static class UiWindowActionBubblesPatch
     {
         var args = new ActionBubbleEventArgs(__instance, actionBubble);
         EnsureHandler(__instance)?.ActionBubbleEnter(args);
-        return !args.Cancel;
+        if (args.Cancel)
+        {
+            return false;
+        }
+
+        var bubbleHandler = actionBubble.GetExpansion().Handler;
+        return bubbleHandler == null || bubbleHandler.OnEnter(__instance, actionBubble);
     }
 
     [HarmonyPatch("OnActionBubbleExit")]
     [HarmonyPostfix]
     private static void OnActionBubbleExit_Postfix(UiWindowActionBubbles __instance, UiActionBubble actionBubble)
-        => EnsureHandler(__instance)?.ActionBubbleExit(__instance, actionBubble);
+    {
+        actionBubble.GetExpansion().Handler?.OnExit(__instance, actionBubble);
+        EnsureHandler(__instance)?.ActionBubbleExit(__instance, actionBubble);
+    }
 }

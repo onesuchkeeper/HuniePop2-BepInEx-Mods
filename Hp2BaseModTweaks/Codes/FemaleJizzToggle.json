@@ -1,0 +1,15 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.Hp2BaseModTweaks"
+  },
+  "Data": {
+    "Id": "0.0",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CodeType": "TOGGLE",
+    "CodeHash": "509B82A2A4E16DF3774EA93B133F840F",
+    "CodeRaw": "JIZZ FOR ALL",
+    "OnMessage": "Female 'wet' photos enabled.",
+    "OffMessage": "Female 'wet' photos disabled."
+  }
+}

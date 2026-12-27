@@ -10,7 +10,7 @@ namespace HuniePopUltimate;
 
 internal static class PhotoRegistrar
 {
-    public static (bool hasKyu, bool hasThankYou)  RegisterPhotos(PluginConfig config, AssetBundle assetBundle)
+    public static (bool hasKyu, bool hasThankYou) RegisterPhotos(PluginConfig config, AssetBundle assetBundle)
     {
         var hasKyu = RegisterKyuOldPhoto(config, assetBundle);
         RegisterAudrey10thPhoto(assetBundle);

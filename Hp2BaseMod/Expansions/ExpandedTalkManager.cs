@@ -8,6 +8,24 @@ namespace Hp2BaseMod;
 [Expansion(typeof(TalkManager))]
 public partial class ExpandedTalkManager
 {
+    private ITalkTopicHandler _activeTopicHandler;
+    private TalkTopicContext _activeTopicContext;
+
+    /// <summary>
+    /// Advances the active talk sequence by one step. Intended for <see cref="ITalkTopicHandler"/> callbacks.
+    /// </summary>
+    public void AdvanceTalkStep() => TalkStep();
+
+    /// <summary>
+    /// Ends the active talk sequence and clears any active <see cref="ITalkTopicHandler"/>.
+    /// </summary>
+    public void EndTalk()
+    {
+        _activeTopicHandler = null;
+        _activeTopicContext = null;
+        TalkEnd();
+    }
+
     [HarmonyPatch(typeof(TalkManager))]
     private static class Patch
     {
@@ -96,11 +114,35 @@ public partial class ExpandedTalkManager
             return false;
         }
 
-        _talkType = targetDefExp.TalkHandler.SelectTalkType(fileGirl);
+        _activeTopicHandler = (targetDefExp.TalkHandler as ITalkTopicSelector)?.SelectTopic(fileGirl);
+        if (_activeTopicHandler != null)
+        {
+            _activeTopicContext = new TalkTopicContext(
+                _core,
+                this,
+                _girlPair,
+                _fileGirlPair,
+                statusGirl,
+                _oppositeStatusGirl,
+                targetDoll,
+                _oppositeDoll,
+                fileGirl,
+                _oppositeFileGirl,
+                altGirl);
+            _talkType = TalkWithType.FAVORITE_QUESTION;
+        }
+        else
+        {
+            _activeTopicContext = null;
+            _talkType = targetDefExp.TalkHandler.SelectTalkType(fileGirl);
+        }
 
         _isTalking = true;
         _talkStepIndex = -1;
-        if (_talkType != TalkWithType.BAGGAGE_CONVO)
+        var grantsPoints = _activeTopicHandler != null
+            ? _activeTopicHandler.GrantsRelationshipPoints
+            : _talkType != TalkWithType.BAGGAGE_CONVO;
+        if (grantsPoints)
         {
             Game.Persistence.playerFile.relationshipPoints += 2;
             statusGirl.playerFileGirl.relationshipPoints += 2;
@@ -127,7 +169,8 @@ public partial class ExpandedTalkManager
         {
             Game.Manager.Windows.HideWindow();
         }
-        
+
+        _activeTopicHandler?.Start(_activeTopicContext);
         TalkStep();
         return false;
     }
@@ -135,6 +178,15 @@ public partial class ExpandedTalkManager
     private bool TalkStep_Prefix()
     {
         var nextIndex = _talkStepIndex + 1;
+        if (_activeTopicHandler != null)
+        {
+            _talkStepIndex = nextIndex;
+            if (!_activeTopicHandler.TryAdvanceStep(_activeTopicContext, nextIndex))
+            {
+                EndTalk();
+            }
+            return false;
+        }
         switch (_talkType)
         {
             case TalkWithType.FAVORITE_QUESTION:

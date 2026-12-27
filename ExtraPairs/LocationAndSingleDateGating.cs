@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using HpuGirls = HuniePopUltimate.Girls;
 using HpuLocations = HuniePopUltimate.LocationIds;
@@ -15,19 +14,50 @@ namespace ExtraPairs;
 /// 2) When enabled by config, before meeting Tiffany x Audrey, Tiffany and Audrey only appear at
 ///    HuniePop Ultimate sim/date locations (excluding the meeting for their pair at the Airport).
 /// </summary>
-[HarmonyPatch]
 internal static class LocationAndSingleDateGating
 {
-    private static readonly HashSet<RelativeId> HpuRestrictedGirls = new()
+    private static readonly HashSet<RelativeId> HPU_RESTRICTED_GIRLS = new()
     {
         HpuGirls.Tiffany,
         HpuGirls.Audrey
     };
 
+    private static ExpandedLocationManager _hookedLocationManager;
+
     public static void Initialize()
     {
         ModInterface.Events.FinderSlotsPopulate += OnFinderSlotsPopulate;
         ModInterface.Events.PreLoadPlayerFile += OnPreLoadPlayerFile;
+        ModInterface.Events.PostFinderSlotsPopulate += OnPostFinderSlotsPopulate;
+        ModInterface.Events.LocationManagerReady += OnLocationManagerReady;
+    }
+
+    public static void Cleanup()
+    {
+        ModInterface.Events.FinderSlotsPopulate -= OnFinderSlotsPopulate;
+        ModInterface.Events.PreLoadPlayerFile -= OnPreLoadPlayerFile;
+        ModInterface.Events.PostFinderSlotsPopulate -= OnPostFinderSlotsPopulate;
+        ModInterface.Events.LocationManagerReady -= OnLocationManagerReady;
+
+        if (_hookedLocationManager != null)
+        {
+            _hookedLocationManager.PreLocationDepart -= OnPreLocationDepart;
+            _hookedLocationManager = null;
+        }
+    }
+
+    private static void OnLocationManagerReady(LocationManager locationManager)
+    {
+        if (_hookedLocationManager != null)
+        {
+            _hookedLocationManager.PreLocationDepart -= OnPreLocationDepart;
+        }
+
+        _hookedLocationManager = locationManager?.GetExpansion();
+        if (_hookedLocationManager != null)
+        {
+            _hookedLocationManager.PreLocationDepart += OnPreLocationDepart;
+        }
     }
 
     private static void OnFinderSlotsPopulate(FinderSlotPopulateEventArgs args)
@@ -60,11 +90,9 @@ internal static class LocationAndSingleDateGating
         RelocateDisplacedFinderSlots(playerFile);
     }
 
-    [HarmonyPatch(typeof(PlayerFile), nameof(PlayerFile.PopulateFinderSlots))]
-    [HarmonyPostfix]
-    private static void PopulateFinderSlots_Postfix(PlayerFile __instance)
+    private static void OnPostFinderSlotsPopulate(PlayerFile playerFile)
     {
-        RelocateDisplacedFinderSlots(__instance);
+        RelocateDisplacedFinderSlots(playerFile);
     }
 
     private static void RelocateDisplacedFinderSlots(PlayerFile playerFile)
@@ -116,9 +144,7 @@ internal static class LocationAndSingleDateGating
         }
     }
 
-    [HarmonyPatch(typeof(LocationManager), nameof(LocationManager.Depart))]
-    [HarmonyPrefix]
-    private static void Depart_Prefix(ref LocationDefinition locationDef, GirlPairDefinition girlPairDef)
+    private static void OnPreLocationDepart(LocationDepartArgs args)
     {
         if (!Plugin.RestrictToHpuLocationsBeforeMeeting.Value)
         {
@@ -126,6 +152,8 @@ internal static class LocationAndSingleDateGating
         }
 
         var playerFile = Game.Persistence?.playerFile;
+        var locationDef = args?.to;
+        var girlPairDef = args?.girlPairDef;
         if (playerFile == null || locationDef == null || girlPairDef == null)
         {
             return;
@@ -150,7 +178,7 @@ internal static class LocationAndSingleDateGating
         var replacement = PickValidHpuDateLocation(playerFile);
         if (replacement != null)
         {
-            locationDef = replacement;
+            args.to = replacement;
         }
     }
 
@@ -222,7 +250,7 @@ internal static class LocationAndSingleDateGating
         }
 
         var dataId = ModInterface.Data.GetDataId(GameDataType.Girl, girlDef.id);
-        return HpuRestrictedGirls.Contains(dataId);
+        return HPU_RESTRICTED_GIRLS.Contains(dataId);
     }
 
     private static bool IsHpuLocation(LocationDefinition locDef)

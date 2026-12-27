@@ -5,74 +5,73 @@ using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 using UnityEngine;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+/// <summary>
+/// Serializable information to make a Color
+/// </summary>
+[Serializable]
+public class ColorInfo : IGameDefinitionInfo<Color>
 {
+    public float? R;
+
+    public float? G;
+
+    public float? B;
+
+    public float? A;
+
     /// <summary>
-    /// Serializable information to make a Color
+    /// Parameterless Constructor
     /// </summary>
-    [Serializable]
-    public class ColorInfo : IGameDefinitionInfo<Color>
+    public ColorInfo() { }
+
+    /// <summary>
+    /// Constructor with rgba parameters
+    /// </summary>
+    /// <param name="r"></param>
+    /// <param name="g"></param>
+    /// <param name="b"></param>
+    /// <param name="a"></param>
+    public ColorInfo(float r, float g, float b, float a)
     {
-        public float? R;
+        R = r;
+        G = g;
+        B = b;
+        A = a;
+    }
 
-        public float? G;
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    public ColorInfo(Color color)
+    {
+        if (color == null) throw new ArgumentNullException(nameof(color));
 
-        public float? B;
+        R = color.r;
+        G = color.g;
+        B = color.b;
+        A = color.a;
+    }
 
-        public float? A;
-
-        /// <summary>
-        /// Parameterless Constructor
-        /// </summary>
-        public ColorInfo() { }
-
-        /// <summary>
-        /// Constructor with rgba parameters
-        /// </summary>
-        /// <param name="r"></param>
-        /// <param name="g"></param>
-        /// <param name="b"></param>
-        /// <param name="a"></param>
-        public ColorInfo(float r, float g, float b, float a)
+    /// <inheritdoc/>
+    public void SetData(ref Color def, GameDefinitionProvider _, AssetProvider __, InsertStyle ___)
+    {
+        if (def == null)
         {
-            R = r;
-            G = g;
-            B = b;
-            A = a;
+            def = Activator.CreateInstance<Color>();
         }
 
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        public ColorInfo(Color color)
-        {
-            if (color == null) throw new ArgumentNullException(nameof(color));
+        ValidatedSet.SetValue(ref def.r, R);
+        ValidatedSet.SetValue(ref def.g, G);
+        ValidatedSet.SetValue(ref def.b, B);
+        ValidatedSet.SetValue(ref def.a, A);
+    }
 
-            R = color.r;
-            G = color.g;
-            B = color.b;
-            A = color.a;
-        }
-
-        /// <inheritdoc/>
-        public void SetData(ref Color def, GameDefinitionProvider _, AssetProvider __, InsertStyle ___)
-        {
-            if (def == null)
-            {
-                def = Activator.CreateInstance<Color>();
-            }
-
-            ValidatedSet.SetValue(ref def.r, R);
-            ValidatedSet.SetValue(ref def.g, G);
-            ValidatedSet.SetValue(ref def.b, B);
-            ValidatedSet.SetValue(ref def.a, A);
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            //noop
-        }
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        //noop
     }
 }

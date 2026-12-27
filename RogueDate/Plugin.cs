@@ -2,6 +2,7 @@ using System.IO;
 using BepInEx;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.Utility;
 using RogueDate.Ids;
 using UnityEngine;
@@ -13,12 +14,12 @@ namespace RogueDate;
 [BepInDependency(ExternalIds.HuniePopUltimateGuid)]
 public partial class Plugin : Hp2BaseModPlugin
 {
-    private const string AssetBundleName = "roguedate_assetbundle";
-    private const string HolodeckBgAssetName = "loc_bg_roguehub_holodeck_0";
-    private const string HologramMaterialName = "HologramMat";
-    private const string HologramShaderName = "Hologram";
+    private const string ASSET_BUNDLE_NAME = "roguedate_assetbundle";
+    private const string HOLODECK_BG_ASSET_NAME = "loc_bg_roguehub_holodeck_0";
+    private const string HOLOGRAM_MATERIAL_NAME = "HologramMat";
+    private const string HOLOGRAM_SHADER_NAME = "Hologram";
 
-    public static readonly string RootDir = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
+    public static readonly string ROOT_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
 
     public static new int ModId => ((Hp2BaseModPlugin)_instance).ModId;
 
@@ -54,33 +55,33 @@ public partial class Plugin : Hp2BaseModPlugin
 
     private void LoadAssets()
     {
-        var bundlePath = Path.Combine(RootDir, AssetBundleName);
+        var bundlePath = Path.Combine(ROOT_DIR, ASSET_BUNDLE_NAME);
         if (!File.Exists(bundlePath))
         {
             ModInterface.Log.Warning($"RogueDate: AssetBundle not found at '{bundlePath}'.");
             return;
         }
 
-        _assetBundle = AssetBundle.LoadFromFile(bundlePath);
+        _assetBundle = ModAssetCatalog.GetOrLoadBundle(bundlePath);
         if (_assetBundle == null)
         {
             ModInterface.Log.Error($"RogueDate: Failed to load AssetBundle from '{bundlePath}'.");
             return;
         }
 
-        _holodeckBgSprite = _assetBundle.LoadAsset<Sprite>(HolodeckBgAssetName);
+        _holodeckBgSprite = _assetBundle.LoadAsset<Sprite>(HOLODECK_BG_ASSET_NAME);
         if (_holodeckBgSprite == null)
         {
-            ModInterface.Log.Warning($"RogueDate: Sprite '{HolodeckBgAssetName}' not found in '{AssetBundleName}'.");
+            ModInterface.Log.Warning($"RogueDate: Sprite '{HOLODECK_BG_ASSET_NAME}' not found in '{ASSET_BUNDLE_NAME}'.");
         }
 
-        _hologramMaterial = _assetBundle.LoadAsset<Material>(HologramMaterialName);
+        _hologramMaterial = _assetBundle.LoadAsset<Material>(HOLOGRAM_MATERIAL_NAME);
         if (_hologramMaterial == null)
         {
-            ModInterface.Log.Warning($"RogueDate: Material '{HologramMaterialName}' not found in '{AssetBundleName}'.");
+            ModInterface.Log.Warning($"RogueDate: Material '{HOLOGRAM_MATERIAL_NAME}' not found in '{ASSET_BUNDLE_NAME}'.");
         }
 
-        _hologramShader = _assetBundle.LoadAsset<Shader>(HologramShaderName) ?? Shader.Find("UI/Hologram");
+        _hologramShader = _assetBundle.LoadAsset<Shader>(HOLOGRAM_SHADER_NAME) ?? Shader.Find("UI/Hologram");
         if (_hologramMaterial != null
             && (_hologramMaterial.shader == null || _hologramMaterial.shader.name == "Standard")
             && _hologramShader != null)

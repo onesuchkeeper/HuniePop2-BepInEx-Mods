@@ -23,9 +23,9 @@ public class SingleDateGirl
     /// <summary>Locations that can't be randomly picked for her sex date.</summary>
     public HashSet<RelativeId> SexLocBlackList = new();
 
-    /// <summary>Cutscene for a successful date that levels her up to attracted. Not read by anything yet.</summary>
+    /// <summary>Cutscene for a successful date that levels her up to attracted.</summary>
     public RelativeId CutsceneSuccessAttracted = RelativeId.Default;
-    /// <summary>Cutscene for a successful sex date. Not read by anything yet.</summary>
+    /// <summary>Cutscene for a successful sex date.</summary>
     public RelativeId CutsceneSuccessBonus = RelativeId.Default;
 }
 

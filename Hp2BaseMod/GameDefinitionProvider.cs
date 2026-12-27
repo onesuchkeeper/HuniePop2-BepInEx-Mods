@@ -33,6 +33,18 @@ public class GameDefinitionProvider
     public IReadOnlyDictionary<RelativeId, IItemStoreHandler> ItemStoreHandlers => _itemStoreHandlers;
     internal readonly Dictionary<RelativeId, IItemStoreHandler> _itemStoreHandlers;
 
+    public IReadOnlyDictionary<RelativeId, IItemGiveCondition> ItemGiveConditions => _itemGiveConditions;
+    internal readonly Dictionary<RelativeId, IItemGiveCondition> _itemGiveConditions;
+
+    public IReadOnlyDictionary<RelativeId, IActionBubbleHandler> ActionBubbleHandlers => _actionBubbleHandlers;
+    internal readonly Dictionary<RelativeId, IActionBubbleHandler> _actionBubbleHandlers;
+
+    public IReadOnlyDictionary<RelativeId, ITalkTopicHandler> TalkTopicHandlers => _talkTopicHandlers;
+    internal readonly Dictionary<RelativeId, ITalkTopicHandler> _talkTopicHandlers;
+
+    public IReadOnlyDictionary<RelativeId, IGirlTalkHandler> GirlTalkHandlers => _girlTalkHandlers;
+    internal readonly Dictionary<RelativeId, IGirlTalkHandler> _girlTalkHandlers;
+
     public IReadOnlyDictionary<RelativeId, IPuzzleStatusGirlState> PuzzleStatusGirlStates => _puzzleStatusGirlStates;
     internal readonly Dictionary<RelativeId, IPuzzleStatusGirlState> _puzzleStatusGirlStates;
 
@@ -64,7 +76,11 @@ public class GameDefinitionProvider
         GameStateFactoryRegistry gameStates,
         Dictionary<RelativeId, IPuzzleStateFactory> puzzleStates,
         List<IExpInfo> expDisplays,
-        Dictionary<RelativeId, PuzzleTypeDescriptor> puzzleTypes = null)
+        Dictionary<RelativeId, PuzzleTypeDescriptor> puzzleTypes = null,
+        Dictionary<RelativeId, IItemGiveCondition> itemGiveConditions = null,
+        Dictionary<RelativeId, IActionBubbleHandler> actionBubbleHandlers = null,
+        Dictionary<RelativeId, ITalkTopicHandler> talkTopicHandlers = null,
+        Dictionary<RelativeId, IGirlTalkHandler> girlTalkHandlers = null)
     {
         _itemStoreHandlers = itemStoreHandlers;
         _itemGiftHandlers = itemGiftHandlers;
@@ -76,6 +92,10 @@ public class GameDefinitionProvider
         _gameStates = gameStates;
         _puzzleStates = puzzleStates;
         _puzzleTypes = puzzleTypes ?? new Dictionary<RelativeId, PuzzleTypeDescriptor>();
+        _itemGiveConditions = itemGiveConditions ?? new Dictionary<RelativeId, IItemGiveCondition>();
+        _actionBubbleHandlers = actionBubbleHandlers ?? new Dictionary<RelativeId, IActionBubbleHandler>();
+        _talkTopicHandlers = talkTopicHandlers ?? new Dictionary<RelativeId, ITalkTopicHandler>();
+        _girlTalkHandlers = girlTalkHandlers ?? new Dictionary<RelativeId, IGirlTalkHandler>();
         _expDisplays = expDisplays;
         _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
     }
@@ -209,6 +229,14 @@ public class GameDefinitionProvider
     public IItemStoreHandler GetItemStoreHandler(RelativeId? id) => id.HasValue ? GetItemStoreHandler(id.Value) : null;
     public IPuzzleStatusGirlState GetPuzzleStatusGirlState(RelativeId id) => _puzzleStatusGirlStates.TryGetValue(id, out var value) ? value : null;
     public IPuzzleStatusGirlState GetPuzzleStatusGirlState(RelativeId? id) => id.HasValue ? GetPuzzleStatusGirlState(id.Value) : null;
+    public IItemGiveCondition GetItemGiveCondition(RelativeId id) => _itemGiveConditions.TryGetValue(id, out var value) ? value : null;
+    public IItemGiveCondition GetItemGiveCondition(RelativeId? id) => id.HasValue ? GetItemGiveCondition(id.Value) : null;
+    public IActionBubbleHandler GetActionBubbleHandler(RelativeId id) => _actionBubbleHandlers.TryGetValue(id, out var value) ? value : null;
+    public IActionBubbleHandler GetActionBubbleHandler(RelativeId? id) => id.HasValue ? GetActionBubbleHandler(id.Value) : null;
+    public ITalkTopicHandler GetTalkTopicHandler(RelativeId id) => _talkTopicHandlers.TryGetValue(id, out var value) ? value : null;
+    public ITalkTopicHandler GetTalkTopicHandler(RelativeId? id) => id.HasValue ? GetTalkTopicHandler(id.Value) : null;
+    public IGirlTalkHandler GetGirlTalkHandler(RelativeId id) => _girlTalkHandlers.TryGetValue(id, out var value) ? value : null;
+    public IGirlTalkHandler GetGirlTalkHandler(RelativeId? id) => id.HasValue ? GetGirlTalkHandler(id.Value) : null;
 
     /// <summary>
     /// Checks if the code is unlocked

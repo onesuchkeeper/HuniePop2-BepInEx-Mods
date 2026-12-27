@@ -1,0 +1,20 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.MidRelationshipPhotos"
+  },
+  "Data": {
+    "Id": "0.11",
+    "InsertStyle": "append",
+    "LoadPriority": 0,
+    "BigPhotoCensored": {
+      "Path": "../images/polly.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    },
+    "ThumbnailCensored": {
+      "Path": "../images/polly_thumb.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.Hp2BaseModTweaks"
+  },
+  "Data": {
+    "Id": "0.0",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "ItemName": "More Girls In The Wardrobe!",
+    "ItemDescription": "Kyu and the Nymphojinn are now in the wardrobe! Each time the Nymphojinn are defeated, each will have a style unlocked!",
+    "CategoryDescription": "Otherworldly Attire",
+    "ItemSprite": {
+      "Path": "item_shell_auger",
+      "IsExternal": false
+    }
+  }
+}

@@ -43,7 +43,7 @@ public class JessieConfigurator : IGirlConfigurator
         ModInterface.DataMod.AddDataMod(_mod);
     }
 
-    public  void ConfigureGirl(GirlBodyDataMod hpBody, AssetBundle assetBundle, HpSpriteCache sprites, HpAudioCache audio, HpItemCache items)
+    public void ConfigureGirl(GirlBodyDataMod hpBody, AssetBundle assetBundle, HpSpriteCache sprites, HpAudioCache audio, HpItemCache items)
     {
         var cowboyHat = (GirlSpecialPartDataMod)hpBody.specialParts[0];
         cowboyHat.RequiredHairstyles = new List<RelativeId>()
@@ -135,7 +135,7 @@ public class JessieConfigurator : IGirlConfigurator
         rejectSmoothie.AddRange(rejectFood);
     }
 
-    public  bool IsTextPhotoIndexNsfw(int photoIndex) => photoIndex.InInclusiveRange(2,3);
+    public bool IsTextPhotoIndexNsfw(int photoIndex) => photoIndex.InInclusiveRange(2,3);
 
     public bool CleanDialogTrigger(RelativeId dialogTriggerId, out RelativeId cleanedDialogTriggerId)
     {

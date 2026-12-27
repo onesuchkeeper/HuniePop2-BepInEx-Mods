@@ -281,7 +281,7 @@ public class HpSpriteCache
         for (int i = 0; i < positionVerts.Length; i++)
             positionVerts[i] = positionVerts[i] - minPos;
 
-        int sourceWidth  = UE.Mathf.RoundToInt(sizeX);
+        int sourceWidth = UE.Mathf.RoundToInt(sizeX);
         int sourceHeight = UE.Mathf.RoundToInt(sizeY);
 
         if (sourceWidth <= 0 || sourceHeight <= 0)

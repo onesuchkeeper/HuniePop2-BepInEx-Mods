@@ -8,6 +8,8 @@ using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
+using Hp2BaseMod.JsonData.Codes;
+using Hp2BaseMod.JsonData.Items;
 using Hp2BaseMod.Utility;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -18,8 +20,8 @@ namespace Hp2BaseModTweaks;
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.0")]
 public partial class Plugin : Hp2BaseModPlugin
 {
-    internal static readonly string RootDir = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
-    internal static readonly string ImagesDir = Path.Combine(RootDir, "images");
+    internal static readonly string ROOT_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
+    internal static readonly string IMAGES_DIR = Path.Combine(ROOT_DIR, "images");
 
     public static ConfigEntry<string> DigitalArtCollectionDir => _digitalArtCollectionDir;
     private static ConfigEntry<string> _digitalArtCollectionDir;
@@ -105,17 +107,11 @@ public partial class Plugin : Hp2BaseModPlugin
         {
             ModInterface.RegisterTitleLogo(UiPrefabs.ModLogo);
         }
-        ToggleCodeMods.AddMods(ModId);
+        ToggleCodeMods.InitIds(ModId);
 
-        ModInterface.DataMod.AddDataMod(new ItemDataMod(new RelativeId(ModId, 0), Hp2BaseMod.Utility.InsertStyle.replace)
-        {
-            ItemName = "More Girls In The Wardrobe!",
-            ItemDescription = "Kyu and the Nymphojinn are now in the wardrobe! Each time the Nymphojinn are defeated, each will have a style unlocked!",
-            CategoryDescription = "Otherworldly Attire",
-            ItemSpriteInfo = new SpriteInfoInternal("item_shell_auger")
-        });
+        CodeJson.LoadFromDirectory(Path.Combine(ROOT_DIR, "Codes"));
+        ItemJson.LoadFromDirectory(Path.Combine(ROOT_DIR, "Items"));
 
-        ModInterface.DataMod.AddDataMod(new PostGameCutsceneMod());
         ModInterface.AddCommand(new SetIconCommand());
         ModInterface.AddCommand(new HubCommand());
 
@@ -137,6 +133,24 @@ public partial class Plugin : Hp2BaseModPlugin
 
         ModInterface.AddCommand(new ArtCommand());
         ModInterface.Log.Message(Art.Random());
+    }
+
+    private void OnDestroy()
+    {
+        _puzzleGridColsOverride.SettingChanged -= OnPuzzleGridDimensionSettingChanged;
+        _puzzleGridRowsOverride.SettingChanged -= OnPuzzleGridDimensionSettingChanged;
+
+        ModInterface.Events.RequestStyleChange -= RandomizeStyles.On_RequestStyleChange;
+        ModInterface.Events.PostCodeSubmitted -= On_PostCodeSubmitted;
+        ModInterface.Events.PreDataMods -= On_PreDataMods;
+        ModInterface.Events.PostDataMods -= On_PostDataMods;
+        ModInterface.Events.PreGameSave -= On_PreGameSave;
+        ModInterface.Events.SaveFileReset -= On_SaveFileReset;
+        ModInterface.Events.PrePersistenceReset -= On_PrePersistenceReset;
+        ModInterface.Events.PostPersistenceReset -= On_PostPersistenceReset;
+        ModInterface.Events.RequestUnlockedPhotos -= On_RequestUnlockedPhotos;
+        ModInterface.Events.TitleInitialAnimationComplete -= TitleCanvasHandler.OnTitleInitialAnimationComplete;
+        ModInterface.Events.PostPuzzleRoundOver -= PuzzleManagerHandler.OnPostPuzzleRoundOver;
     }
 
     private static void RegisterUiEvents()

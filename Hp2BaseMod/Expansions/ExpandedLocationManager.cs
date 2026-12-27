@@ -57,18 +57,6 @@ public partial class ExpandedLocationManager
         [HarmonyPrefix]
         private static bool OnArrivalComplete(LocationManager __instance)
             => ExpandedLocationManager.Get(__instance).OnArrivalComplete_Prefix();
-
-        
-    }
-
-    //TODO, move to expanded ui puzzle grid
-    [HarmonyPatch(typeof(UiPuzzleGrid))]
-    internal static class UiPuzzleGridCellphonePatch
-    {
-        [HarmonyPatch(nameof(UiPuzzleGrid.RefreshGirlDolls))]
-        [HarmonyPostfix]
-        private static void RefreshGirlDolls(UiPuzzleGrid __instance)
-            => ExpandedLocationManager.RefreshGirlDolls();
     }
 
     public event Action<LocationSettledArgs> PreLocationSettled;
@@ -309,13 +297,8 @@ public partial class ExpandedLocationManager
         return false;
     }
 
-    //Even though there is only 1 transition type in the base game,
-    //and the new arg system doesn't rely on _transitions or LocationTransitionType,
-    //we will still use the _transitions dict. This is because the base
-    //game triggers events and depreciating it would mean we have to
-    //replace all those events and subscriptions to them thought
-    //so it's simpler just to treat the dict as a single instance.
-    //actually nothing subscribes to depart/arrive, I could replace it... TODO
+    // Keep using the base _transitions dictionary for LocationTransitionType.NORMAL so any base-game
+    // departure/arrival callbacks continue to route through the standard transition object.
     private void SetTransition(LocationTransition transition)
     {
         var currentTransition = _transitions[LocationTransitionType.NORMAL];
@@ -359,21 +342,6 @@ public partial class ExpandedLocationManager
         girlPairDef = args.girlPairDef;
         sidesFlipped = args.sidesFlipped;
         return true; // Proceed with normal departure
-    }
-
-    /// <summary>
-    /// Called from <see cref="UiPuzzleGridCellphonePatch.RefreshGirlDolls"/> postfix.
-    /// When <see cref="ModInterface.State.CellphoneOnLeft"/> is active the left doll
-    /// is hidden. Its focus button is disabled and any hover state is cleared after
-    /// every RefreshGirlDolls call, RefreshGirlDolls may re-enable it internally,
-    /// and without the explicit OnPointerExit the tooltip can persist.
-    /// </summary>
-    private static void RefreshGirlDolls()
-    {
-        if (!ModInterface.State.CellphoneOnLeft) return;
-        var focusButton = Game.Session.gameCanvas.dollLeft.focusButton;
-        focusButton.Disable();
-        focusButton.OnPointerExit(null);
     }
 
     /// <summary>

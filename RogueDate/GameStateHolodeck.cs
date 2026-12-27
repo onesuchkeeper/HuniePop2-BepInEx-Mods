@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using DG.Tweening;
 using Hp2BaseMod;
-using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
 using RogueDate.Ids;
 using UnityEngine;

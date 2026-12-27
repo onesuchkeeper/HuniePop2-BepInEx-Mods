@@ -4,131 +4,130 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Hp2BaseMod.Save
+namespace Hp2BaseMod.Save;
+
+/// <summary>
+/// This splits mod data from default data. The goal is to keep as much valid data in the default save file as
+/// possible so the player keeps their progress even when uninstalling mods
+/// </summary>
+[Serializable]
+public class ModSaveData
 {
-    /// <summary>
-    /// This splits mod data from default data. The goal is to keep as much valid data in the default save file as
-    /// possible so the player keeps their progress even when uninstalling mods
-    /// </summary>
-    [Serializable]
-    public class ModSaveData
+    private static readonly int DEFAULT_FILE_COUNT = 4;
+
+    public List<RelativeId> UnlockedCodes;
+    public List<SaveFile> AdditionalFiles;
+    public List<ModSaveFile> ModFiles = new();
+
+    public ModSaveFile GetCurrentFile()
     {
-        private static readonly int DEFAULT_FILE_COUNT = 4;
-
-        public List<RelativeId> UnlockedCodes;
-        public List<SaveFile> AdditionalFiles;
-        public List<ModSaveFile> ModFiles = new();
-
-        public ModSaveFile GetCurrentFile()
+        while (ModFiles.Count < Game.Persistence.loadedFileIndex + 1)
         {
-            while (ModFiles.Count < Game.Persistence.loadedFileIndex + 1)
-            {
-                ModFiles.Add(new());
-            }
-
-            return ModFiles[Game.Persistence.loadedFileIndex];
+            ModFiles.Add(new());
         }
 
-        public ModSaveFile GetFile(int index)
-        {
-            while (ModFiles.Count < index + 1)
-            {
-                ModFiles.Add(new());
-            }
+        return ModFiles[Game.Persistence.loadedFileIndex];
+    }
 
-            return ModFiles[index];
+    public ModSaveFile GetFile(int index)
+    {
+        while (ModFiles.Count < index + 1)
+        {
+            ModFiles.Add(new());
         }
 
-        [Obsolete("Here for legacy saves, use ModSaveMeta.SourceGUID_Id instead")]
-        public Dictionary<string, int> SourceGUID_Id = new Dictionary<string, int>();
-        public Dictionary<int, string> SourceSaves = new Dictionary<int, string>();
+        return ModFiles[index];
+    }
 
-        /// <summary>
-        /// Removes modded data from the saveData and updates this with it
-        /// </summary>
-        /// <param name="saveData"></param>
-        public void Strip(SaveData saveData)
-            => Strip(saveData, Game.Persistence?.loadedFileIndex ?? -1);
+    [Obsolete("Here for legacy saves, use ModSaveMeta.SourceGUID_Id instead")]
+    public Dictionary<string, int> SourceGUID_Id = new Dictionary<string, int>();
+    public Dictionary<int, string> SourceSaves = new Dictionary<int, string>();
 
-        internal void Strip(SaveData saveData, int loadedFileIndex)
+    /// <summary>
+    /// Removes modded data from the saveData and updates this with it
+    /// </summary>
+    /// <param name="saveData"></param>
+    public void Strip(SaveData saveData)
+        => Strip(saveData, Game.Persistence?.loadedFileIndex ?? -1);
+
+    internal void Strip(SaveData saveData, int loadedFileIndex)
+    {
+        UnlockedCodes = null;
+        AdditionalFiles = null;
+
+        if (saveData == null) return;
+
+        // codes
+        if (saveData.unlockedCodes != null)
         {
-            UnlockedCodes = null;
-            AdditionalFiles = null;
+            UnlockedCodes = new List<RelativeId>();
+            var defaultCodes = new List<int>();
 
-            if (saveData == null) return;
-
-            // codes
-            if (saveData.unlockedCodes != null)
+            foreach (var code in saveData.unlockedCodes)
             {
-                UnlockedCodes = new List<RelativeId>();
-                var defaultCodes = new List<int>();
-
-                foreach (var code in saveData.unlockedCodes)
+                if (DefaultData.IsDefaultCode(code))
                 {
-                    if (DefaultData.IsDefaultCode(code))
-                    {
-                        defaultCodes.Add(code);
-                    }
-                    else if (ModInterface.Data.TryGetDataId(GameDataType.Code, code, out var relativeId))
-                    {
-                        UnlockedCodes.Add(relativeId);
-                    }
+                    defaultCodes.Add(code);
                 }
-
-                saveData.unlockedCodes = defaultCodes;
+                else if (ModInterface.Data.TryGetDataId(GameDataType.Code, code, out var relativeId))
+                {
+                    UnlockedCodes.Add(relativeId);
+                }
             }
 
-            //save files
-            if (saveData.files != null)
+            saveData.unlockedCodes = defaultCodes;
+        }
+
+        //save files
+        if (saveData.files != null)
+        {
+            SaveUtility.MatchListLength(saveData.files, ModFiles);
+
+            int i = 0;
+            foreach (var (file, mod) in saveData.files.Zip(ModFiles, (x, y) => (x, y)))
             {
-                SaveUtility.MatchListLength(saveData.files, ModFiles);
+                mod.Strip(file, i++ == loadedFileIndex);
+            }
 
-                int i = 0;
-                foreach (var (file, mod) in saveData.files.Zip(ModFiles, (x, y) => (x, y)))
+            AdditionalFiles = saveData.files.Skip(DEFAULT_FILE_COUNT).ToList();
+            saveData.files = saveData.files.Take(DEFAULT_FILE_COUNT).ToList();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SetData(SaveData saveData)
+    {
+        if (saveData == null) throw new ArgumentNullException(nameof(saveData));
+
+        if (UnlockedCodes != null)
+        {
+            saveData.unlockedCodes ??= new();
+
+            foreach (var code in UnlockedCodes)
+            {
+                if (ModInterface.Data.TryGetRuntimeDataId(GameDataType.Code, code, out var runtimeId))
                 {
-                    mod.Strip(file, i++ == loadedFileIndex);
+                    saveData.unlockedCodes.Add(runtimeId);
                 }
-
-                AdditionalFiles = saveData.files.Skip(DEFAULT_FILE_COUNT).ToList();
-                saveData.files = saveData.files.Take(DEFAULT_FILE_COUNT).ToList();
             }
         }
 
-        /// <inheritdoc/>
-        public void SetData(SaveData saveData)
+        if (AdditionalFiles != null)
         {
-            if (saveData == null) throw new ArgumentNullException(nameof(saveData));
+            saveData.files ??= new();
 
-            if (UnlockedCodes != null)
+            SaveUtility.MatchListLength(DEFAULT_FILE_COUNT, saveData.files);
+
+            saveData.files.AddRange(AdditionalFiles);
+        }
+
+        ModFiles ??= new();
+
+        if (saveData.files != null)
+        {
+            for (var i = 0; i < saveData.files.Count; i++)
             {
-                saveData.unlockedCodes ??= new();
-
-                foreach (var code in UnlockedCodes)
-                {
-                    if (ModInterface.Data.TryGetRuntimeDataId(GameDataType.Code, code, out var runtimeId))
-                    {
-                        saveData.unlockedCodes.Add(runtimeId);
-                    }
-                }
-            }
-
-            if (AdditionalFiles != null)
-            {
-                saveData.files ??= new();
-
-                SaveUtility.MatchListLength(DEFAULT_FILE_COUNT, saveData.files);
-
-                saveData.files.AddRange(AdditionalFiles);
-            }
-
-            ModFiles ??= new();
-
-            if (saveData.files != null)
-            {
-                for (var i = 0; i < saveData.files.Count; i++)
-                {
-                    ModInterface.SaveManager.ProcessLoaded(i, this, saveData.files[i]);
-                }
+                ModInterface.SaveManager.ProcessLoaded(i, this, saveData.files[i]);
             }
         }
     }

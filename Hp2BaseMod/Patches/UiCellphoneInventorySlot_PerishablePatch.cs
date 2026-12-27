@@ -5,12 +5,34 @@ using HarmonyLib;
 namespace Hp2BaseMod;
 
 /// <summary>
+/// Expansion for <see cref="UiCellphoneInventorySlot"/> exposing inventory slot rebinding and perishable tooltips.
+/// </summary>
+[Expansion(typeof(UiCellphoneInventorySlot))]
+public partial class ExpandedUiCellphoneInventorySlot
+{
+    /// <summary>
+    /// Updates the underlying <see cref="PlayerFileInventorySlot"/> bound to this UI slot.
+    /// </summary>
+    public void SetPlayerFileInventorySlot(PlayerFileInventorySlot slot)
+    {
+        _playerFileInventorySlot = slot;
+    }
+}
+
+/// <summary>
 /// Required for the depreciation of ItemType, adds perishes labels
 /// to tooltips base on the <see cref="ExpandedItemDefinition.IsPerishable"> flag
 /// </summary>
 [HarmonyPatch(typeof(UiCellphoneInventorySlot))]
 internal static class UiCellphoneInventorySlot_PerishablePatch
 {
+    [HarmonyPatch("OnDestroy")]
+    [HarmonyPostfix]
+    private static void OnDestroy(UiCellphoneInventorySlot __instance)
+    {
+        ExpandedUiCellphoneInventorySlot.Destroy(__instance);
+    }
+
     [HarmonyPatch("OnTooltipPreShow")]
     [HarmonyPrefix]
     private static bool OnTooltipPreShow_Prefix(UiCellphoneInventorySlot __instance)

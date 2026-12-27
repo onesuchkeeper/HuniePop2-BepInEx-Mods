@@ -1,25 +1,24 @@
 ﻿// Hp2BaseModLoader 2022, by OneSuchKeeper
 
-namespace Hp2BaseMod
+namespace Hp2BaseMod;
+
+public enum GameDataType
 {
-    public enum GameDataType
-    {
-        Ability,
-        Ailment,
-        Code,
-        Cutscene,
-        DialogTrigger,
-        Dlc,
-        Energy,
-        Girl,
-        GirlPair,
-        Item,
-        Location,
-        Photo,
-        Question,
-        Token,
-        Fruit,
-        Affection,
-        SpecialEffect,
-    }
+    Ability,
+    Ailment,
+    Code,
+    Cutscene,
+    DialogTrigger,
+    Dlc,
+    Energy,
+    Girl,
+    GirlPair,
+    Item,
+    Location,
+    Photo,
+    Question,
+    Token,
+    Fruit,
+    Affection,
+    SpecialEffect,
 }

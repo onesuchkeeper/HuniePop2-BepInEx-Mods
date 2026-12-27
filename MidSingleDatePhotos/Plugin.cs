@@ -4,7 +4,7 @@ using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using Hp2BaseMod;
-using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.JsonData.Photos;
 using Hp2BaseMod.Utility;
 
 namespace MidRelationshipPhotos;
@@ -13,21 +13,23 @@ namespace MidRelationshipPhotos;
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.0")]
 [BepInDependency("OSK.BepInEx.Hp2BaseModTweaks", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("OSK.BepInEx.SingleDate", BepInDependency.DependencyFlags.SoftDependency)]
-internal class Plugin : BaseUnityPlugin
+internal partial class Plugin : Hp2BaseModPlugin
 {
     public static ConfigEntry<bool> UnlockPhotos => _unlockPhotos;
     private static ConfigEntry<bool> _unlockPhotos;
 
     public static readonly string ROOT_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
     public static readonly string IMAGES_DIR = Path.Combine(ROOT_DIR, "images");
+    public static readonly string PHOTOS_DIR = Path.Combine(ROOT_DIR, "Photos");
 
-    private int _modId;
-    private int _photoModCount;
+    private const int PHOTO_COUNT = 12;
 
-    private void Awake()
+    public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
+
+    protected override void Awake()
     {
-        _modId = ModInterface.GetSourceId(MyPluginInfo.PLUGIN_GUID);
-        _unlockPhotos = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, "Unlock All Photos", false, "If all photos should be automatically unlocked.");
+        base.Awake();
+        _unlockPhotos = Config.Bind(CONFIG_GENERAL, "Unlock All Photos", false, "If all photos should be automatically unlocked.");
 
         ModInterface.RegisterCredits(TextureUtility.SpriteFromPng(Path.Combine(IMAGES_DIR, "CreditsLogo.png"), true), [
             (
@@ -42,38 +44,35 @@ internal class Plugin : BaseUnityPlugin
             ),
         ]);
 
-        ModInterface.TryGetInterModValue("OSK.BepInEx.SingleDate", "AddGirlDatePhotos",
-            out Action<RelativeId, IEnumerable<(RelativeId, float)>> m_AddGirlDatePhotos);
-
-        AddPhoto("zoey", GirlId.Zoey, m_AddGirlDatePhotos);
-        AddPhoto("ashley", GirlId.Ashley, m_AddGirlDatePhotos);
-        AddPhoto("lola", GirlId.Lola, m_AddGirlDatePhotos);
-        AddPhoto("lailani", GirlId.Lailani, m_AddGirlDatePhotos);
-        AddPhoto("suki", GirlId.Sarah, m_AddGirlDatePhotos);
-        AddPhoto("brooke", GirlId.Brooke, m_AddGirlDatePhotos);
-        AddPhoto("jessie", GirlId.Jessie, m_AddGirlDatePhotos);
-        AddPhoto("nora", GirlId.Nora, m_AddGirlDatePhotos);
-        AddPhoto("abia", GirlId.Abia, m_AddGirlDatePhotos);
-        AddPhoto("lillian", GirlId.Lillian, m_AddGirlDatePhotos);
-        AddPhoto("candy", GirlId.Candace, m_AddGirlDatePhotos);
-        AddPhoto("polly", GirlId.Polly, m_AddGirlDatePhotos);
-
+        ModInterface.Events.PreDataMods += On_PreDataMods;
         ModInterface.Events.RequestUnlockedPhotos += On_RequestUnlockedPhotos;
+
+        if (ModInterface.TryGetInterModValue("OSK.BepInEx.SingleDate", "AddGirlDatePhotos",
+            out Action<RelativeId, IEnumerable<(RelativeId, float)>> addGirlDatePhotos))
+        {
+            RelativeId[] girlIds =
+            [
+                GirlId.Zoey, GirlId.Ashley, GirlId.Lola, GirlId.Lailani,
+                GirlId.Sarah, GirlId.Brooke, GirlId.Jessie, GirlId.Nora,
+                GirlId.Abia, GirlId.Lillian, GirlId.Candace, GirlId.Polly
+            ];
+
+            for (var i = 0; i < girlIds.Length; i++)
+            {
+                addGirlDatePhotos(girlIds[i], [(new RelativeId(ModId, i), 0.5f)]);
+            }
+        }
     }
 
-    private void AddPhoto(string name, RelativeId girlId, Action<RelativeId, IEnumerable<(RelativeId, float)>> m_AddGirlDatePhotos)
+    private void OnDestroy()
     {
-        var photoId = new RelativeId(_modId, _photoModCount++);
-        ModInterface.DataMod.AddDataMod(new PhotoDataMod(photoId, Hp2BaseMod.Utility.InsertStyle.append)
-        {
-            BigPhotoCensored = new SpriteInfoTexture(new TextureInfoExternal(Path.Combine(IMAGES_DIR, $"{name}.png"), true)),
-            ThumbnailCensored = new SpriteInfoTexture(new TextureInfoExternal(Path.Combine(IMAGES_DIR, $"{name}_thumb.png"), true))
-        });
+        ModInterface.Events.PreDataMods -= On_PreDataMods;
+        ModInterface.Events.RequestUnlockedPhotos -= On_RequestUnlockedPhotos;
+    }
 
-        if (m_AddGirlDatePhotos != null)
-        {
-            m_AddGirlDatePhotos(girlId, [(photoId, 0.5f)]);
-        }
+    private void On_PreDataMods()
+    {
+        PhotoJson.LoadFromDirectory(PHOTOS_DIR);
     }
 
     // unlock all photos
@@ -83,9 +82,9 @@ internal class Plugin : BaseUnityPlugin
 
         args.UnlockedPhotos ??= new List<PhotoDefinition>();
 
-        for (int i = 0; i < _photoModCount; i++)
+        for (var i = 0; i < PHOTO_COUNT; i++)
         {
-            args.UnlockedPhotos.Add(ModInterface.GameData.GetPhoto(new RelativeId(_modId, i)));
+            args.UnlockedPhotos.Add(ModInterface.GameData.GetPhoto(new RelativeId(ModId, i)));
         }
     }
 }

@@ -1,8 +1,5 @@
 // Hp2BaseMod 2025, By OneSuchKeeper
 
-using System;
-using System.Linq;
-
 namespace Hp2BaseMod;
 
 /// <summary>

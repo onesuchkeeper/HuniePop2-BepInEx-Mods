@@ -1,19 +1,18 @@
 using System;
 using System.Collections.Generic;
 
-namespace Hp2BaseMod.Extension
+namespace Hp2BaseMod.Extension;
+
+public static partial class IEnumerableExtension
 {
-    public static partial class IEnumerableExtension
+    /// <summary>
+    /// Preforms the given action on each element of the IEnumerable
+    /// </summary>
+    public static void ForEach<T>(this IEnumerable<T> source, Action<T> action)
     {
-        /// <summary>
-        /// Preforms the given action on each element of the IEnumerable
-        /// </summary>
-        public static void ForEach<T>(this IEnumerable<T> source, Action<T> action)
+        foreach (var x in source)
         {
-            foreach (var x in source)
-            {
-                action(x);
-            }
+            action(x);
         }
     }
 }

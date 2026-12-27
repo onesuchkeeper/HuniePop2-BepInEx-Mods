@@ -11,7 +11,7 @@ This repository contains the **`Hp2BaseMod`** along with a collection of content
 ## Developer Guides
 
 Documentation for developing mods using `Hp2BaseMod` is included in the project:
-* [**`01-getting-started-and-plugin-base.md`**](doc/Starter Guide/01-getting-started-and-plugin-base.md): Project setup, `Hp2BaseModPlugin`, `[ConfigProperty]`, and `[InteropMethod]`.
+* [**`01-getting-started-and-plugin-base.md`**](doc/Starter Guide/01-getting-started-and-plugin-base.md): Project setup, `Hp2BaseModPlugin`, `Config.Bind`, and `[InteropMethod]`.
 * [**`02-data-modding-and-relative-id.md`**](doc/Starter Guide/02-data-modding-and-relative-id.md): `RelativeId` mapping, runtime ID assignment, and `DataModRegistry`.
 * [**`03-events-and-lifecycle.md`**](doc/Starter Guide/03-events-and-lifecycle.md): Event pipeline, location transitions, store restocking, and style changes.
 * [**`04-expansions-and-scripted-systems.md`**](doc/Starter Guide/04-expansions-and-scripted-systems.md): The `[Expansion]` pattern, `IScriptedAbility`, `IScriptedAilment`, and `Hp2BaseMod.Analyzer`.

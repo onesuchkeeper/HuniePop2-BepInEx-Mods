@@ -530,8 +530,7 @@ public class HpGirlExtractor
                         break;
                     }
 
-                    // TODO: limitToOutfits isn't applied yet, so extras aren't restricted to those outfits.
-                    // For now it's only logged.
+                    // Note: limitToOutfits is currently informational only (logged rather than restricting outfits).
                     if (!string.IsNullOrWhiteSpace(limitToOutfits))
                     {
                         ModInterface.Log.Warning($"{extraName} {limitToOutfits}");

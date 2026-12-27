@@ -12,7 +12,7 @@ namespace ExtraLocations;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.0")]
 [BepInDependency("OSK.BepInEx.Hp2BaseModTweaks", BepInDependency.DependencyFlags.SoftDependency)]
-public class Plugin : BaseUnityPlugin
+public partial class Plugin : Hp2BaseModPlugin
 {
     public static ConfigEntry<string> ConfigDac => _configDac;
     private static ConfigEntry<string> _configDac;
@@ -20,16 +20,21 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<string> ConfigOst => _configOst;
     private static ConfigEntry<string> _configOst;
 
-    public static int ModId => _modId;
-    private static int _modId = -1;
+    public static new int ModId => _instance != null ? ((Hp2BaseModPlugin)_instance).ModId : -1;
+
+    private static Plugin _instance;
 
     private string _rootDir;
     private string _imagesDir;
     private string _locationsDir;
 
-    private void Awake()
+    public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
+
+    protected override void Awake()
     {
-        _modId = ModInterface.GetSourceId(MyPluginInfo.PLUGIN_GUID);
+        _instance = this;
+        base.Awake();
+
         _rootDir = Path.GetDirectoryName(Info.Location) ?? Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
         _imagesDir = Path.Combine(_rootDir, "images");
         _locationsDir = Path.Combine(_rootDir, "Locations");
@@ -42,17 +47,22 @@ public class Plugin : BaseUnityPlugin
             ),
         ]);
 
-        _configDac = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL,
+        _configDac = Config.Bind(CONFIG_GENERAL,
             "DigitalArtCollectionDir",
             Path.Combine(Paths.PluginPath, "..", "..", "Digital Art Collection"),
             "Directory containing the HuniePop 2 Digital Art Collection Dlc");
 
-        _configOst = Config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL,
+        _configOst = Config.Bind(CONFIG_GENERAL,
             "DoubleDateOstDir",
             Path.Combine(Paths.PluginPath, "..", "..", "..", "..", "music", "HuniePop 2 - Double Date OST", "WAV"),
             "Directory containing the HuniePop 2 OST");
 
         ModInterface.Events.PreDataMods += OnPreDataMods;
+    }
+
+    private void OnDestroy()
+    {
+        ModInterface.Events.PreDataMods -= OnPreDataMods;
     }
 
     private void OnPreDataMods()

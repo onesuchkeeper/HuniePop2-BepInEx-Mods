@@ -15,7 +15,7 @@ public class GirlTalkHandler : IGirlTalkHandler
 
     protected ItemDefinition GetBaggageItem(PlayerFileGirl playerFileGirl, IEnumerable<ItemDefinition> except)
     {
-		var pool = playerFileGirl.girlDefinition.baggageItemDefs
+        var pool = playerFileGirl.girlDefinition.baggageItemDefs
             .Except(playerFileGirl.learnedBaggage.Select(x => playerFileGirl.girlDefinition.baggageItemDefs[x]).Concat(except))
             .ToList();
 

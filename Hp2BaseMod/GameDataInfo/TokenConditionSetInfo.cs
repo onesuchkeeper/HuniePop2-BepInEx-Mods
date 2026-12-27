@@ -6,48 +6,47 @@ using System.Linq;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+public class TokenConditionSetInfo : IGameDefinitionInfo<TokenConditionSet>
 {
-    public class TokenConditionSetInfo : IGameDefinitionInfo<TokenConditionSet>
+    public List<IGameDefinitionInfo<TokenCondition>> Conditions;
+
+    /// <summary>
+    /// Constructor
+    /// </summary>
+    public TokenConditionSetInfo() { }
+
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    public TokenConditionSetInfo(TokenConditionSet def)
     {
-        public List<IGameDefinitionInfo<TokenCondition>> Conditions;
+        if (def == null) throw new ArgumentNullException(nameof(def));
 
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public TokenConditionSetInfo() { }
-
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        public TokenConditionSetInfo(TokenConditionSet def)
+        if (def.conditions != null)
         {
-            if (def == null) throw new ArgumentNullException(nameof(def));
+            Conditions = def.conditions
+                .Select(x => (IGameDefinitionInfo<TokenCondition>)new TokenConditionInfo(x))
+                .ToList();
+        }
+    }
 
-            if (def.conditions != null)
-            {
-                Conditions = def.conditions
-                    .Select(x => (IGameDefinitionInfo<TokenCondition>)new TokenConditionInfo(x))
-                    .ToList();
-            }
+    /// <inheritdoc/>
+    public void SetData(ref TokenConditionSet def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
+    {
+        if (def == null)
+        {
+            def = Activator.CreateInstance<TokenConditionSet>();
         }
 
-        /// <inheritdoc/>
-        public void SetData(ref TokenConditionSet def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
-        {
-            if (def == null)
-            {
-                def = Activator.CreateInstance<TokenConditionSet>();
-            }
+        ValidatedSet.SetListValue(ref def.conditions, Conditions, insertStyle, gameDataProvider, assetProvider);
+    }
 
-            ValidatedSet.SetListValue(ref def.conditions, Conditions, insertStyle, gameDataProvider, assetProvider);
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            Conditions?.ForEach(x => x?.RequestInternals(assetProvider));
-        }
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        Conditions?.ForEach(x => x?.RequestInternals(assetProvider));
     }
 }

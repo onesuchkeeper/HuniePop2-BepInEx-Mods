@@ -4,72 +4,71 @@ using System;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+/// <summary>
+/// Serializable information to make a TokenCondition
+/// </summary>
+public class TokenConditionInfo : IGameDefinitionInfo<TokenCondition>
 {
+    public TokenConditionType? Type;
+
+    public TokenConditionTokenType? TokenType;
+
+    public NumberComparisonType? Comparison;
+
+    public string Val;
+
+    public RelativeId? TokenDefinitionID;
+
+    public bool? OppositeGirl;
+
+    public bool? Inverse;
+
     /// <summary>
-    /// Serializable information to make a TokenCondition
+    /// Constructor
     /// </summary>
-    public class TokenConditionInfo : IGameDefinitionInfo<TokenCondition>
+    public TokenConditionInfo() { }
+
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    public TokenConditionInfo(TokenCondition def)
     {
-        public TokenConditionType? Type;
+        if (def == null) throw new ArgumentNullException(nameof(def));
 
-        public TokenConditionTokenType? TokenType;
+        Type = def.type;
+        TokenType = def.tokenType;
+        OppositeGirl = def.oppositeGirl;
+        Comparison = def.comparison;
+        Val = def.val;
+        Inverse = def.inverse;
 
-        public NumberComparisonType? Comparison;
+        TokenDefinitionID = new RelativeId(def.tokenDefinition);
+    }
 
-        public string Val;
-
-        public RelativeId? TokenDefinitionID;
-
-        public bool? OppositeGirl;
-
-        public bool? Inverse;
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public TokenConditionInfo() { }
-
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        public TokenConditionInfo(TokenCondition def)
+    /// <inheritdoc/>
+    public void SetData(ref TokenCondition def, GameDefinitionProvider gameDataProvider, AssetProvider _, InsertStyle insertStyle)
+    {
+        if (def == null)
         {
-            if (def == null) throw new ArgumentNullException(nameof(def));
-
-            Type = def.type;
-            TokenType = def.tokenType;
-            OppositeGirl = def.oppositeGirl;
-            Comparison = def.comparison;
-            Val = def.val;
-            Inverse = def.inverse;
-
-            TokenDefinitionID = new RelativeId(def.tokenDefinition);
+            def = Activator.CreateInstance<TokenCondition>();
         }
 
-        /// <inheritdoc/>
-        public void SetData(ref TokenCondition def, GameDefinitionProvider gameDataProvider, AssetProvider _, InsertStyle insertStyle)
-        {
-            if (def == null)
-            {
-                def = Activator.CreateInstance<TokenCondition>();
-            }
+        ValidatedSet.SetValue(ref def.type, Type);
+        ValidatedSet.SetValue(ref def.tokenType, TokenType);
+        ValidatedSet.SetValue(ref def.oppositeGirl, OppositeGirl);
+        ValidatedSet.SetValue(ref def.comparison, Comparison);
+        ValidatedSet.SetValue(ref def.val, Val, insertStyle);
+        ValidatedSet.SetValue(ref def.inverse, Inverse);
 
-            ValidatedSet.SetValue(ref def.type, Type);
-            ValidatedSet.SetValue(ref def.tokenType, TokenType);
-            ValidatedSet.SetValue(ref def.oppositeGirl, OppositeGirl);
-            ValidatedSet.SetValue(ref def.comparison, Comparison);
-            ValidatedSet.SetValue(ref def.val, Val, insertStyle);
-            ValidatedSet.SetValue(ref def.inverse, Inverse);
+        ValidatedSet.SetValue(ref def.tokenDefinition, gameDataProvider.GetToken(TokenDefinitionID), insertStyle);
+    }
 
-            ValidatedSet.SetValue(ref def.tokenDefinition, gameDataProvider.GetToken(TokenDefinitionID), insertStyle);
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            //noop
-        }
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        //noop
     }
 }

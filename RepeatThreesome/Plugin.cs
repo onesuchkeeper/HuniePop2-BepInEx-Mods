@@ -3,10 +3,10 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
+using Hp2BaseMod.JsonData.Codes;
 using Hp2BaseMod.Utility;
 
 namespace RepeatThreesome;
@@ -14,18 +14,18 @@ namespace RepeatThreesome;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.0")]
 [BepInDependency("OSK.BepInEx.Hp2BaseModTweaks", BepInDependency.DependencyFlags.SoftDependency)]
-internal class Plugin : Hp2BaseModPlugin
+internal partial class Plugin : Hp2BaseModPlugin
 {
     private const string GENERAL_CONFIG_CAT = "general";
 
-    private static string PLUGIN_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
-    private static string IMAGES_DIR = Path.Combine(PLUGIN_DIR, "images");
+    private static readonly string PLUGIN_DIR = Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
+    private static readonly string IMAGES_DIR = Path.Combine(PLUGIN_DIR, "images");
 
     public static ConfigEntry<bool> LoversLocationRequirement => _loversLocationRequirement;
-    public static ConfigEntry<bool> _loversLocationRequirement;
+    private static ConfigEntry<bool> _loversLocationRequirement;
 
     public ConfigEntry<bool> IsBonusRoundNude => _isBonusRoundNude;
-    public ConfigEntry<bool> _isBonusRoundNude;
+    private ConfigEntry<bool> _isBonusRoundNude;
 
     public static new int ModId { get { return ((Hp2BaseModPlugin)_instance).ModId; } }
     private static Plugin _instance;
@@ -54,28 +54,20 @@ internal class Plugin : Hp2BaseModPlugin
         ]);
 
         Constants.Init(ModId);
-
-        ModInterface.DataMod.AddDataMod(new CodeDataMod(Constants.LocalCodeId, InsertStyle.replace)
-        {
-            CodeHash = MD5Utility.Encrypt("OH THE PLACES YOU'LL GO"),
-            CodeType = CodeType.TOGGLE,
-            OnMessage = "Lovers' threesome location requirement off.",
-            OffMessage = "Lovers' threesome location requirement on."
-        });
-
-        ModInterface.DataMod.AddDataMod(new CodeDataMod(Constants.NudeCodeId, InsertStyle.replace)
-        {
-            CodeHash = MD5Utility.Encrypt("BEWBS"),
-            CodeType = CodeType.TOGGLE,
-            OnMessage = "Nudity during bonus rounds on.",
-            OffMessage = "Nudity during bonus rounds off."
-        });
+        CodeJson.LoadFromDirectory(Path.Combine(PLUGIN_DIR, "Codes"));
 
         ModInterface.Events.PreDataMods += On_PreDataMods;
         ModInterface.Events.PuzzleRoundOver += ThreesomeHandler.OnPuzzleRoundOver;
         ModInterface.Events.PostCodeSubmitted += On_PostCodeSubmitted;
         ModInterface.Events.PrePersistenceReset += On_PostPersistenceReset;
-        new Harmony(MyPluginInfo.PLUGIN_GUID).PatchAll();
+    }
+
+    private void OnDestroy()
+    {
+        ModInterface.Events.PreDataMods -= On_PreDataMods;
+        ModInterface.Events.PuzzleRoundOver -= ThreesomeHandler.OnPuzzleRoundOver;
+        ModInterface.Events.PostCodeSubmitted -= On_PostCodeSubmitted;
+        ModInterface.Events.PrePersistenceReset -= On_PostPersistenceReset;
     }
 
     private void On_PostPersistenceReset(SaveData data)

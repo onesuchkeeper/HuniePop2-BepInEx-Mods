@@ -16,6 +16,21 @@ public partial class ExpandedCutsceneManager
     [HarmonyPatch(typeof(CutsceneManager))]
     private static class Patch
     {
+        [HarmonyPatch(nameof(CutsceneManager.StartCutscene))]
+        [HarmonyPrefix]
+        private static bool StartCutscene(CutsceneManager __instance, ref CutsceneDefinition cutsceneDef, ref CutsceneDefinition innerCutsceneDef)
+        {
+            if (__instance.isCutscenePlaying)
+            {
+                return true;
+            }
+
+            var args = ModInterface.Events.NotifyPreCutsceneStart(__instance, cutsceneDef, innerCutsceneDef);
+            cutsceneDef = args.CutsceneDefinition;
+            innerCutsceneDef = args.InnerCutsceneDefinition;
+            return !args.Cancel;
+        }
+
         [HarmonyPatch("NextStep")]
         [HarmonyPrefix]
         private static bool NextStep(CutsceneManager __instance, bool resetSequence = true) => ExpandedCutsceneManager.Get(__instance).NextStep_Prefix(resetSequence);

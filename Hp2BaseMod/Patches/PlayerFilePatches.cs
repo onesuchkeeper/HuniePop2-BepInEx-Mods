@@ -197,6 +197,7 @@ public static class PlayerFilePatches
             }
         }
 
+        ModInterface.Events.NotifyPostFinderSlotsPopulate(playerFile);
         return false;
     }
 

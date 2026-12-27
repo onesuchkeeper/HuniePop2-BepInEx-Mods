@@ -75,6 +75,7 @@ public partial class ExpandedPuzzleStatus
         }
 
         // The deprecated members keep answering for base game code and for mods that still ask. They answer from the puzzle state.
+#pragma warning disable HP001
         [HarmonyPatch(nameof(PuzzleStatus.statusType), MethodType.Getter)]
         [HarmonyPrefix]
         private static bool StatusType(ref PuzzleStatusType __result)
@@ -82,6 +83,7 @@ public partial class ExpandedPuzzleStatus
             __result = (ModInterface.GameState.CurrentState as IPuzzleState)?.ConditionDateType ?? PuzzleStatusType.NORMAL;
             return false;
         }
+#pragma warning restore HP001
 
         [HarmonyPatch(nameof(PuzzleStatus.IsTutorial))]
         [HarmonyPrefix]

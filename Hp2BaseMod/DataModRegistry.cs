@@ -8,9 +8,6 @@ public class DataModRegistry
 {
     #region GameDataMods
 
-    internal IEnumerable<IGameDataMod<IGameState>> GameStateDataMods => _gameStateDataMods;
-    private List<IGameDataMod<IGameState>> _gameStateDataMods = new List<IGameDataMod<IGameState>>();
-
     internal IEnumerable<IGameDataMod<AbilityDefinition>> AbilityDataMods => _abilityDataMods;
     private List<IGameDataMod<AbilityDefinition>> _abilityDataMods = new List<IGameDataMod<AbilityDefinition>>();
 
@@ -65,6 +62,10 @@ public class DataModRegistry
     private Dictionary<RelativeId, IAffection> _affections = new();
     private Dictionary<RelativeId, IItemGiftHandler> _itemGiftHandlers = new();
     private Dictionary<RelativeId, IItemStoreHandler> _itemStoreHandlers = new();
+    private Dictionary<RelativeId, IItemGiveCondition> _itemGiveConditions = new();
+    private Dictionary<RelativeId, IActionBubbleHandler> _actionBubbleHandlers = new();
+    private Dictionary<RelativeId, ITalkTopicHandler> _talkTopicHandlers = new();
+    private Dictionary<RelativeId, IGirlTalkHandler> _girlTalkHandlers = new();
     private List<IExpInfo> _expDisplays = new();
 
     #endregion
@@ -95,7 +96,11 @@ public class DataModRegistry
             _gameStates,
             _puzzleStates,
             _expDisplays,
-            _puzzleTypes);
+            _puzzleTypes,
+            _itemGiveConditions,
+            _actionBubbleHandlers,
+            _talkTopicHandlers,
+            _girlTalkHandlers);
         GameDataModder.Mod(Game.Data, gameDefinitionProvider);
 
         _dlcDataMods = null;
@@ -112,7 +117,6 @@ public class DataModRegistry
         _locationDataMods = null;
         _questionDataMods = null;
         _dialogTriggerDataMods = null;
-        _gameStateDataMods = null;
 
         _dollSpecialEffects = null;
         _puzzleResources = null;
@@ -125,6 +129,10 @@ public class DataModRegistry
         _gameStates = null;
         _puzzleStates = null;
         _puzzleTypes = null;
+        _itemGiveConditions = null;
+        _actionBubbleHandlers = null;
+        _talkTopicHandlers = null;
+        _girlTalkHandlers = null;
 
         GC.Collect();
         return true;
@@ -291,6 +299,56 @@ public class DataModRegistry
             return;
         }
         _itemGiftHandlers[id] = itemGiftHandler;
+    }
+
+    public void AddData(RelativeId id, IItemStoreHandler itemStoreHandler)
+    {
+        if (itemStoreHandler == null)
+        {
+            ModInterface.Log.Error($"Attempted to add {nameof(IItemStoreHandler)} with id {id}, but instance was null.");
+            return;
+        }
+        _itemStoreHandlers[id] = itemStoreHandler;
+    }
+
+    public void AddData(RelativeId id, IItemGiveCondition giveCondition)
+    {
+        if (giveCondition == null)
+        {
+            ModInterface.Log.Error($"Attempted to add {nameof(IItemGiveCondition)} with id {id}, but instance was null.");
+            return;
+        }
+        _itemGiveConditions[id] = giveCondition;
+    }
+
+    public void AddData(RelativeId id, IActionBubbleHandler actionBubbleHandler)
+    {
+        if (actionBubbleHandler == null)
+        {
+            ModInterface.Log.Error($"Attempted to add {nameof(IActionBubbleHandler)} with id {id}, but instance was null.");
+            return;
+        }
+        _actionBubbleHandlers[id] = actionBubbleHandler;
+    }
+
+    public void AddData(RelativeId id, ITalkTopicHandler talkTopicHandler)
+    {
+        if (talkTopicHandler == null)
+        {
+            ModInterface.Log.Error($"Attempted to add {nameof(ITalkTopicHandler)} with id {id}, but instance was null.");
+            return;
+        }
+        _talkTopicHandlers[id] = talkTopicHandler;
+    }
+
+    public void AddData(RelativeId id, IGirlTalkHandler girlTalkHandler)
+    {
+        if (girlTalkHandler == null)
+        {
+            ModInterface.Log.Error($"Attempted to add {nameof(IGirlTalkHandler)} with id {id}, but instance was null.");
+            return;
+        }
+        _girlTalkHandlers[id] = girlTalkHandler;
     }
 
     public void AddData<T>(RelativeId id, IGameStateFactory<T> gameStateFactory)

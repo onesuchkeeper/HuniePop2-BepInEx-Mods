@@ -9,6 +9,7 @@ using Hp2BaseMod;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
+using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.Utility;
 using UnityEngine;
 
@@ -41,11 +42,11 @@ internal partial class Plugin : Hp2BaseModPlugin
     // Folder charm images are cached in after being scaled (see UiPrefabs.GetCharmSprite).
     public static readonly string IMAGES_DIR = Path.Combine(ROOT_DIR, "images");
 
-    /// <summary>Config: if upset hints are shown on single dates. NOTE: not currently read by any code in this mod.</summary>
+    /// <summary>Config: if upset hints are shown on single dates.</summary>
     public static ConfigEntry<bool> ShowSingleUpsetHint => _showSingleUpsetHint;
     private static ConfigEntry<bool> _showSingleUpsetHint;
 
-    /// <summary>Config: if baggage is active on single dates. NOTE: not currently read by any code in this mod.</summary>
+    /// <summary>Config: if baggage is active on single dates.</summary>
     public static ConfigEntry<bool> SingleDateBaggage => _singleDateBaggage;
     private static ConfigEntry<bool> _singleDateBaggage;
 
@@ -78,7 +79,7 @@ internal partial class Plugin : Hp2BaseModPlugin
 
     // Ailments that are never enabled on single dates, mostly because they require switching focus between the two
     // girls, which can't happen with one girl. Other mods can add to this with AddSingleDateDisabledAilment.
-    internal static readonly HashSet<RelativeId> _singleDateDisabledAilments = [
+    internal static readonly HashSet<RelativeId> SINGLE_DATE_DISABLED_AILMENTS = [
         new RelativeId(-1, 28),//Ashley - Commitment Issues - disabled because after 4 turns all matches turn negative
         new RelativeId(-1, 31)//Abia - Self Effacing - disables because doesn't allow gifts at all on single dates
     ];
@@ -102,7 +103,7 @@ internal partial class Plugin : Hp2BaseModPlugin
         _charmAnimationRegistry = new();
         base.Awake();
 
-        _assetBundle = AssetBundle.LoadFromFile(Path.Combine(ROOT_DIR, "singledate_assetbundle")); 
+        _assetBundle = ModAssetCatalog.GetOrLoadBundle(Path.Combine(ROOT_DIR, "singledate_assetbundle")); 
 
         ModInterface.RegisterCredits(_assetBundle.LoadAsset<Sprite>("CreditsLogo"), [
             (
@@ -164,11 +165,29 @@ internal partial class Plugin : Hp2BaseModPlugin
         ModInterface.Events.RequestUnlockedPhotos += ModEventHandles.On_RequestUnlockedPhotos;
         ModInterface.Events.PreDateDollReset += ModEventHandles.On_PreDateDollsRefresh;
         ModInterface.Events.ResolveStatePayload += ModEventHandles.On_ResolveStatePayload;
-        ModInterface.Events.LocationManagerReady += static loc =>
-        {
-            UiPrefabs.InitActionBubbles(loc.actionBubblesWindow);
-            UiPrefabs.InitCutsceneMeeting(loc.cutsceneMeeting);
-        };
+        ModInterface.Events.LocationManagerReady += On_LocationManagerReady;
+    }
+
+    private void OnDestroy()
+    {
+        ModInterface.Events.PreDataMods -= On_PreDataMods;
+        ModInterface.Events.PostDataMods -= On_PostDataMods;
+        ModInterface.Events.PreGameSave -= State.On_PreGameSave;
+        ModInterface.Events.PostPersistenceReset -= State.On_PostPersistenceReset;
+        ModInterface.Events.SaveFileReset -= State.On_SaveFileReset;
+        ModInterface.Events.PuzzleRoundOver -= ModEventHandles.On_PuzzleRoundOver;
+        ModInterface.Events.FinderSlotsPopulate -= ModEventHandles.On_FinderSlotsPopulate;
+        ModInterface.Events.DateLocationSelected -= ModEventHandles.On_DateLocationSelected;
+        ModInterface.Events.RequestUnlockedPhotos -= ModEventHandles.On_RequestUnlockedPhotos;
+        ModInterface.Events.PreDateDollReset -= ModEventHandles.On_PreDateDollsRefresh;
+        ModInterface.Events.ResolveStatePayload -= ModEventHandles.On_ResolveStatePayload;
+        ModInterface.Events.LocationManagerReady -= On_LocationManagerReady;
+    }
+
+    private static void On_LocationManagerReady(LocationManager loc)
+    {
+        UiPrefabs.InitActionBubbles(loc.actionBubblesWindow);
+        UiPrefabs.InitCutsceneMeeting(loc.cutsceneMeeting);
     }
 
     /// <summary>
@@ -178,7 +197,7 @@ internal partial class Plugin : Hp2BaseModPlugin
     /// <param name="ailmentId">The id of the ailment to disable on single dates.</param>
     [InteropMethod]
     public static void AddSingleDateDisabledAilment(RelativeId ailmentId)
-        => _singleDateDisabledAilments.Add(ailmentId);
+        => SINGLE_DATE_DISABLED_AILMENTS.Add(ailmentId);
 
     /// <summary>
     /// Interop: adds sex photos for a girl. When the sex date occurs, one of the girl's photos is shown, preferring ones
@@ -216,23 +235,21 @@ internal partial class Plugin : Hp2BaseModPlugin
 
     /// <summary>
     /// Interop: sets the cutscene that plays when a single date succeeds and the girl levels up to attracted.
-/// NOTE: the value is stored in <see cref="SingleDateGirl.CutsceneSuccessAttracted"/> but nothing reads it yet.
     /// </summary>
     /// <param name="girlId">The girl the cutscene is for.</param>
-    /// <param name="CutsceneId">The id of the cutscene.</param>
+    /// <param name="cutsceneId">The id of the cutscene.</param>
     [InteropMethod]
-    public static void SetCutsceneSuccessAttracted(RelativeId girlId, RelativeId CutsceneId)
-        => _instance._singleDateGirls.GetOrNew(girlId).CutsceneSuccessAttracted = CutsceneId;
+    public static void SetCutsceneSuccessAttracted(RelativeId girlId, RelativeId cutsceneId)
+        => _instance._singleDateGirls.GetOrNew(girlId).CutsceneSuccessAttracted = cutsceneId;
 
     /// <summary>
     /// Interop: sets the cutscene that plays when the sex date (bonus round) succeeds.
-    /// NOTE: the value is stored in <see cref="SingleDateGirl.CutsceneSuccessBonus"/> but nothing reads it yet.
     /// </summary>
     /// <param name="girlId">The girl the cutscene is for.</param>
-    /// <param name="CutsceneId">The id of the cutscene.</param>
+    /// <param name="cutsceneId">The id of the cutscene.</param>
     [InteropMethod]
-    public static void SetBonusRoundSuccessCutscene(RelativeId girlId, RelativeId CutsceneId)
-        => _instance._singleDateGirls.GetOrNew(girlId).CutsceneSuccessBonus = CutsceneId;
+    public static void SetBonusRoundSuccessCutscene(RelativeId girlId, RelativeId cutsceneId)
+        => _instance._singleDateGirls.GetOrNew(girlId).CutsceneSuccessBonus = cutsceneId;
 
     /// <summary>
     /// Interop: swaps all of the single date configuration of two girls with each other. Intended for randomizer mods

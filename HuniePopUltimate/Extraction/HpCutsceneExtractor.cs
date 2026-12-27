@@ -302,7 +302,7 @@ public class HpCutsceneExtractor
                 stepMods = [CutsceneStepUtility.MakeDollMoveInfo(DollPositionType.HIDDEN).TargetOrientation( DollOrientationType.RIGHT)];
                 return true;
             }
-            case 7:  ModInterface.Log.Warning("\"insert scene\" dialog step unimplemented"); break;
+            case 7: ModInterface.Log.Warning("\"insert scene\" dialog step unimplemented"); break;
             case 8: // wait
             {
                 if (dialogSceneStep.TryGetValue("waitTime", out int waitTime))
@@ -316,7 +316,7 @@ public class HpCutsceneExtractor
                 }
                 break;
             }
-            case 9:  ModInterface.Log.Warning("\"set next location\" dialog step unimplemented"); break;
+            case 9: ModInterface.Log.Warning("\"set next location\" dialog step unimplemented"); break;
             case 10: // set met status
             {
                 if (dialogSceneStep.TryGetValue("girlDefinition", out OrderedDictionary girlDefinition)

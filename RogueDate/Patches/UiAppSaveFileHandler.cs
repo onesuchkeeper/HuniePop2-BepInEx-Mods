@@ -1,5 +1,4 @@
 using Hp2BaseMod;
-using Hp2BaseMod.Extension;
 using RogueDate.Ids;
 
 namespace RogueDate;

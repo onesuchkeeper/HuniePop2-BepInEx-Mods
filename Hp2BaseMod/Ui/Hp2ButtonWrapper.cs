@@ -7,87 +7,86 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Hp2BaseMod.Ui
+namespace Hp2BaseMod.Ui;
+
+public class Hp2ButtonWrapper
 {
-    public class Hp2ButtonWrapper
+    private readonly static FieldInfo f_overTransitions = AccessTools.Field(typeof(ButtonBehavior), "_overTransitions");
+    private readonly static FieldInfo f_downTransitions = AccessTools.Field(typeof(ButtonBehavior), "_downTransitions");
+    private readonly static FieldInfo f_disableTransitions = AccessTools.Field(typeof(ButtonBehavior), "_disableTransitions");
+
+    public GameObject GameObject => _gameObject;
+    private readonly GameObject _gameObject;
+
+    public ButtonBehavior ButtonBehavior => _buttonBehavior;
+    private readonly ButtonBehavior _buttonBehavior;
+
+    public CanvasRenderer CanvasRenderer => _canvasRenderer;
+    private readonly CanvasRenderer _canvasRenderer;
+
+    public RectTransform RectTransform => _rectTransform;
+    private readonly RectTransform _rectTransform;
+
+    public Image Image => _image;
+    private readonly Image _image;
+
+    public Hp2ButtonWrapper(GameObject gameObject,
+                            CanvasRenderer canvasRenderer,
+                            RectTransform rectTransform,
+                            Image image,
+                            ButtonBehavior buttonBehavior)
     {
-        private readonly static FieldInfo f_overTransitions = AccessTools.Field(typeof(ButtonBehavior), "_overTransitions");
-        private readonly static FieldInfo f_downTransitions = AccessTools.Field(typeof(ButtonBehavior), "_downTransitions");
-        private readonly static FieldInfo f_disableTransitions = AccessTools.Field(typeof(ButtonBehavior), "_disableTransitions");
+        _gameObject = gameObject ?? throw new ArgumentNullException(nameof(gameObject));
+        _canvasRenderer = canvasRenderer ?? throw new ArgumentNullException(nameof(canvasRenderer));
+        _rectTransform = rectTransform ?? throw new ArgumentNullException(nameof(rectTransform));
+        _image = image ?? throw new ArgumentNullException(nameof(image));
+        _buttonBehavior = buttonBehavior ?? throw new ArgumentNullException(nameof(buttonBehavior));
+    }
 
-        public GameObject GameObject => _gameObject;
-        private readonly GameObject _gameObject;
+    public void Destroy()
+    {
+        _gameObject.transform.SetParent(null);
+        GameObject.Destroy(_gameObject);
+    }
 
-        public ButtonBehavior ButtonBehavior => _buttonBehavior;
-        private readonly ButtonBehavior _buttonBehavior;
+    public static Hp2ButtonWrapper MakeCellphoneButton(string name, Sprite sprite, Sprite sprite_over, AudioKlip pressedSfx)
+    {
+        var gameObject = new GameObject(name);
+        var canvasRenderer = gameObject.AddComponent<CanvasRenderer>();
+        var rectTransform = gameObject.AddComponent<RectTransform>();
+        var image = gameObject.AddComponent<Image>();
 
-        public CanvasRenderer CanvasRenderer => _canvasRenderer;
-        private readonly CanvasRenderer _canvasRenderer;
+        image.sprite = sprite;
+        image.SetNativeSize();
 
-        public RectTransform RectTransform => _rectTransform;
-        private readonly RectTransform _rectTransform;
+        var buttonBehavior = gameObject.AddComponent<ButtonBehavior>();
 
-        public Image Image => _image;
-        private readonly Image _image;
+        buttonBehavior.pressedSfx = pressedSfx;
 
-        public Hp2ButtonWrapper(GameObject gameObject,
-                                CanvasRenderer canvasRenderer,
-                                RectTransform rectTransform,
-                                Image image,
-                                ButtonBehavior buttonBehavior)
+        var overTransitions = f_overTransitions.GetValue(buttonBehavior) as List<ButtonStateTransition>;
+        overTransitions.Add(new ButtonStateTransition(new ButtonStateTransitionDef()
         {
-            _gameObject = gameObject ?? throw new ArgumentNullException(nameof(gameObject));
-            _canvasRenderer = canvasRenderer ?? throw new ArgumentNullException(nameof(canvasRenderer));
-            _rectTransform = rectTransform ?? throw new ArgumentNullException(nameof(rectTransform));
-            _image = image ?? throw new ArgumentNullException(nameof(image));
-            _buttonBehavior = buttonBehavior ?? throw new ArgumentNullException(nameof(buttonBehavior));
-        }
+            type = ButtonStateTransitionType.SPRITE,
+            sprite = sprite_over,
+            imageTarget = image
+        }, buttonBehavior));
 
-        public void Destroy()
+        var downTransitions = f_downTransitions.GetValue(buttonBehavior) as List<ButtonStateTransition>;
+        downTransitions.Add(new ButtonStateTransition(new ButtonStateTransitionDef()
         {
-            _gameObject.transform.SetParent(null);
-            GameObject.Destroy(_gameObject);
-        }
+            type = ButtonStateTransitionType.SCALE,
+            val = 0.88f,
+            rectTransformTarget = rectTransform
+        }, buttonBehavior));
 
-        public static Hp2ButtonWrapper MakeCellphoneButton(string name, Sprite sprite, Sprite sprite_over, AudioKlip pressedSfx)
+        var disableTransitions = f_disableTransitions.GetValue(buttonBehavior) as List<ButtonStateTransition>;
+        disableTransitions.Add(new ButtonStateTransition(new ButtonStateTransitionDef()
         {
-            var gameObject = new GameObject(name);
-            var canvasRenderer = gameObject.AddComponent<CanvasRenderer>();
-            var rectTransform = gameObject.AddComponent<RectTransform>();
-            var image = gameObject.AddComponent<Image>();
+            type = ButtonStateTransitionType.ALPHA,
+            val = 0.25f,
+            imageTarget = image
+        }, buttonBehavior));
 
-            image.sprite = sprite;
-            image.SetNativeSize();
-
-            var buttonBehavior = gameObject.AddComponent<ButtonBehavior>();
-
-            buttonBehavior.pressedSfx = pressedSfx;
-
-            var overTransitions = f_overTransitions.GetValue(buttonBehavior) as List<ButtonStateTransition>;
-            overTransitions.Add(new ButtonStateTransition(new ButtonStateTransitionDef()
-            {
-                type = ButtonStateTransitionType.SPRITE,
-                sprite = sprite_over,
-                imageTarget = image
-            }, buttonBehavior));
-
-            var downTransitions = f_downTransitions.GetValue(buttonBehavior) as List<ButtonStateTransition>;
-            downTransitions.Add(new ButtonStateTransition(new ButtonStateTransitionDef()
-            {
-                type = ButtonStateTransitionType.SCALE,
-                val = 0.88f,
-                rectTransformTarget = rectTransform
-            }, buttonBehavior));
-
-            var disableTransitions = f_disableTransitions.GetValue(buttonBehavior) as List<ButtonStateTransition>;
-            disableTransitions.Add(new ButtonStateTransition(new ButtonStateTransitionDef()
-            {
-                type = ButtonStateTransitionType.ALPHA,
-                val = 0.25f,
-                imageTarget = image
-            }, buttonBehavior));
-
-            return new Hp2ButtonWrapper(gameObject, canvasRenderer, rectTransform, image, buttonBehavior);
-        }
+        return new Hp2ButtonWrapper(gameObject, canvasRenderer, rectTransform, image, buttonBehavior);
     }
 }

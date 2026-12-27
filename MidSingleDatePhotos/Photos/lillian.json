@@ -1,0 +1,20 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.MidRelationshipPhotos"
+  },
+  "Data": {
+    "Id": "0.9",
+    "InsertStyle": "append",
+    "LoadPriority": 0,
+    "BigPhotoCensored": {
+      "Path": "../images/lillian.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    },
+    "ThumbnailCensored": {
+      "Path": "../images/lillian_thumb.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    }
+  }
+}

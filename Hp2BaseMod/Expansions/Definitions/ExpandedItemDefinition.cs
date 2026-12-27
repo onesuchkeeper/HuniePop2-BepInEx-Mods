@@ -21,6 +21,7 @@ public partial class ExpandedItemDefinition
     public IAffection Affection;
     public IItemGiftHandler GiftHandler;
     public IItemStoreHandler StoreHandler;
+    public IItemGiveCondition GiveCondition;
 
     /// <summary>
     /// Custom category prefix (e.g. "Smoothie", "Food", "Shoe").

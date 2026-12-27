@@ -4,59 +4,58 @@ using System;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
-namespace Hp2BaseMod.GameDataInfo
+namespace Hp2BaseMod.GameDataInfo;
+
+/// <summary>
+/// Serializable information to make a GirlCondition
+/// </summary>
+public class GirlConditionInfo : IGameDefinitionInfo<GirlCondition>
 {
+    public GirlConditionType? Type;
+
+    public RelativeId? AilmentDefinitionID;
+
+    public bool? OtherGirl;
+
+    public bool? Inverse;
+
     /// <summary>
-    /// Serializable information to make a GirlCondition
+    /// Constructor
     /// </summary>
-    public class GirlConditionInfo : IGameDefinitionInfo<GirlCondition>
+    public GirlConditionInfo() { }
+
+    /// <summary>
+    /// Constructor from a definition instance.
+    /// </summary>
+    /// <param name="def">The definition.</param>
+    public GirlConditionInfo(GirlCondition def)
     {
-        public GirlConditionType? Type;
+        if (def == null) return;
 
-        public RelativeId? AilmentDefinitionID;
+        Type = def.type;
+        OtherGirl = def.otherGirl;
+        Inverse = def.inverse;
 
-        public bool? OtherGirl;
+        AilmentDefinitionID = new RelativeId(def.ailmentDefinition);
+    }
 
-        public bool? Inverse;
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        public GirlConditionInfo() { }
-
-        /// <summary>
-        /// Constructor from a definition instance.
-        /// </summary>
-        /// <param name="def">The definition.</param>
-        public GirlConditionInfo(GirlCondition def)
+    /// <inheritdoc/>
+    public void SetData(ref GirlCondition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
+    {
+        if (def == null)
         {
-            if (def == null) return;
-
-            Type = def.type;
-            OtherGirl = def.otherGirl;
-            Inverse = def.inverse;
-
-            AilmentDefinitionID = new RelativeId(def.ailmentDefinition);
+            def = Activator.CreateInstance<GirlCondition>();
         }
 
-        /// <inheritdoc/>
-        public void SetData(ref GirlCondition def, GameDefinitionProvider gameDataProvider, AssetProvider assetProvider, InsertStyle insertStyle)
-        {
-            if (def == null)
-            {
-                def = Activator.CreateInstance<GirlCondition>();
-            }
+        ValidatedSet.SetValue(ref def.type, Type);
+        ValidatedSet.SetValue(ref def.inverse, Inverse);
 
-            ValidatedSet.SetValue(ref def.type, Type);
-            ValidatedSet.SetValue(ref def.inverse, Inverse);
+        ValidatedSet.SetValue(ref def.ailmentDefinition, gameDataProvider.GetAilment(AilmentDefinitionID), insertStyle);
+    }
 
-            ValidatedSet.SetValue(ref def.ailmentDefinition, gameDataProvider.GetAilment(AilmentDefinitionID), insertStyle);
-        }
-
-        /// <inheritdoc/>
-        public void RequestInternals(AssetProvider assetProvider)
-        {
-            //noop
-        }
+    /// <inheritdoc/>
+    public void RequestInternals(AssetProvider assetProvider)
+    {
+        //noop
     }
 }

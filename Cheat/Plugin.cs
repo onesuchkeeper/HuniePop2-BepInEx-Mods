@@ -53,6 +53,9 @@ public partial class Plugin : Hp2BaseModPlugin
     public static ConfigEntry<bool> TalkStamina => _talkStamina;
     private static ConfigEntry<bool> _talkStamina;
 
+    public static ConfigEntry<bool> EnableDebugLogging => _enableDebugLogging;
+    private static ConfigEntry<bool> _enableDebugLogging;
+
     public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
 
     protected override void Awake()
@@ -75,8 +78,9 @@ public partial class Plugin : Hp2BaseModPlugin
         _bonusRoundAffection = Config.Bind(GENERAL_CONFIG_CAT, nameof(BonusRoundAffection), 0, "If true during bonus rounds every token match earns additional affection.");
 
         _talkStamina = Config.Bind(GENERAL_CONFIG_CAT, nameof(TalkStamina), false, "If true talking will set stamina to max.");
+        _enableDebugLogging = Config.Bind(GENERAL_CONFIG_CAT, nameof(EnableDebugLogging), false, "If true enables ModInterface debug logging.");
 
-        ModInterface.Log.ShowDebug = true;
+        ModInterface.Log.ShowDebug = _enableDebugLogging.Value;
         ModInterface.Events.PreLoadPlayerFile += On_PreLoadPlayerFile;
 
         // Register custom scripted cheat ailment
@@ -90,6 +94,13 @@ public partial class Plugin : Hp2BaseModPlugin
         ModInterface.Events.PreTalkWith += On_PreTalkWith;
     }
 
+    private void OnDestroy()
+    {
+        ModInterface.Events.PreLoadPlayerFile -= On_PreLoadPlayerFile;
+        ModInterface.Events.PrePuzzleStart -= On_PrePuzzleStart;
+        ModInterface.Events.PreTalkWith -= On_PreTalkWith;
+    }
+
     private void On_PrePuzzleStart(UiPuzzleGrid _)
         => Game.Session.Ailment.GetExpansion().AddGlobal(CheatAilmentId);
 
@@ -101,11 +112,6 @@ public partial class Plugin : Hp2BaseModPlugin
             if (status.girlStatusLeft != null) status.girlStatusLeft.stamina = 6;
             if (status.girlStatusRight != null) status.girlStatusRight.stamina = 6;
         }
-    }
-
-    [InteropMethod]
-    private void Test()
-    {
     }
 
     private void On_PreLoadPlayerFile(PlayerFile file)

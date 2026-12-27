@@ -4,7 +4,6 @@ using System.Linq;
 using DG.Tweening;
 using HarmonyLib;
 using Hp2BaseMod.Extension;
-using UnityEngine;
 
 namespace Hp2BaseMod;
 
@@ -180,7 +179,7 @@ public partial class ExpandedHubManager
                 // Outer space with the boss pair is the boss DATE (a date location, so the Puzzle state), also when repeating it.
                 // The volcano is the story scene that leads up to it: a special location, so the Special state. Its bundles send
                 // the player on to outer space, which changes to the Puzzle state on that arrival.
-                var isBossDate =  Game.Persistence.playerFile.storyProgress >= 10;
+                var isBossDate = Game.Persistence.playerFile.storyProgress >= 10;
                 var targetLoc = isBossDate ? _core.spaceLocationDefinition : _core.volcanoLocationDefinition;
                 var targetPair = isBossDate ? Game.Session.Puzzle.bossGirlPairDefinition : null;
 

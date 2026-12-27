@@ -49,6 +49,9 @@ public abstract class ActionBubblesUiHandler : UiHandler
 
     /// <summary>Called after <see cref="UiWindowActionBubbles"/> OnActionBubbleExit.</summary>
     public virtual void ActionBubbleExit(UiWindowActionBubbles window, UiActionBubble actionBubble) { }
+
+    /// <summary>Called before <see cref="UiWindowActionBubbles"/> OnActionBubblePressed.</summary>
+    public virtual void ActionBubblePressed(ActionBubbleEventArgs args) { }
 }
 
 /// <summary>

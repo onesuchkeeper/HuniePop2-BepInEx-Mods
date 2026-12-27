@@ -5,7 +5,6 @@ using System.Linq;
 using DataLoader.Cutscenes.Registry;
 using DataLoader.Ui;
 using Hp2BaseMod;
-using Hp2BaseMod.JsonData.Common;
 using Hp2BaseMod.ModGameData;
 using UnityEngine;
 using UnityEngine.UI;

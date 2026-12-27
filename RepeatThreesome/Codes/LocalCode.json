@@ -1,0 +1,14 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.RepeatThreesome"
+  },
+  "Data": {
+    "Id": "0.0",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CodeType": "TOGGLE",
+    "CodeHash": "EA29B6A7A0AB1F669743E6C792F930F7",
+    "OnMessage": "Lovers' threesome location requirement off.",
+    "OffMessage": "Lovers' threesome location requirement on."
+  }
+}

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using HarmonyLib;
 using Hp2BaseMod;
 using UnityEngine;
 
@@ -8,18 +7,26 @@ namespace ExtraPairs.Cutscenes;
 /// <summary>
 /// Runtime cutscene hooks for Tiffany x Audrey (cutscene data itself is loaded from JSON).
 /// </summary>
-[HarmonyPatch]
 internal static class TiffanyAudreyCutscenes
 {
+    public static void Initialize()
+    {
+        ModInterface.Events.PreCutsceneStart += OnPreCutsceneStart;
+    }
+
+    public static void Cleanup()
+    {
+        ModInterface.Events.PreCutsceneStart -= OnPreCutsceneStart;
+    }
+
     /// <summary>
     /// Strips leading doll-move steps from Sim.Meeting for Tiffany x Audrey so the screen starts empty,
     /// allowing Tiffany to enter, speak, and then Audrey to enter.
     /// </summary>
-    [HarmonyPatch(typeof(CutsceneManager), nameof(CutsceneManager.StartCutscene))]
-    [HarmonyPrefix]
-    private static void StartCutscene_Prefix(CutsceneManager __instance, ref CutsceneDefinition cutsceneDef)
+    private static void OnPreCutsceneStart(ModEvents.CutsceneStartArgs args)
     {
-        if (__instance.isCutscenePlaying || cutsceneDef == null)
+        var cutsceneDef = args?.CutsceneDefinition;
+        if (cutsceneDef == null)
         {
             return;
         }
@@ -77,6 +84,6 @@ internal static class TiffanyAudreyCutscenes
         var transient = ScriptableObject.CreateInstance<CutsceneDefinition>();
         transient.cleanUpType = cutsceneDef.cleanUpType;
         transient.steps = filteredSteps;
-        cutsceneDef = transient;
+        args.CutsceneDefinition = transient;
     }
 }

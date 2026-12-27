@@ -89,7 +89,7 @@ public static class UiPrefabs
 
     internal static void Init()
     {
-        var bundlePath = Path.Combine(Plugin.RootDir, "hp2basemodtweaks_assetbundle");
+        var bundlePath = Path.Combine(Plugin.ROOT_DIR, "hp2basemodtweaks_assetbundle");
         if (!File.Exists(bundlePath))
         {
             ModInterface.Log.Warning($"Hp2BaseModTweaks asset bundle not found at {bundlePath}");

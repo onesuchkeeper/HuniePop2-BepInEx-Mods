@@ -8,7 +8,6 @@ using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace DataLoader.Editors.Ui;
 

@@ -1,10 +1,10 @@
-# Roslyn Analyzer Diagnostics (HP001–HP019) & Deprecations Reference
+# Roslyn Analyzer Diagnostics (HP001–HP025) & Deprecations Reference
 
-`Hp2BaseMod.Analyzer` is a Roslyn `IIncrementalGenerator` that enforces `Hp2BaseMod` architectural rules at compile time, generates boilerplate for `[Expansion]`, `[UiHandler]`, and `[InteropMethod]`, and flags usage of deprecated, overwritten, or repurposed base-game (`Assembly-CSharp`) members.
+`Hp2BaseMod.Analyzer` is a Roslyn `IIncrementalGenerator` that enforces `Hp2BaseMod` architectural rules at compile time, generates boilerplate for `[Expansion]`, `[UiHandler]`, `[DataMod]`, and `[InteropMethod]`, and flags usage of deprecated, overwritten, or repurposed base-game (`Assembly-CSharp`) members.
 
 ---
 
-## 1. Diagnostic Codes (`HP001`–`HP019`)
+## 1. Diagnostic Codes (`HP001`–`HP025`)
 
 Note: Codes `HP007`, `HP008`, and `HP011` are not defined in `DiagnosticStrings.cs`.
 
@@ -43,6 +43,17 @@ Note: Codes `HP007`, `HP008`, and `HP011` are not defined in `DiagnosticStrings.
 | **HP017** | `[UiHandler(typeof(BaseType))]` class is not declared `partial` | Add `partial` so backing member wrappers and the session factory can be generated |
 | **HP018** | `[UiHandler]` class does not inherit from a handler base class with a matching `UiHandlerPool<>` property on `UiHandlerRegistry` | Inherit from one of the 32 base classes registered in `ModInterface.Ui` |
 | **HP019** | `Hp2BaseModPlugin` subclass in an assembly containing `[UiHandler]` classes is not declared `partial` | Add `partial` to the plugin class so `RegisterUiHandlers()` can be generated |
+
+### `[DataMod]` Diagnostics
+
+| Code | Trigger | Resolution |
+| :--- | :--- | :--- |
+| **HP020** | `[DataMod(typeof(TargetType))]` targets a type not registered as a `GameData` definition type in `Hp2BaseMod.DataModRegistry` | Pass a supported `GameData` definition type (e.g., `CutsceneDefinition`, `ItemDefinition`, `GirlDefinition`) |
+| **HP021** | `[DataMod]` class does not implement the required data mod interface (`IGameDataMod<T>`, `IGirlDataMod`, `IGirlPairDataMod`, or `IFavQuestionDataMod`) | Implement the matching interface for the target definition type |
+| **HP022** | `[DataMod]` class lacks an accessible parameterless constructor | Add a `public` or `internal` parameterless constructor so `RegisterDataMods()` can instantiate it |
+| **HP023** | `[DataMod]` class is declared `abstract` | Remove `abstract` or apply `[DataMod]` to concrete subclasses instead |
+| **HP024** | `[DataMod]` class is inaccessible from the `Hp2BaseModPlugin` subclass (e.g., `private` nested class) | Make the `[DataMod]` class `public` or `internal` |
+| **HP025** | `Hp2BaseModPlugin` subclass in an assembly containing `[DataMod]` classes is not declared `partial` | Add `partial` to the plugin class so `RegisterDataMods()` can be generated |
 
 ---
 

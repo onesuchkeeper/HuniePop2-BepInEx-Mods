@@ -149,7 +149,7 @@ public sealed class SingleDatePuzzleState : SingleDateRules
         grid.SuppressStaminaCost = suppressed;
         grid.SuppressStaminaWarning = suppressed;
         grid.SuppressExhaustionWarning = suppressed;
-        grid.SuppressUpsetWarning = suppressed;
+        grid.SuppressUpsetWarning = suppressed && !Plugin.ShowSingleUpsetHint.Value;
     }
 
     /// <summary>Stamina tokens can't be matched for the girl, there is no stamina to give her.</summary>
@@ -198,8 +198,15 @@ public sealed class SingleDatePuzzleState : SingleDateRules
     /// </summary>
     private void On_PreAilmentEnable(AilmentTriggerArgs.PreAilmentEnable args)
     {
+        if (!Plugin.SingleDateBaggage.Value && args.Ailment.definition.itemDefinition != null)
+        {
+            ModInterface.Log.Message($"Preventing baggage ailment {args.Ailment.definition.ModId()} \"{args.Ailment.definition.name}\" (SingleDateBaggage is disabled)");
+            args.Cancel = true;
+            return;
+        }
+
         var id = args.Ailment.definition.ModId();
-        if (!Plugin._singleDateDisabledAilments.Contains(id)) return;
+        if (!Plugin.SINGLE_DATE_DISABLED_AILMENTS.Contains(id)) return;
 
         ModInterface.Log.Message($"Preventing ailment {id} \"{args.Ailment.definition.name}\" from being enabled during single date");
         args.Cancel = true;
@@ -238,7 +245,21 @@ public sealed class SingleDatePuzzleState : SingleDateRules
         }
 
         var pairFile = Game.Persistence.playerFile.GetPlayerFileGirlPair(pair);
-        if (pairFile == null || pairFile.relationshipType != GirlPairRelationshipType.ATTRACTED) return;
+        if (pairFile == null || pairFile.relationshipType != GirlPairRelationshipType.ATTRACTED)
+        {
+            if (pairFile != null
+                && pairFile.relationshipType == GirlPairRelationshipType.COMPATIBLE
+                && args.LevelUpType == PuzzleRoundOverArgs.CutsceneType.CompatToAttract)
+            {
+                var compatGirlId = ModInterface.Data.GetDataId(GameDataType.Girl, pair.girlDefinitionTwo.id);
+                if (Plugin.TryGetSingleDateGirl(compatGirlId, out var compatSingleGirl)
+                    && compatSingleGirl.CutsceneSuccessAttracted != RelativeId.Default)
+                {
+                    args.RoundOverCutscene = ModInterface.GameData.GetCutscene(compatSingleGirl.CutsceneSuccessAttracted);
+                }
+            }
+            return;
+        }
 
         if (Setup?.SandboxMode == true)
         {
@@ -285,6 +306,13 @@ public sealed class SingleDatePuzzleState : SingleDateRules
             args.LevelUpType = PuzzleRoundOverArgs.CutsceneType.AttractToLovers;
             // The date is over once the bonus round has been played, not before.
             args.IsGameOver = Game.Session.Puzzle.puzzleStatus.bonusRound;
+
+            if (args.IsGameOver
+                && Plugin.TryGetSingleDateGirl(girlId, out var bonusSingleGirl)
+                && bonusSingleGirl.CutsceneSuccessBonus != RelativeId.Default)
+            {
+                args.RoundOverCutscene = ModInterface.GameData.GetCutscene(bonusSingleGirl.CutsceneSuccessBonus);
+            }
             return;
         }
 

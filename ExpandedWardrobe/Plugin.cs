@@ -12,7 +12,7 @@ namespace ExpandedWardrobe;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.0")]
 [BepInDependency("OSK.BepInEx.Hp2BaseModTweaks", BepInDependency.DependencyFlags.SoftDependency)]
-internal class Plugin : BaseUnityPlugin
+internal partial class Plugin : Hp2BaseModPlugin
 {
     private const string CONFIG_CAT_STYLES = "styles";
 
@@ -64,17 +64,22 @@ internal class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> UnlockAll => _unlockAll;
     private static ConfigEntry<bool> _unlockAll;
 
-    public static int ModId => _modId;
-    private static int _modId = -1;
+    public static new int ModId => _instance != null ? ((Hp2BaseModPlugin)_instance).ModId : -1;
+
+    private static Plugin _instance;
 
     private string _rootDir;
     private string _imagesDir;
     private string _girlsDir;
     private List<(ConfigEntry<bool> toggle, string fileName)> _girlStyleFiles;
 
-    private void Awake()
+    public Plugin() : base(MyPluginInfo.PLUGIN_GUID) { }
+
+    protected override void Awake()
     {
-        _modId = ModInterface.GetSourceId(MyPluginInfo.PLUGIN_GUID);
+        _instance = this;
+        base.Awake();
+
         _rootDir = Path.GetDirectoryName(Info.Location) ?? Path.Combine(Paths.PluginPath, MyPluginInfo.PLUGIN_NAME);
         _imagesDir = Path.Combine(_rootDir, "images");
         _girlsDir = Path.Combine(_rootDir, "Girls");
@@ -133,6 +138,12 @@ internal class Plugin : BaseUnityPlugin
         ModInterface.Events.PreLoadPlayerFile += On_PreLoadPlayerFile;
     }
 
+    private void OnDestroy()
+    {
+        ModInterface.Events.PreDataMods -= OnPreDataMods;
+        ModInterface.Events.PreLoadPlayerFile -= On_PreLoadPlayerFile;
+    }
+
     private void OnPreDataMods()
     {
         foreach (var (toggle, fileName) in _girlStyleFiles)
@@ -153,12 +164,12 @@ internal class Plugin : BaseUnityPlugin
             {
                 var expansion = fileGirl.girlDefinition.GetExpansion();
 
-                foreach (var outfitId in expansion.OutfitLookup.Ids.Where(x => x.SourceId == _modId))
+                foreach (var outfitId in expansion.OutfitLookup.Ids.Where(x => x.SourceId == ModId))
                 {
                     fileGirl.UnlockOutfit(expansion.OutfitLookup[outfitId]);
                 }
 
-                foreach (var hairstyleId in expansion.HairstyleLookup.Ids.Where(x => x.SourceId == _modId))
+                foreach (var hairstyleId in expansion.HairstyleLookup.Ids.Where(x => x.SourceId == ModId))
                 {
                     fileGirl.UnlockHairstyle(expansion.HairstyleLookup[hairstyleId]);
                 }

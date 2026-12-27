@@ -1,0 +1,15 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.Hp2BaseModTweaks"
+  },
+  "Data": {
+    "Id": "0.2",
+    "InsertStyle": "replace",
+    "LoadPriority": 0,
+    "CodeType": "TOGGLE",
+    "CodeHash": "86CEC4C9FFCA802FFD144BDC0B3359FD",
+    "CodeRaw": "STAY FOCUSED",
+    "OnMessage": "The game will continue running while unfocused.",
+    "OffMessage": "The game will pause when unfocused."
+  }
+}

@@ -5,6 +5,7 @@ using Hp2BaseMod.Utility;
 
 namespace Hp2BaseModTweaks;
 
+[DataMod(typeof(CutsceneDefinition))]
 internal class PostGameCutsceneMod : IGameDataMod<CutsceneDefinition>
 {
     private static readonly string _itemNotifierWindow = "ItemNotifierWindow";

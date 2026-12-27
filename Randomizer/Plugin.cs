@@ -81,20 +81,29 @@ public partial class Plugin : Hp2BaseModPlugin
         ModInterface.AddCommand(new SetSeedCommand());
 
 
-        if (Plugin.IncludeKyu.Value)
+        if (IncludeKyu.Value)
         {
             _swapHandlers.Add(GirlId.Kyu, (a, b) => RandomizeUtil.SwapKyu(a, b, SwappedSpecialKeepWings.Value));
         }
 
-        if (Plugin.IncludeNymphojinn.Value)
+        if (IncludeNymphojinn.Value)
         {
             _swapHandlers.Add(GirlId.Moxie, (a, b) => RandomizeUtil.SwapNymphojinn(a, b, SwappedSpecialKeepWings.Value));
             _swapHandlers.Add(GirlId.Jewn, (a, b) => RandomizeUtil.SwapNymphojinn(a, b, SwappedSpecialKeepWings.Value));
         }
 
-        ModInterface.Events.PostDataMods += () => RandomizeUtil.Randomize(_swapHandlers.Select(x => (x.Key, x.Value)));
+        ModInterface.Events.PostDataMods += OnPostDataMods;
         ModInterface.Events.PreLoadPlayerFile += RandomizeUtil.CleanGirlStyles;
     }
+
+    private void OnDestroy()
+    {
+        ModInterface.Events.PostDataMods -= OnPostDataMods;
+        ModInterface.Events.PreLoadPlayerFile -= RandomizeUtil.CleanGirlStyles;
+    }
+
+    private void OnPostDataMods()
+        => RandomizeUtil.Randomize(_swapHandlers.Select(x => (x.Key, x.Value)));
 
     /// <summary>
     /// Sets the swap handler for a particular Special Girl.

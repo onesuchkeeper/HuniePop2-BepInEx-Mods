@@ -1,5 +1,4 @@
 // Hp2BaseMod 2026, By OneSuchKeeper
-//TODO, combine with the other cutsceneStepSpecialRoundClear patch
 using System.Reflection;
 using HarmonyLib;
 using Hp2BaseMod.Extension;

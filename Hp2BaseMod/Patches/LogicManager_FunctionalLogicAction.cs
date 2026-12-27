@@ -29,6 +29,13 @@ internal static class LogicManagerPatch
     [HarmonyPrefix]
     private static bool IsConditionMet_Prefix(LogicCondition condition, ref bool __result)
     {
+        if (condition is IFunctionalLogicCondition functionalCondition)
+        {
+            var functionalMet = functionalCondition.IsMet();
+            __result = condition.inverse ? !functionalMet : functionalMet;
+            return false;
+        }
+
         var puzzleState = ModInterface.GameState.CurrentState as IPuzzleState;
 
         bool met;

@@ -1,0 +1,20 @@
+{
+  "Sources": {
+    "0": "OSK.BepInEx.MidRelationshipPhotos"
+  },
+  "Data": {
+    "Id": "0.4",
+    "InsertStyle": "append",
+    "LoadPriority": 0,
+    "BigPhotoCensored": {
+      "Path": "../images/suki.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    },
+    "ThumbnailCensored": {
+      "Path": "../images/suki_thumb.png",
+      "IsExternal": true,
+      "ReadOnly": true
+    }
+  }
+}

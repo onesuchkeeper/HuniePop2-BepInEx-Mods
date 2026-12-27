@@ -3,43 +3,42 @@
 using System;
 using Hp2BaseMod.Utility;
 
-namespace Hp2BaseMod.Save
+namespace Hp2BaseMod.Save;
+
+[Serializable]
+public class ModSaveInventorySlot
 {
-    [Serializable]
-    public class ModSaveInventorySlot
+    public RelativeId? ItemId;
+    public int DayTimeStamp;
+
+    public void Strip(SaveFileInventorySlot save)
     {
-        public RelativeId? ItemId;
-        public int DayTimeStamp;
+        if (save == null) return;
 
-        public void Strip(SaveFileInventorySlot save)
+        DayTimeStamp = save.daytimeStamp;
+        ItemId = ModInterface.Data.GetDataId(GameDataType.Item, save.itemId);
+
+        if (ItemId.Value.SourceId != -1)
         {
-            if (save == null) return;
-
-            DayTimeStamp = save.daytimeStamp;
-            ItemId = ModInterface.Data.GetDataId(GameDataType.Item, save.itemId);
-
-            if (ItemId.Value.SourceId != -1)
-            {
-                save.itemId = -1;
-            }
+            save.itemId = -1;
         }
+    }
 
-        public void SetData(SaveFileInventorySlot save)
+    public void SetData(SaveFileInventorySlot save)
+    {
+        if (save == null) return;
+
+        ValidatedSet.TrySetFromRelativeId(ref save.itemId, GameDataType.Item, ItemId);
+    }
+
+    public SaveFileInventorySlot Convert(int slotIndex)
+    {
+        var save = new SaveFileInventorySlot(slotIndex)
         {
-            if (save == null) return;
+            daytimeStamp = DayTimeStamp
+        };
 
-            ValidatedSet.TrySetFromRelativeId(ref save.itemId, GameDataType.Item, ItemId);
-        }
-
-        public SaveFileInventorySlot Convert(int slotIndex)
-        {
-            var save = new SaveFileInventorySlot(slotIndex)
-            {
-                daytimeStamp = DayTimeStamp
-            };
-
-            ValidatedSet.TrySetFromRelativeId(ref save.itemId, GameDataType.Item, ItemId);
-            return save;
-        }
+        ValidatedSet.TrySetFromRelativeId(ref save.itemId, GameDataType.Item, ItemId);
+        return save;
     }
 }

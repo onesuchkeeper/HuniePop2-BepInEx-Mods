@@ -33,8 +33,8 @@ using NVorbis;
 
 public enum SampleEncoding : int
 {
-    PCM16 = 0,   // lossless int16, 2:1 vs float32
-    ADPCM = 1,   // IMA ADPCM, ~4:1 vs float32
+    PCM16 = 0, // lossless int16, 2:1 vs float32
+    ADPCM = 1, // IMA ADPCM, ~4:1 vs float32
 }
 
 /*
@@ -774,7 +774,10 @@ public sealed class AdpcmSliceHandle : PcmSliceHandle
                     if ((nybble & 1) != 0) vpdiff += step >> 2;
 
                     if ((nybble & 8) != 0) predictor -= vpdiff;
-                    else                   predictor += vpdiff;
+                    else
+                    {
+                        predictor += vpdiff;
+                    }
 
                     predictor = predictor < -32768 ? -32768 : predictor > 32767 ? 32767 : predictor;
                     stepIndex = Math.Max(0, Math.Min(stepIndex + AdpcmIndexTable[nybble & 0xF], 88));

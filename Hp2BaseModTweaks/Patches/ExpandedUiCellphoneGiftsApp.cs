@@ -1,23 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
 using Hp2BaseMod;
 using Hp2BaseMod.Ui;
 using UnityEngine;
 
-namespace Hp2BaseModTweaks.CellphoneApps
+namespace Hp2BaseModTweaks.CellphoneApps;
+
+[UiHandler(typeof(UiCellphoneAppGifts))]
+public partial class UiCellphoneAppGiftsUiHandler : GiftsAppUiHandler
 {
-    [UiHandler(typeof(UiCellphoneAppGifts))]
-    public partial class UiCellphoneAppGiftsUiHandler : GiftsAppUiHandler
-    {
-        private const int SLOTS_PER_PAGE = 35;
-        private const float PAGE_VERTICAL_OFFSET = 24f;
+    private const int SLOTS_PER_PAGE = 35;
+    private const float PAGE_VERTICAL_OFFSET = 24f;
 
-        private static readonly AccessTools.FieldRef<UiCellphoneInventorySlot, PlayerFileInventorySlot> PlayerFileSlotRef
-            = AccessTools.FieldRefAccess<UiCellphoneInventorySlot, PlayerFileInventorySlot>("_playerFileInventorySlot");
-
-        private Hp2ButtonWrapper _previousPage;
+    private Hp2ButtonWrapper _previousPage;
         private Hp2ButtonWrapper _nextPage;
 
         private int _currentPage;
@@ -138,7 +134,7 @@ namespace Hp2BaseModTweaks.CellphoneApps
                 {
                     slot.slotIndex = targetIndex;
                     var pfSlot = Game.Persistence.playerFile.GetPlayerFileInventorySlot(targetIndex);
-                    PlayerFileSlotRef(slot) = pfSlot;
+                    slot.GetExpansion().SetPlayerFileInventorySlot(pfSlot);
                     if (pfSlot != null)
                     {
                         slot.dragBehavior.Populate(new Draggable(pfSlot, null));
@@ -171,6 +167,5 @@ namespace Hp2BaseModTweaks.CellphoneApps
             {
                 _nextPage.ButtonBehavior.Enable();
             }
-        }
     }
 }
