@@ -640,4 +640,61 @@ public static class PlayerFilePatches
         __result = occupied >= slotCount;
         return false;
     }
+
+    private sealed class CompletePercentState
+    {
+        public List<PlayerFileGirl> Girls;
+        public List<PlayerFileGirlPair> GirlPairs;
+    }
+
+    [HarmonyPatch(nameof(PlayerFile.CalculateCompletePercent))]
+    [HarmonyPrefix]
+    private static void CalculateCompletePercent_Prefix(
+        PlayerFile __instance,
+        out CompletePercentState __state)
+    {
+        if (__instance == null)
+        {
+            __state = null;
+            return;
+        }
+
+        List<PlayerFileGirl> origGirls = null;
+        List<PlayerFileGirlPair> origPairs = null;
+
+        if (__instance.girls != null && __instance.girls.Any(g => g?.girlDefinition == null))
+        {
+            origGirls = __instance.girls;
+            __instance.girls = __instance.girls.Where(g => g?.girlDefinition != null).ToList();
+        }
+
+        if (__instance.girlPairs != null && __instance.girlPairs.Any(p => p?.girlPairDefinition == null))
+        {
+            origPairs = __instance.girlPairs;
+            __instance.girlPairs = __instance.girlPairs.Where(p => p?.girlPairDefinition != null).ToList();
+        }
+
+        __state = origGirls != null || origPairs != null
+            ? new CompletePercentState { Girls = origGirls, GirlPairs = origPairs }
+            : null;
+    }
+
+    [HarmonyPatch(nameof(PlayerFile.CalculateCompletePercent))]
+    [HarmonyPostfix]
+    private static void CalculateCompletePercent_Postfix(
+        PlayerFile __instance,
+        CompletePercentState __state)
+    {
+        if (__instance == null || __state == null) return;
+
+        if (__state.Girls != null)
+        {
+            __instance.girls = __state.Girls;
+        }
+
+        if (__state.GirlPairs != null)
+        {
+            __instance.girlPairs = __state.GirlPairs;
+        }
+    }
 }

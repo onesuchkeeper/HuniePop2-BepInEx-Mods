@@ -328,6 +328,12 @@ internal static class DefaultGameDataHandler
                         expansion.HerQuestionGoodResponseIdToDtIndex.MapRelativeIdRange(herQuestionsGoodRespSet.dialogLines.Count);
                         expansion.HerQuestionBadResponseIdToDtIndex.MapRelativeIdRange(herQuestionsBadRespSet.dialogLines.Count);
                         expansion.DateGreetingLocIdToDtIndex.MapRelativeIdRange(dateGreetingSet.dialogLines.Count, 0, 9);
+                        // MainScene LocationManager.dateLocationDefs orders StripClub (19) before SecretGrotto (18) at indices 9 and 10.
+                        if (dateGreetingSet.dialogLines.Count > 10)
+                        {
+                            expansion.DateGreetingLocIdToDtIndex.ForceMap(LocationId.StripClub, 9);
+                            expansion.DateGreetingLocIdToDtIndex.ForceMap(LocationId.SecretGrotto, 10);
+                        }
                     }
                 }
             }

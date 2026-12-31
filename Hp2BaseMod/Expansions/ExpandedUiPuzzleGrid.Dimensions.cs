@@ -85,6 +85,7 @@ public partial class ExpandedUiPuzzleGrid
 
     private int _lastAppliedStateCols;
     private int _lastAppliedStateRows;
+    private bool _needsRefillOnNewRound;
     private PuzzleGridLayout _layout;
 
     private UiPuzzleSlot _slotTemplate;
@@ -279,6 +280,77 @@ public partial class ExpandedUiPuzzleGrid
         if (refreshVisualsIfUnchanged)
         {
             RefreshVisuals();
+        }
+    }
+
+    /// <summary>
+    /// Synchronizes grid dimensions between rounds while the grid is inactive and hidden,
+    /// clearing stale tokens so the upcoming round refills cleanly at the new dimensions.
+    /// </summary>
+    public void SyncDimensionsBetweenRounds()
+    {
+        if (!_layoutCaptured || _state != PuzzleGameState.INACTIVE) return;
+
+        var stateCols = ModInterface.State.EffectivePuzzleGridCols;
+        var stateRows = ModInterface.State.EffectivePuzzleGridRows;
+        if (stateCols == _lastAppliedStateCols && stateRows == _lastAppliedStateRows)
+        {
+            RefreshVisuals();
+            return;
+        }
+
+        ClearTokensForResize();
+        _lastAppliedStateCols = stateCols;
+        _lastAppliedStateRows = stateRows;
+        ApplyDimensionsInternal(stateCols, stateRows);
+        _scaledWeightStatus = null;
+        ScaleBagWeightsForGridSize();
+    }
+
+    private void ClearTokensForResize()
+    {
+        var slots = _core.puzzleSlots;
+        if (slots != null)
+        {
+            for (var i = 0; i < slots.Count; i++)
+            {
+                slots[i]?.GetExpansion().ClearTokenForResize();
+            }
+        }
+
+        if (_core.tokenContainer != null)
+        {
+            for (var i = _core.tokenContainer.childCount - 1; i >= 0; i--)
+            {
+                UnityEngine.Object.Destroy(_core.tokenContainer.GetChild(i).gameObject);
+            }
+        }
+
+        _core.preloadedTokens?.Clear();
+        _needsRefillOnNewRound = true;
+    }
+
+    private void PostStartNewRound()
+    {
+        if (!_needsRefillOnNewRound || _slotRows == null || _core.puzzleSpawners == null)
+        {
+            return;
+        }
+
+        _needsRefillOnNewRound = false;
+        _newTokenCount = 0;
+        _initialRoundSettleComplete = false;
+
+        var cols = _core.puzzleSpawners.Length;
+        for (var row = _slotRows.Count - 1; row >= 0; row--)
+        {
+            var indices = ListUtils.GetIndexList(cols, 0);
+            while (indices.Count > 0)
+            {
+                var pick = UnityEngine.Random.Range(0, indices.Count);
+                CreateToken_Prefix(indices[pick], true);
+                indices.RemoveAt(pick);
+            }
         }
     }
 

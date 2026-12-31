@@ -26,7 +26,6 @@ public class PuzzleResourceMoves : BasePuzzleResource
     public override int CalculateMatchReward(ExpandedUiPuzzleGrid uiPuzzleGrid, ExpandedAilmentManager ailmentManager, ExpandedPuzzleSet puzzleSet, PlayerFile playerFile, PuzzleMatch match, MatchModifier matchModifier, PuzzleStatusGirl statusGirl, List<UiPuzzleSlot> orderedMatchSlots)
     {
         var args = NotifyPreMatch(uiPuzzleGrid, ailmentManager, puzzleSet, match, matchModifier, statusGirl, orderedMatchSlots);
-        var reward = args.OrderedSlots.Count;
-        return reward + Mathf.Max(reward - 2, 0);
+        return Mathf.Max(args.OrderedSlots.Count - 2, 0);
     }
 }

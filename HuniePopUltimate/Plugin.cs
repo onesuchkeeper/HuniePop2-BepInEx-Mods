@@ -13,6 +13,7 @@ namespace HuniePopUltimate;
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency(Plugin.BASEMOD_GUID, "1.0.2")]
 [BepInDependency(Plugin.TWEAKS_GUID, BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency(Plugin.SINGLE_CORE_GUID, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(Plugin.SINGLE_DATE_GUID, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(Plugin.REPEAT_THREESOME_GUID, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(Plugin.EXTRA_LOCATIONS_GUID, BepInDependency.DependencyFlags.SoftDependency)]
@@ -24,6 +25,7 @@ public partial class Plugin : Hp2BaseModPlugin
     public const string DAC_DIR = "Digital Art Collection";
 
     public const string REPEAT_THREESOME_GUID = "OSK.BepInEx.RepeatThreesome";
+    public const string SINGLE_CORE_GUID = "OSK.BepInEx.SingleCore";
     public const string SINGLE_DATE_GUID = "OSK.BepInEx.SingleDate";
     public const string EXTRA_LOCATIONS_GUID = "OSK.BepInEx.ExtraLocations";
     private const string TWEAKS_GUID = "OSK.BepInEx.Hp2BaseModTweaks";
@@ -115,7 +117,8 @@ public partial class Plugin : Hp2BaseModPlugin
     private void InitializeCompatibility()
     {
         var singleDateSourceId = ModInterface.GetSourceId(SINGLE_DATE_GUID);
-        _singleDateNobodyId = new RelativeId(singleDateSourceId, 0);
+        var singleCoreSourceId = ModInterface.GetSourceId(SINGLE_CORE_GUID);
+        _singleDateNobodyId = new RelativeId(singleCoreSourceId, 0);
         _singleDateSimId = new RelativeId(singleDateSourceId, 0);
 
         AssetStudio.Logger.Default = new Logger();
@@ -298,6 +301,9 @@ public partial class Plugin : Hp2BaseModPlugin
 
         ModInterface.Events.PreLoadPlayerFile +=
             ModEventHandles.On_PreLoadPlayerFile;
+
+        ModInterface.Events.SaveFileReset +=
+            ModEventHandles.On_SaveFileReset;
 
         ModInterface.Events.FinderSlotsPopulate +=
             ModEventHandles.On_FinderSlotsPopulate;

@@ -32,21 +32,29 @@ public sealed class AssetProvider
     /// <summary>
     /// A sprite with 0 width and 0 height
     /// </summary>
-    public Sprite EmptySprite => _emptySprite;
-    private readonly Sprite _emptySprite = Sprite.Create(TextureUtility.Empty(), new Rect(0, 0, 0, 0), Vector2.zero);
+    public Sprite EmptySprite
+    {
+        get
+        {
+            if (_emptySprite == null)
+            {
+                _emptySprite = Sprite.Create(TextureUtility.Empty(), new Rect(0, 0, 0, 0), Vector2.zero);
+                _assets.GetOrNew(typeof(Sprite))[nameof(EmptySprite)] = _emptySprite;
+            }
+
+            return _emptySprite;
+        }
+    }
+    private Sprite _emptySprite;
 
     private bool _internalsScraped = false;
 
     private readonly Dictionary<Type, Dictionary<string, UnityEngine.Object>> _assets;
+    private readonly Dictionary<Type, Dictionary<string, UnityEngine.Object>> _runtimeLookupCache = new();
     private readonly Dictionary<Type, HashSet<string>> _internalAssetRequests = new Dictionary<Type, HashSet<string>>();
     public AssetProvider()
     {
-        _assets = new Dictionary<Type, Dictionary<string, UnityEngine.Object>>()
-        {
-            {typeof(Sprite), new Dictionary<string, UnityEngine.Object>(){
-                {nameof(EmptySprite), _emptySprite}
-            }}
-        };
+        _assets = new Dictionary<Type, Dictionary<string, UnityEngine.Object>>();
     }
 
     #region Internal Asset Requests
@@ -143,6 +151,11 @@ public sealed class AssetProvider
         {
             var assets = _assets.GetOrNew(type_paths.Key);
 
+            if (type_paths.Key == typeof(Sprite) && type_paths.Value.Contains(nameof(EmptySprite)))
+            {
+                _ = EmptySprite;
+            }
+
             foreach (var key in assets.Keys)
             {
                 type_paths.Value.Remove(key);
@@ -213,6 +226,52 @@ public sealed class AssetProvider
         }
 
         ModInterface.Log.Warning($"Unable to find internal Asset of type {type.Name} with identifier {identifier} - returning null");
+        return null;
+    }
+
+    /// <summary>
+    /// Lazily searches loaded Unity objects (and optionally <paramref name="fallbackBundle"/>) for an asset of type <typeparamref name="T"/>
+    /// by name (case-insensitive) and caches the result for subsequent calls.
+    /// </summary>
+    /// <typeparam name="T">Unity asset type to resolve.</typeparam>
+    /// <param name="name">Case-insensitive asset name.</param>
+    /// <param name="fallbackBundle">Optional <see cref="AssetBundle"/> checked before scanning <see cref="Resources.FindObjectsOfTypeAll"/>.</param>
+    /// <returns>The matching asset if found; otherwise <see langword="null"/>.</returns>
+    public T TryFindLoadedAsset<T>(string name, AssetBundle fallbackBundle = null) where T : UnityEngine.Object
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+
+        var type = typeof(T);
+        var cache = _runtimeLookupCache.GetOrNew(type);
+        if (cache.TryGetValue(name, out var cached) && cached != null)
+        {
+            return cached as T;
+        }
+
+        if (fallbackBundle != null)
+        {
+            var bundled = fallbackBundle.LoadAsset<T>(name);
+            if (bundled != null)
+            {
+                cache[name] = bundled;
+                return bundled;
+            }
+        }
+
+        var loaded = Resources.FindObjectsOfTypeAll<T>();
+        if (loaded != null)
+        {
+            for (var i = 0; i < loaded.Length; i++)
+            {
+                var candidate = loaded[i];
+                if (candidate != null && string.Equals(candidate.name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    cache[name] = candidate;
+                    return candidate;
+                }
+            }
+        }
+
         return null;
     }
 

@@ -18,7 +18,8 @@ public static class EnergyTrailBehavior_Ext
     {
         if (f_inited.GetValue<bool>(core)) return;
 
-            var (splashText, burstText) = reward.GetLabelText();
+            var bonusRound = Game.Session?.Puzzle?.puzzleStatus?.bonusRound ?? false;
+            var (splashText, burstText) = reward.GetLabelText(bonusRound);
 
             f_itemDefinition.SetValue(core, reward.FruitDefinition);
             f_dynamicEndPosition.SetValue(core, true);

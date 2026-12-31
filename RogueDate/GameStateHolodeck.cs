@@ -3,7 +3,12 @@ using System.Linq;
 using DG.Tweening;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
+using RogueDate.Data;
 using RogueDate.Ids;
+using RogueDate.Modding;
+using RogueDate.States;
+using RogueDate.Systems;
+using RogueDate.UI;
 using UnityEngine;
 
 namespace RogueDate;
@@ -49,11 +54,16 @@ public sealed class GameStateHolodeck : GameStateLocation
     public override RelativeId Id => GameStateIds.Holodeck;
     public override bool IsSavable => true;
 
+    internal static HologramDollController HandoffHologramController { get; set; }
+    internal static RoguePendingRunSummary PendingRunSummary { get; set; }
+    internal static bool PendingOpenStartRunModal { get; set; }
+
     private HologramDollController _hologramController;
     private HolodeckMenuPanel _menuPanel;
     private Action _continueTransitionCallback;
     private UiDoll _targetDoll;
     private bool _disposed;
+    private bool _transferringInPlace;
 
     public GameStateHolodeck() : base()
     {
@@ -90,19 +100,22 @@ public sealed class GameStateHolodeck : GameStateLocation
                 _menuPanel = null;
             }
 
-            if (_hologramController != null)
+            if (!_transferringInPlace)
             {
-                _hologramController.Cleanup();
-                UnityEngine.Object.Destroy(_hologramController);
-                _hologramController = null;
-            }
+                if (_hologramController != null)
+                {
+                    _hologramController.Cleanup();
+                    UnityEngine.Object.Destroy(_hologramController);
+                    _hologramController = null;
+                }
 
-            // Since departure skips sliding the right doll out so Celeste can flicker off in place,
-            // move slideLayer back to HIDDEN when leaving this state so the next state slides in normally.
-            var dollRight = Game.Session?.gameCanvas?.dollRight;
-            if (dollRight != null && dollRight.slideLayer != null)
-            {
-                dollRight.slideLayer.anchoredPosition = dollRight.GetPositionByType(DollPositionType.HIDDEN);
+                // Since departure skips sliding the right doll out so Celeste can flicker off in place,
+                // move slideLayer back to HIDDEN when leaving this state so the next state slides in normally.
+                var dollRight = Game.Session?.gameCanvas?.dollRight;
+                if (dollRight != null && dollRight.slideLayer != null)
+                {
+                    dollRight.slideLayer.anchoredPosition = dollRight.GetPositionByType(DollPositionType.HIDDEN);
+                }
             }
 
             if (_targetDoll != null)
@@ -171,6 +184,17 @@ public sealed class GameStateHolodeck : GameStateLocation
 
     private void On_PreLocationArrive(LocationArriveArgs args)
     {
+        if (PendingOpenStartRunModal)
+        {
+            var holodeckLoc = ModInterface.GameData?.GetLocation(Locations.Holodeck);
+            if (holodeckLoc != null)
+            {
+                args.locationDef = holodeckLoc;
+                args.girlPairDef = null;
+                args.sidesFlipped = false;
+            }
+        }
+
         args.cellphoneOnLeft = true;
         args.autosave = true;
     }
@@ -195,6 +219,13 @@ public sealed class GameStateHolodeck : GameStateLocation
 
         if (_hologramController != null)
         {
+            args.Sequence.InsertCallback(2.55f, () =>
+            {
+                if (Plugin.HologramOpenSfxClip != null)
+                {
+                    Game.Manager.Audio.Play(AudioCategory.SOUND, Plugin.HologramOpenSfxClip, canvas.dollRight?.pauseDefinition, 1f);
+                }
+            });
             _hologramController.AddFlickerInTweens(args.Sequence, 2.55f);
         }
     }
@@ -207,6 +238,14 @@ public sealed class GameStateHolodeck : GameStateLocation
 
         if (args.Sequence != null && _hologramController != null)
         {
+            args.Sequence.InsertCallback(0f, () =>
+            {
+                if (Plugin.HologramCloseSfxClip != null)
+                {
+                    var pauseDef = Game.Session?.gameCanvas?.dollRight?.pauseDefinition;
+                    Game.Manager.Audio.Play(AudioCategory.SOUND, Plugin.HologramCloseSfxClip, pauseDef, 1f);
+                }
+            });
             _hologramController.AddFlickerOutTweens(args.Sequence, 0f);
         }
     }
@@ -231,8 +270,13 @@ public sealed class GameStateHolodeck : GameStateLocation
         var expansion = celesteDef.GetExpansion();
         if (celesteDef.outfits.Count > 0 && celesteDef.hairstyles.Count > 0)
         {
-            int outfitIndex = celesteDef.defaultOutfitIndex;
-            int hairstyleIndex = celesteDef.defaultHairstyleIndex;
+            var pfg = Game.Persistence?.playerFile?.GetPlayerFileGirl(celesteDef);
+            var outfitIndex = pfg != null
+                ? Mathf.Clamp(pfg.outfitIndex, 0, celesteDef.outfits.Count - 1)
+                : celesteDef.defaultOutfitIndex;
+            var hairstyleIndex = pfg != null
+                ? Mathf.Clamp(pfg.hairstyleIndex, 0, celesteDef.hairstyles.Count - 1)
+                : celesteDef.defaultHairstyleIndex;
 
             var style = new GirlStyleInfo
             {
@@ -257,6 +301,23 @@ public sealed class GameStateHolodeck : GameStateLocation
         }
     }
 
+    internal void AdoptInPlaceFromRogueRound()
+    {
+        if (HandoffHologramController != null)
+        {
+            _hologramController = HandoffHologramController;
+            HandoffHologramController = null;
+        }
+        CreateHolodeckMenuPanel();
+        ShowPendingRunSummaryIfAny();
+        if (PendingOpenStartRunModal)
+        {
+            PendingOpenStartRunModal = false;
+            OpenStartRunModal();
+        }
+        RogueSaveManager.SaveGame();
+    }
+
     private void On_PreLocationSettled(LocationSettledArgs args)
     {
         if (!args.hasArrivalCutscene)
@@ -264,7 +325,101 @@ public sealed class GameStateHolodeck : GameStateLocation
             PlayGreeting();
         }
 
-        _menuPanel = HolodeckMenuPanel.Create(ReturnToHub);
+        CreateHolodeckMenuPanel();
+        ShowPendingRunSummaryIfAny();
+        if (PendingOpenStartRunModal)
+        {
+            PendingOpenStartRunModal = false;
+            OpenStartRunModal();
+        }
+        RogueSaveManager.SaveGame();
+    }
+
+    private void ShowPendingRunSummaryIfAny()
+    {
+        var pending = PendingRunSummary;
+        if (pending == null) return;
+        PendingRunSummary = null;
+
+        var parent = _menuPanel?.transform ?? Game.Session?.gameCanvas?.windowContainerLow;
+        HolodeckModals.ShowRunSummaryModal(parent, pending);
+    }
+
+    private void OpenStartRunModal()
+    {
+        var profile = RogueSaveManager.CurrentProfile;
+        HolodeckModals.ShowStartRunModal(_menuPanel?.transform, profile, config =>
+        {
+            var catalog = RogueGirlCatalog.FromGameData()
+                .CreateFiltered(config.ExcludeUnpairedGirls, config.ExcludeNonBasePairGirls, config.SelectedGirlIds);
+            RogueRunManager.StartNewRun(profile, catalog, config.Challenges, config.Seed);
+            EnterRogueRound();
+        });
+    }
+
+    private void CreateHolodeckMenuPanel()
+    {
+        if (_menuPanel != null)
+        {
+            UnityEngine.Object.Destroy(_menuPanel.gameObject);
+            _menuPanel = null;
+        }
+
+        var profile = RogueSaveManager.CurrentProfile;
+        _menuPanel = HolodeckMenuPanel.Create(
+            onStartNewRun: OpenStartRunModal,
+            onContinueRun: EnterRogueRound,
+            canContinueRun: profile.ActiveRun != null,
+            onTutorial: () => HolodeckModals.ShowTutorialModal(_menuPanel?.transform),
+            onRunHistory: () => HolodeckModals.ShowRunHistoryModal(_menuPanel?.transform, profile),
+            onReturnToHub: ReturnToHub);
+    }
+
+    private void EnterRogueRound()
+    {
+        var run = RogueSaveManager.CurrentProfile.ActiveRun;
+        if (run == null) return;
+
+        // When starting or continuing in a Holodeck phase (Location Select / Relic Choice / Boss Gauntlet),
+        // stay right at The Holodeck with Celeste on the right and no screen transition / fade.
+        var phase = RogueModInterface.Phases.Get(run.PhaseId);
+        if (phase != null && phase.IsHolodeckPhase)
+        {
+            if (_menuPanel != null)
+            {
+                UnityEngine.Object.Destroy(_menuPanel.gameObject);
+                _menuPanel = null;
+            }
+
+            _transferringInPlace = true;
+            HandoffHologramController = _hologramController;
+            _hologramController = null;
+
+            ModInterface.GameState.ChangeState(new GameStateRogueRound.Payload());
+            if (ModInterface.GameState.CurrentState is GameStateRogueRound roundState)
+            {
+                roundState.EnterInPlaceFromHolodeck();
+            }
+            return;
+        }
+
+        if (run.SelectedOffer != null)
+        {
+            var targetLoc = ModInterface.GameData.GetLocation(run.SelectedOffer.LocationId)
+                ?? ModInterface.GameData.GetLocation(Locations.Holodeck);
+            if (targetLoc != null)
+            {
+                QueueTransition(new GameStateRogueRound.Payload());
+                Game.Session.Location.Depart(targetLoc, null, false);
+                return;
+            }
+        }
+
+        var holodeckLoc = ModInterface.GameData.GetLocation(Locations.Holodeck);
+        if (holodeckLoc == null) return;
+
+        QueueTransition(new GameStateRogueRound.Payload());
+        Game.Session.Location.Depart(holodeckLoc, null, false);
     }
 
     private void PlayGreeting()
@@ -273,15 +428,38 @@ public sealed class GameStateHolodeck : GameStateLocation
         if (dollRight == null || dollRight.girlDefinition == null) return;
 
         var dtGreetings = Game.Session.Location.dtGreetings;
-        if (dtGreetings == null || dtGreetings.Length == 0) return;
-
-        int greetingIndex = Mathf.Clamp(Game.Persistence.playerFile.daytimeElapsed % 4, 0, dtGreetings.Length - 1);
-        var greetingTrigger = dtGreetings[greetingIndex];
-
-        if (HasDialogLines(dollRight.girlDefinition, greetingTrigger))
+        var greetingTrigger = GetCelesteGreetingTrigger(dollRight.girlDefinition, dtGreetings);
+        if (greetingTrigger != null)
         {
             dollRight.ReadDialogTrigger(greetingTrigger, DialogLineFormat.PASSIVE, -1);
         }
+    }
+
+    private static bool _alternateNightGreeting;
+
+    internal static DialogTriggerDefinition GetCelesteGreetingTrigger(
+        GirlDefinition celesteDef,
+        DialogTriggerDefinition[] dtGreetings)
+    {
+        if (celesteDef == null || dtGreetings == null || dtGreetings.Length == 0) return null;
+
+        // Celeste only has dialog lines for Evening (2) and Night (3).
+        // daytimeElapsed does not increment during Rogue Date runs, so alternate explicitly between both.
+        var preferNight = _alternateNightGreeting;
+        var firstIdx = preferNight ? 3 : 2;
+        var secondIdx = preferNight ? 2 : 3;
+
+        if (firstIdx < dtGreetings.Length && HasDialogLines(celesteDef, dtGreetings[firstIdx]))
+        {
+            _alternateNightGreeting = !preferNight;
+            return dtGreetings[firstIdx];
+        }
+        if (secondIdx < dtGreetings.Length && HasDialogLines(celesteDef, dtGreetings[secondIdx]))
+        {
+            _alternateNightGreeting = preferNight;
+            return dtGreetings[secondIdx];
+        }
+        return null;
     }
 
     private void ReturnToHub()
@@ -334,13 +512,23 @@ public sealed class GameStateHolodeck : GameStateLocation
         _continueTransitionCallback = null;
     }
 
-    private static bool HasDialogLines(GirlDefinition girlDef, DialogTriggerDefinition triggerDef)
+    internal static bool HasDialogLines(GirlDefinition girlDef, DialogTriggerDefinition triggerDef)
     {
         if (girlDef == null || triggerDef == null) return false;
 
         return triggerDef.GetExpansion().TryGetLineSet(triggerDef, girlDef.ModId(), out var lineSet)
             && lineSet?.dialogLines != null
             && lineSet.dialogLines.Any(x => x != null);
+    }
+
+    internal static bool HasDialogLineAt(GirlDefinition girlDef, DialogTriggerDefinition triggerDef, int lineIndex)
+    {
+        if (girlDef == null || triggerDef == null || lineIndex < 0) return false;
+
+        return triggerDef.GetExpansion().TryGetLineSet(triggerDef, girlDef.ModId(), out var lineSet)
+            && lineSet?.dialogLines != null
+            && lineIndex < lineSet.dialogLines.Count
+            && lineSet.dialogLines[lineIndex] != null;
     }
 
     public override IGameStatePayload GeneratePayload() => new Payload();

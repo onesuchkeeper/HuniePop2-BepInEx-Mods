@@ -11,6 +11,7 @@ using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.JsonData.Metadata;
 using Hp2BaseMod.Utility;
+using SingleCore;
 using UnityEngine;
 
 namespace SingleDate;
@@ -32,6 +33,7 @@ namespace SingleDate;
 /// </remarks>
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 [BepInDependency("OSK.BepInEx.Hp2BaseMod", "1.0.1")]
+[BepInDependency("OSK.BepInEx.SingleCore", "1.0.0")]
 [BepInDependency("OSK.BepInEx.Hp2BaseModTweaks", BepInDependency.DependencyFlags.SoftDependency)]
 internal partial class Plugin : Hp2BaseModPlugin
 {
@@ -79,10 +81,7 @@ internal partial class Plugin : Hp2BaseModPlugin
 
     // Ailments that are never enabled on single dates, mostly because they require switching focus between the two
     // girls, which can't happen with one girl. Other mods can add to this with AddSingleDateDisabledAilment.
-    internal static readonly HashSet<RelativeId> SINGLE_DATE_DISABLED_AILMENTS = [
-        new RelativeId(-1, 28),//Ashley - Commitment Issues - disabled because after 4 turns all matches turn negative
-        new RelativeId(-1, 31)//Abia - Self Effacing - disables because doesn't allow gifts at all on single dates
-    ];
+    internal static readonly HashSet<RelativeId> SINGLE_DATE_DISABLED_AILMENTS = new(SingleDatePuzzleRulesHelper.DefaultDisabledAilments);
 
     // The source id the base mod assigned this plugin, hides Hp2BaseModPlugin.ModId so it can be used statically.
     public static new int ModId => ((Hp2BaseModPlugin)_instance).ModId;
@@ -286,7 +285,10 @@ internal partial class Plugin : Hp2BaseModPlugin
     /// <param name="charmSprite">The sprite to display.</param>
     [InteropMethod]
     public static void SetGirlCharm(RelativeId girlId, Sprite charmSprite)
-        => _instance._singleDateGirls.GetOrNew(girlId).CharmSprite = charmSprite;
+    {
+        _instance._singleDateGirls.GetOrNew(girlId).CharmSprite = charmSprite;
+        SingleGirlCharmCache.SetGirlCharm(girlId, charmSprite);
+    }
 
     /// <summary>
     /// Interop: if the girl is at the level where the sex date is available, one level below
@@ -395,9 +397,6 @@ internal partial class Plugin : Hp2BaseModPlugin
 
         // Gift handler for the sensitivity smoothie.
         ModInterface.DataMod.AddData(ItemGiftHandlers.SensitivitySmoothie, new ItemSensitivitySmoothie.GiftHandler());
-
-        // states
-        ModInterface.DataMod.AddData(PuzzleStatusGirlStateId.SingleDateUpset, new SingleDateUpsetGirlState());
 
         // Shows sensitivity EXP in the cellphone's EXP display.
         ModInterface.DataMod.AddExp(new SensitivityExp());

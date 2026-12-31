@@ -38,6 +38,21 @@ public partial class ExpandedUiPuzzleSlot
         _state = PuzzleSlotState.EMPTY;
     }
 
+    internal void ClearTokenForResize()
+    {
+        if (_token != null)
+        {
+            UnityEngine.Object.Destroy(_token.gameObject);
+            _token = null;
+        }
+        if (_tempToken != null)
+        {
+            UnityEngine.Object.Destroy(_tempToken.gameObject);
+            _tempToken = null;
+        }
+        _state = PuzzleSlotState.EMPTY;
+    }
+
     internal void RefreshAdjacents()
     {
         _slotUp = _core.puzzleGrid.GetSlotByColRow(_col, _row - 1);

@@ -3,6 +3,7 @@ using BepInEx;
 using Hp2BaseMod;
 using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.Utility;
+using SingleCore;
 using UnityEngine;
 
 namespace SingleDate;
@@ -83,6 +84,8 @@ public static class UiPrefabs
         }
 
         _defaultCharmSprite = assetBundle.LoadAsset<Sprite>("DefaultCharm");
+        SingleGirlCharmCache.SetDefaultCharm(_defaultCharmSprite);
+        SingleGirlCharmCache.EnsureArtCollectionLoaded(SingleDate.Plugin.IMAGES_DIR);
     }
 
     // Charm art is scaled down to 14/45 (about 31%) of its source size when it is loaded and cached.
@@ -179,7 +182,7 @@ public static class UiPrefabs
             return singleDateGirl.CharmSprite;
         }
 
-        return _defaultCharmSprite;
+        return SingleGirlCharmCache.GetCharmSprite(girlId, _defaultCharmSprite);
     }
 
     /// <summary>

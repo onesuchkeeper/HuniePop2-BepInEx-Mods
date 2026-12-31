@@ -4,21 +4,18 @@ using Hp2BaseMod.GameDataInfo;
 using Hp2BaseMod.GameDataInfo.Interface;
 using Hp2BaseMod.Utility;
 
-namespace SingleDate;
+namespace SingleCore;
 
 /// <summary>
-/// Defines "Nobody", the empty girl used as girl one of every single pair. She is a special character with every
-/// sprite empty, so she is never visible, and she is skipped by things like save data (see
-/// <see cref="SingleSaveFile.GetGirl(RelativeId)"/>).
+/// Defines the canonical empty placeholder girl ("Nobody") placed in the inactive doll slot
+/// during solo dates across <c>SingleDate</c> and <c>RogueDate</c>.
 /// </summary>
 [DataMod(typeof(GirlDefinition))]
-internal sealed class GirlNobody : GirlDataMod
+internal sealed class GirlEmptySlot : GirlDataMod
 {
-    /// <summary>Initializes the Nobody girl with one body, expression, hairstyle and outfit that are all empty.</summary>
-    public GirlNobody() : base(Girls.Nobody, InsertStyle.replace)
+    public GirlEmptySlot() : base(SingleCoreIds.Girls.EmptySlot, InsertStyle.replace)
     {
-        // One empty part reused for every slot of the girl, with local id 0.
-        var emptyPartId = new RelativeId(State.ModId, 0);
+        var emptyPartId = new RelativeId(Plugin.ModId, 0);
         var emptySpriteInfo = new SpriteInfoInternal("EmptySprite");
 
         var emptyPart = new GirlPartDataMod(emptyPartId, InsertStyle.replace)
@@ -30,20 +27,16 @@ internal sealed class GirlNobody : GirlDataMod
             SpriteInfo = emptySpriteInfo
         };
 
-        // Base game's neutral expression id, used as Nobody's only expression.
         var neutralExpressionId = new RelativeId(-1, (int)GirlExpressionType.NEUTRAL);
 
         GirlName = "Nobody";
-        // Marks her as a special character, this mod's save data skips these (see SingleSaveFile.GetGirl).
         SpecialCharacter = true;
+        FavoriteAffectionId = PuzzleAffectionId.Talent;
+        LeastFavoriteAffectionId = PuzzleAffectionId.Talent;
 
-        // Favorite and least favorite have to be something, Talent is arbitrary.
-        FavoriteAffectionId = Hp2BaseMod.PuzzleAffectionId.Talent;
-        LeastFavoriteAffectionId = Hp2BaseMod.PuzzleAffectionId.Talent;
-
-        bodies = new List<IGirlBodyDataMod>()
+        bodies = new List<IGirlBodyDataMod>
         {
-            new GirlBodyDataMod(new RelativeId(State.ModId,0), InsertStyle.append)
+            new GirlBodyDataMod(new RelativeId(Plugin.ModId, 0), InsertStyle.append)
             {
                 PartBody = emptyPart,
                 PartBlink = emptyPart,
@@ -54,8 +47,8 @@ internal sealed class GirlNobody : GirlDataMod
                 DefaultExpressionId = neutralExpressionId,
                 DefaultHairstyleId = emptyPartId,
                 DefaultOutfitId = emptyPartId,
-
-                expressions = new List<IBodySubDataMod<GirlExpressionSubDefinition>>(){
+                expressions = new List<IBodySubDataMod<GirlExpressionSubDefinition>>
+                {
                     new GirlExpressionDataMod(neutralExpressionId, InsertStyle.replace)
                     {
                         ExpressionType = GirlExpressionType.NEUTRAL,
@@ -66,14 +59,16 @@ internal sealed class GirlNobody : GirlDataMod
                         PartMouthOpen = emptyPart
                     }
                 },
-                hairstyles = new List<IBodySubDataMod<GirlHairstyleSubDefinition>>(){
-                    new HairstyleDataMod(emptyPartId, InsertStyle.replace){
+                hairstyles = new List<IBodySubDataMod<GirlHairstyleSubDefinition>>
+                {
+                    new HairstyleDataMod(emptyPartId, InsertStyle.replace)
+                    {
                         Name = string.Empty,
                         FrontHairPart = emptyPart,
                         BackHairPart = emptyPart
                     }
                 },
-                outfits = new List<IBodySubDataMod<GirlOutfitSubDefinition>>()
+                outfits = new List<IBodySubDataMod<GirlOutfitSubDefinition>>
                 {
                     new OutfitDataMod(emptyPartId, InsertStyle.replace)
                     {
@@ -85,8 +80,6 @@ internal sealed class GirlNobody : GirlDataMod
         };
 
         HasAltStyles = false;
-
-        // Empty sprites everywhere she could be shown in the cellphone.
         CellphoneHead = emptySpriteInfo;
         CellphoneHeadAlt = emptySpriteInfo;
         CellphoneMiniHead = emptySpriteInfo;

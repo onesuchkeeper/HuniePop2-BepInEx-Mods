@@ -53,6 +53,12 @@ public class LocationArriveArgs
     public bool cellphoneOnLeft;
 
     /// <summary>
+    /// Optional explicit horizontal alignment for the puzzle and status UI
+    /// (<see cref="PuzzleGridPosition.Left"/>, <see cref="PuzzleGridPosition.Center"/>, or <see cref="PuzzleGridPosition.Right"/>).
+    /// </summary>
+    public PuzzleGridPosition? puzzlePosition;
+
+    /// <summary>
     /// Cutscene to play when arriving
     /// </summary>
     public CutsceneDefinition arrivalCutscene;
@@ -94,6 +100,11 @@ public class LocationArriveReadonlyArgs
     /// If the cellphone should be placed on the left when arriving
     /// </summary>
     public bool cellphoneOnLeft => _arriveArgs.cellphoneOnLeft;
+
+    /// <summary>
+    /// Optional explicit horizontal alignment for the puzzle and status UI.
+    /// </summary>
+    public PuzzleGridPosition? puzzlePosition => _arriveArgs.puzzlePosition;
 
     /// <summary>
     /// Cutscene to play when arriving

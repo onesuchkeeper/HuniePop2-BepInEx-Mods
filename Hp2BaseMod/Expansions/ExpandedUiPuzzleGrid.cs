@@ -44,6 +44,11 @@ public partial class ExpandedUiPuzzleGrid
             ModInterface.Events.NotifyPostPuzzleStart(__instance);
         }
 
+        [HarmonyPatch(nameof(UiPuzzleGrid.StartNewRound))]
+        [HarmonyPostfix]
+        private static void StartNewRound(UiPuzzleGrid __instance)
+            => ExpandedUiPuzzleGrid.Get(__instance).PostStartNewRound();
+
         [HarmonyPatch(nameof(UiPuzzleGrid.EndPuzzle))]
         [HarmonyPostfix]
         private static void EndPuzzle(UiPuzzleGrid __instance)
@@ -63,10 +68,19 @@ public partial class ExpandedUiPuzzleGrid
         [HarmonyPostfix]
         private static void RefreshGirlDolls(UiPuzzleGrid __instance)
         {
-            if (!ModInterface.State.CellphoneOnLeft) return;
-            var focusButton = Game.Session.gameCanvas.dollLeft.focusButton;
-            focusButton.Disable();
-            focusButton.OnPointerExit(null);
+            var side = ModInterface.State.EffectivePuzzlePosition;
+            if (side == PuzzleGridPosition.Left)
+            {
+                var focusButton = Game.Session.gameCanvas.dollLeft.focusButton;
+                focusButton.Disable();
+                focusButton.OnPointerExit(null);
+            }
+            else if (side == PuzzleGridPosition.Right)
+            {
+                var focusButton = Game.Session.gameCanvas.dollRight.focusButton;
+                focusButton.Disable();
+                focusButton.OnPointerExit(null);
+            }
         }
 
         [HarmonyPatch("CheckRoundOver")]
@@ -204,6 +218,7 @@ public partial class ExpandedUiPuzzleGrid
 
     private void EndPuzzle()
     {
+        _needsRefillOnNewRound = false;
         var statusExp = _status.GetExpansion();
         statusExp.SuppressStateDialog = true;
 
@@ -569,7 +584,8 @@ public partial class ExpandedUiPuzzleGrid
         }
         else
         {
-            _warningCheck = false;
+            WarningTooltip(null);
+            _warningCheck = true;
         }
     }
 

@@ -35,6 +35,15 @@ public class PluginConfig
     public ConfigEntry<bool> UseHp1JessieLines => _useHp1JessieLines;
     private ConfigEntry<bool> _useHp1JessieLines;
 
+    public ConfigEntry<bool> StartWithHp1KyuBody => _startWithHp1KyuBody;
+    private ConfigEntry<bool> _startWithHp1KyuBody;
+
+    public ConfigEntry<bool> StartWithHp1LolaBody => _startWithHp1LolaBody;
+    private ConfigEntry<bool> _startWithHp1LolaBody;
+
+    public ConfigEntry<bool> StartWithHp1JessieBody => _startWithHp1JessieBody;
+    private ConfigEntry<bool> _startWithHp1JessieBody;
+
     public PluginConfig(ConfigFile config)
     {
         _huniePopDir = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(HuniePopDir), Path.Combine(Paths.PluginPath, "..", "..", "..", "HuniePop"), "Path to the HuniePop install directory.");
@@ -48,6 +57,10 @@ public class PluginConfig
 
         _useHp1JessieStats = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(UseHp1JessieStats), true, "If HuniePop stats should be used for Jessie.");
         _useHp1JessieLines = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(UseHp1JessieLines), true, "If HuniePop lines should be used for Jessie.");
+
+        _startWithHp1KyuBody = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(StartWithHp1KyuBody), false, "If new games should start with Kyu using her HuniePop body.");
+        _startWithHp1LolaBody = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(StartWithHp1LolaBody), false, "If new games should start with Lola using her HuniePop body.");
+        _startWithHp1JessieBody = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(StartWithHp1JessieBody), false, "If new games should start with Jessie using her HuniePop body.");
 
         _unlockStyles = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(UnlockStyles), false, "If all HuniePop outfit and hairstyles should auto-unlock.");
         _unlockPhotos = config.Bind(Hp2BaseModPlugin.CONFIG_GENERAL, nameof(UnlockPhotos), false, "If all HuniePop photos should auto-unlock.");

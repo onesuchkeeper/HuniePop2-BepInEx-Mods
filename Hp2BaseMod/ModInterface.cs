@@ -206,6 +206,7 @@ public static class ModInterface
         _dataMod = new DataModRegistry();
         _events = new ModEvents();
         _ui = new UiHandlerRegistry();
+        _assetProvider = null;
         _commands = new Dictionary<string, ICommand>(StringComparer.OrdinalIgnoreCase);
         _steamCommands = new SteamCommandRegistry();
         _startupSteamCommandsExecuted = false;

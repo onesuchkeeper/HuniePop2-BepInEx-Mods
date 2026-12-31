@@ -164,6 +164,7 @@ public partial class ExpandedLocationManager
             sidesFlipped = sidesFlipped,
             initialArrive = initialArrive,
             cellphoneOnLeft = false,
+            puzzlePosition = null,
             arrivalCutscene = _baseCutsceneMeeting,
             previousLocationDef = previousLocation,
         };
@@ -201,6 +202,7 @@ public partial class ExpandedLocationManager
 
         _core.cutsceneMeeting = args.arrivalCutscene ?? _baseCutsceneMeeting;
         ModInterface.State.CellphoneOnLeft = args.cellphoneOnLeft;
+        ModInterface.State.PuzzlePosition = args.puzzlePosition;
 
         var strBuilder = new StringBuilder($"Arriving at {args.locationDef.locationName}");
         if (args.girlPairDef == null) strBuilder.Append(" with no pair.");
@@ -275,22 +277,24 @@ public partial class ExpandedLocationManager
             _defaultPuzzleGridPosition = puzzleGridRect.anchoredPosition;
         }
 
-        bool onLeft = ModInterface.State.CellphoneOnLeft;
+        var position = ModInterface.State.EffectivePuzzlePosition;
+        var side = (int)position;
+        var shiftDelta = header.xValues.y - header.xValues.x;
+        var offsetX = -side * shiftDelta;
 
         header.rectTransform.anchoredPosition = new Vector2(
-            onLeft ? header.xValues.y : header.xValues.x,
+            header.xValues.x + offsetX,
             header.rectTransform.anchoredPosition.y);
 
+        var phoneDelta = cellphone.xValues.y - cellphone.xValues.x;
         cellphone.rectTransform.anchoredPosition = new Vector2(
-            onLeft ? cellphone.xValues.y : cellphone.xValues.x,
+            cellphone.xValues.x + (-side * phoneDelta),
             cellphone.rectTransform.anchoredPosition.y);
 
         if (puzzleGridRect != null && _defaultPuzzleGridPosition.HasValue)
         {
-            // Only the "on left" side shifts the grid by the header's x delta; otherwise it sits at its default spot.
-            var delta = onLeft ? header.xValues.y - header.xValues.x : 0f;
             puzzleGridRect.anchoredPosition = new Vector2(
-                _defaultPuzzleGridPosition.Value.x + delta,
+                _defaultPuzzleGridPosition.Value.x + offsetX,
                 _defaultPuzzleGridPosition.Value.y);
         }
 

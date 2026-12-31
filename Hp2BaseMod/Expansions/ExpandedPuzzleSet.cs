@@ -110,16 +110,21 @@ public partial class ExpandedPuzzleSet
         var ailmentManager = Game.Session.Ailment.GetExpansion();
         int totalRewardAmount;
         var tokenExp = match.tokenDefinition.GetExpansion();
-        if (!Game.Session.Puzzle.puzzleStatus.bonusRound)
+        var isBonusRound = status.bonusRound;
+        var effectiveResource = isBonusRound
+            ? (ModInterface.GameData?.GetPuzzleResource(PuzzleResourceId.AffectionTalent) ?? tokenExp.PuzzleResource)
+            : tokenExp.PuzzleResource;
+
+        if (!isBonusRound)
         {
             totalRewardAmount = tokenExp.PuzzleResource.CalculateMatchReward(
                 uiPuzzleGrid,
-                ailmentManager, 
-                this, 
-                Game.Persistence.playerFile, 
-                match, 
-                matchModifier, 
-                statusGirl, 
+                ailmentManager,
+                this,
+                Game.Persistence.playerFile,
+                match,
+                matchModifier,
+                statusGirl,
                 sortedSlots);
 
             if (matchModifier.pointsOp)
@@ -151,16 +156,18 @@ public partial class ExpandedPuzzleSet
 
         for (int i = 0; i < sortedSlots.Count; i++)
         {
-            var portion = tokenExp.PuzzleResource.CalculateRewardPortion(totalRewardAmount, sortedSlots.Count, i);
+            var portion = effectiveResource.CalculateRewardPortion(totalRewardAmount, sortedSlots.Count, i);
             totalRewardAmount -= portion;
-            var puzzleReward = new TokenPuzzleReward(match.tokenDefinition.GetExpansion(), (!negativeReward) ? portion : (-portion), statusGirl)
+            var puzzleReward = new TokenPuzzleReward(
+                tokenExp,
+                (!negativeReward) ? portion : (-portion),
+                statusGirl,
+                isBonusRound ? effectiveResource : null)
             {
                 ZeroedValue = absoluteRewardAmount == 0
             };
 
-
-
-            if (!Game.Session.Puzzle.puzzleStatus.bonusRound 
+            if (!isBonusRound
                 && ModInterface.GameState.CurrentState is IPuzzleState asPuzzleState
                 && asPuzzleState.CreatesReplacementTokens
                 && !match.flatMatch && i == 0)

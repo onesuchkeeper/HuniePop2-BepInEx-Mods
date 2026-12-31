@@ -109,7 +109,7 @@ public static class ModEventHandles
             BonusRoundSuccessCutscene.AddDataMods(m_MakeSexPhotoCutsceneStep.Invoke());
 
             var defaultPhoto = new RelativeId(singleDateId, 0);
-            var singleDateNobodyId = new RelativeId(singleDateId, 0);
+            var singleDateNobodyId = Plugin.SingleDateNobodyId;
 
             void AddPairMod(ClockDaytimeType sexTime, RelativeId girlId, RelativeId pairId)
             {
@@ -202,7 +202,8 @@ public static class ModEventHandles
             args.ItemCategories[ItemTypeId.Unique].Pool.RemoveAll(x => Items.Celeste.IsUniqueItem(x.Value.Core.ModId()));
             args.ItemCategories[ItemTypeId.Shoe].Pool.RemoveAll(x => Items.Celeste.IsShoeItem(x.Value.Core.ModId()));
 
-            if (UnityEngine.Random.Range(0, 5) == 0 
+            if (!(Plugin.HasSingleDate && Chainloader.PluginInfos.ContainsKey("OSK.BepInEx.RogueDate"))
+                && UnityEngine.Random.Range(0, 5) == 0
                 && !playerFile.IsItemInInventory(ModInterface.GameData.GetItem(Items.WeirdThing), false))
             {
                 var category = new Hp2BaseMod.Elements.Category<ExpandedItemDefinition>()
@@ -323,5 +324,31 @@ public static class ModEventHandles
         {
             file.metGirlPairs.Remove(ModInterface.GameData.GetGirlPair(Pairs.LolaSingleDate));
         }
+    }
+
+    internal static void On_SaveFileReset(int fileIndex)
+    {
+        if (!Plugin.IsReady)
+        {
+            return;
+        }
+
+        var hp1BodyId = new RelativeId(Plugin.ModId, 0);
+        var modSaveFile = ModInterface.Save.GetFile(fileIndex);
+
+        void TrySetHp1Body(RelativeId girlId, bool enabled)
+        {
+            if (!enabled) return;
+
+            var girl = ModInterface.GameData?.GetGirl(girlId);
+            if (girl?.GetExpansion()?.Bodies.ContainsKey(hp1BodyId) == true)
+            {
+                modSaveFile.GetGirl(girlId).BodyId = hp1BodyId;
+            }
+        }
+
+        TrySetHp1Body(Hp2BaseMod.GirlId.Kyu, Plugin.PConfig.StartWithHp1KyuBody.Value);
+        TrySetHp1Body(Hp2BaseMod.GirlId.Lola, Plugin.PConfig.StartWithHp1LolaBody.Value);
+        TrySetHp1Body(Hp2BaseMod.GirlId.Jessie, Plugin.PConfig.StartWithHp1JessieBody.Value);
     }
 }

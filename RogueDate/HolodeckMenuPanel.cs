@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using Hp2BaseMod;
+using RogueDate.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -46,7 +48,13 @@ internal sealed class HolodeckMenuPanel : MonoBehaviour
     private float _showElapsed;
     private bool _loggedDiagnostics;
 
-    public static HolodeckMenuPanel Create(Action onReturnToHub)
+    public static HolodeckMenuPanel Create(
+        Action onStartNewRun,
+        Action onContinueRun,
+        bool canContinueRun,
+        Action onTutorial,
+        Action onRunHistory,
+        Action onReturnToHub)
     {
         var canvas = Game.Session?.gameCanvas;
         if (canvas == null || canvas.windowContainerLow == null)
@@ -74,11 +82,17 @@ internal sealed class HolodeckMenuPanel : MonoBehaviour
         rect.localScale = Vector3.one;
 
         var panel = go.AddComponent<HolodeckMenuPanel>();
-        panel.Initialize(onReturnToHub);
+        panel.Initialize(onStartNewRun, onContinueRun, canContinueRun, onTutorial, onRunHistory, onReturnToHub);
         return panel;
     }
 
-    private void Initialize(Action onReturnToHub)
+    private void Initialize(
+        Action onStartNewRun,
+        Action onContinueRun,
+        bool canContinueRun,
+        Action onTutorial,
+        Action onRunHistory,
+        Action onReturnToHub)
     {
         EnsureSprites();
 
@@ -109,21 +123,16 @@ internal sealed class HolodeckMenuPanel : MonoBehaviour
             + $"containerActive={transform.parent.gameObject.activeInHierarchy}, "
             + $"font={(font != null ? font.name : "null")}).");
 
-        AddButton("Start New Run", new Vector2(-390f, 155f), font, () =>
-            ModInterface.Log.Message("RogueDate: 'Start New Run' clicked (not yet implemented)."));
-
-        AddButton("Continue Run", new Vector2(-345f, 45f), font, () =>
-            ModInterface.Log.Message("RogueDate: 'Continue Run' clicked (not yet implemented)."));
-
-        AddButton("Run History", new Vector2(-390f, -65f), font, () =>
-            ModInterface.Log.Message("RogueDate: 'Run History' clicked (not yet implemented)."));
-
-        AddButton("Return to Hub", new Vector2(-345f, -175f), font, onReturnToHub);
+        AddButton("Start New Run", new Vector2(-390f, 195f), font, onStartNewRun, true);
+        AddButton("Continue Run", new Vector2(-345f, 95f), font, onContinueRun, canContinueRun);
+        AddButton("Tutorial", new Vector2(-390f, -5f), font, onTutorial, true);
+        AddButton("Run History", new Vector2(-345f, -105f), font, onRunHistory, true);
+        AddButton("Return to Hub", new Vector2(-390f, -205f), font, onReturnToHub, true);
 
         Show();
     }
 
-    private void AddButton(string label, Vector2 position, Font font, Action onClick)
+    private void AddButton(string label, Vector2 position, Font font, Action onClick, bool interactable)
     {
         var rootGo = new GameObject($"HolodeckBtn_{label}", typeof(RectTransform), typeof(CanvasGroup));
         rootGo.layer = gameObject.layer;
@@ -180,41 +189,48 @@ internal sealed class HolodeckMenuPanel : MonoBehaviour
         borderImage.color = BorderNormalColor;
         borderImage.raycastTarget = false;
 
-        var shadowGo = new GameObject("LabelShadow", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-        shadowGo.layer = gameObject.layer;
-        var shadowRect = shadowGo.GetComponent<RectTransform>();
-        shadowRect.SetParent(floatRect, false);
-        shadowRect.anchorMin = Vector2.zero;
-        shadowRect.anchorMax = Vector2.one;
-        shadowRect.offsetMin = new Vector2(18f, 4f);
-        shadowRect.offsetMax = new Vector2(-14f, -8f);
+        var labelColor = interactable
+            ? new Color(0.84f, 0.97f, 1f, 1f)
+            : new Color(0.55f, 0.68f, 0.78f, 0.65f);
+        var tmpFont = RogueUiFactory.ResolveTmpFont("exo_bold");
+        if (tmpFont != null)
+        {
+            var labelTmp = RogueUiFactory.CreateTmpText(
+                "Label",
+                floatRect,
+                label,
+                27f,
+                labelColor,
+                TextAlignmentOptions.Center,
+                "exo_bold",
+                "exo_bold_phone");
+            labelTmp.rectTransform.offsetMin = new Vector2(16f, 6f);
+            labelTmp.rectTransform.offsetMax = new Vector2(-16f, -6f);
+        }
+        else
+        {
+            var shadowText = RogueUiFactory.CreateText(
+                "LabelShadow",
+                floatRect,
+                label,
+                28,
+                new Color(0f, 0.05f, 0.14f, 0.85f),
+                TextAnchor.MiddleCenter,
+                FontStyle.Bold);
+            shadowText.rectTransform.offsetMin = new Vector2(18f, 4f);
+            shadowText.rectTransform.offsetMax = new Vector2(-14f, -8f);
 
-        var shadowText = shadowGo.GetComponent<Text>();
-        shadowText.font = font;
-        shadowText.fontSize = 28;
-        shadowText.fontStyle = FontStyle.Bold;
-        shadowText.alignment = TextAnchor.MiddleCenter;
-        shadowText.color = new Color(0f, 0.05f, 0.14f, 0.85f);
-        shadowText.text = label;
-        shadowText.raycastTarget = false;
-
-        var textGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-        textGo.layer = gameObject.layer;
-        var textRect = textGo.GetComponent<RectTransform>();
-        textRect.SetParent(floatRect, false);
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(16f, 6f);
-        textRect.offsetMax = new Vector2(-16f, -6f);
-
-        var text = textGo.GetComponent<Text>();
-        text.font = font;
-        text.fontSize = 28;
-        text.fontStyle = FontStyle.Bold;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.color = new Color(0.84f, 0.97f, 1f, 1f);
-        text.text = label;
-        text.raycastTarget = false;
+            var text = RogueUiFactory.CreateText(
+                "Label",
+                floatRect,
+                label,
+                28,
+                labelColor,
+                TextAnchor.MiddleCenter,
+                FontStyle.Bold);
+            text.rectTransform.offsetMin = new Vector2(16f, 6f);
+            text.rectTransform.offsetMax = new Vector2(-16f, -6f);
+        }
 
         var buttonBehavior = bgGo.GetComponent<ButtonBehavior>();
         buttonBehavior.ignoreDragDrop = true;
@@ -227,12 +243,21 @@ internal sealed class HolodeckMenuPanel : MonoBehaviour
             ButtonBehavior = buttonBehavior,
             BackgroundImage = bgImage,
             BorderImage = borderImage,
-            OnClick = onClick
+            OnClick = interactable ? onClick : null
         };
 
-        buttonBehavior.ButtonEnterEvent += _ => OnButtonEnter(entry);
-        buttonBehavior.ButtonExitEvent += _ => OnButtonExit(entry);
-        buttonBehavior.ButtonPressedEvent += _ => OnButtonPressed(entry);
+        if (!interactable)
+        {
+            bgImage.color = new Color(0.08f, 0.11f, 0.16f, 0.55f);
+            borderImage.color = new Color(0.32f, 0.50f, 0.62f, 0.45f);
+            bgImage.raycastTarget = false;
+        }
+        else
+        {
+            buttonBehavior.ButtonEnterEvent += _ => OnButtonEnter(entry);
+            buttonBehavior.ButtonExitEvent += _ => OnButtonExit(entry);
+            buttonBehavior.ButtonPressedEvent += _ => OnButtonPressed(entry);
+        }
 
         _buttons.Add(entry);
     }
@@ -240,6 +265,12 @@ internal sealed class HolodeckMenuPanel : MonoBehaviour
     public void Show()
     {
         if (_destroyed) return;
+
+        if (!CanvasUpdateRegistry.IsRebuildingLayout() && !CanvasUpdateRegistry.IsRebuildingGraphics())
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(GetComponent<RectTransform>());
+            Canvas.ForceUpdateCanvases();
+        }
 
         _panelCanvasGroup.alpha = 1f;
         _panelCanvasGroup.blocksRaycasts = true;

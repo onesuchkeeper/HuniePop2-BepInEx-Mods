@@ -1,6 +1,16 @@
 namespace Hp2BaseMod;
 
 /// <summary>
+/// Horizontal alignment of the puzzle grid and status UI.
+/// </summary>
+public enum PuzzleGridPosition
+{
+    Left = -1,
+    Center = 0,
+    Right = 1
+}
+
+/// <summary>
 /// Values for controlling some basic game functions.
 /// </summary>
 public class ModState
@@ -14,6 +24,20 @@ public class ModState
     /// If the cellphone ui should appear on the left, same position as in the hub.
     /// </summary>
     public bool CellphoneOnLeft;
+
+    /// <summary>
+    /// Explicit horizontal position of the puzzle grid (<see cref="PuzzleGridPosition.Left"/>,
+    /// <see cref="PuzzleGridPosition.Center"/>, or <see cref="PuzzleGridPosition.Right"/>).
+    /// When <c>null</c>, falls back to <see cref="CellphoneOnLeft"/>.
+    /// </summary>
+    public PuzzleGridPosition? PuzzlePosition;
+
+    /// <summary>
+    /// Effective horizontal position of the puzzle grid, resolving <see cref="PuzzlePosition"/>
+    /// or falling back to <see cref="CellphoneOnLeft"/>.
+    /// </summary>
+    public PuzzleGridPosition EffectivePuzzlePosition
+        => PuzzlePosition ?? (CellphoneOnLeft ? PuzzleGridPosition.Left : PuzzleGridPosition.Center);
 
     /// <summary>
     /// Multiplies the speed at which you get rewards after the date (the fruit)

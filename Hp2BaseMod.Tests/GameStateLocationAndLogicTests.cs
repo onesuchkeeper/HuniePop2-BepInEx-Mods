@@ -71,6 +71,7 @@ public class GameStateLocationAndLogicTests
             forFocused = null;
             forUnfocused = null;
         }
+        public bool TryConsumePostRewardFruit(ItemDefinition fruitItem) => false;
     }
 
     [Fact]

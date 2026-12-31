@@ -248,4 +248,9 @@ public interface IPuzzleState : IPuzzleStatusRules
     /// The fruit for one reward (rewardIndex counts from 0): one for the focused girl and one for the other. Either can be null for none.
     /// </summary>
     void GetPostRewardFruits(int rewardIndex, out ItemDefinition forFocused, out ItemDefinition forUnfocused);
+
+    /// <summary>
+    /// Allows a custom puzzle state to handle the post-date fruit grant directly (returning true to skip base playerFile.AddFruitCount).
+    /// </summary>
+    bool TryConsumePostRewardFruit(ItemDefinition fruitItem);
 }

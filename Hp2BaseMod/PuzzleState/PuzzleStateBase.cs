@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.Utility;
 
 namespace Hp2BaseMod;
 
@@ -40,6 +41,12 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
 
         //unmanaged
     }
+
+    /// <summary>
+    /// Whether <see cref="GameStatePuzzle"/> processes the destination location's vanilla <c>arriveBundleList</c>
+    /// on arrival. Override to <c>false</c> for custom modes whose arrival cutscenes are supplied by <see cref="PuzzleSetup"/>.
+    /// </summary>
+    public virtual bool ProcessesLocationArriveBundles => true;
 
     ///<inheritdoc/>
     public abstract void OnLocationArrived(LocationArriveArgs args);
@@ -374,21 +381,7 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
     }
 
     private static GirlStyleInfo ResolveLocationStyleForGirl(GirlDefinition girlDef, LocationDefinition location)
-    {
-        if (girlDef == null || location == null) return null;
-
-        if (ModInterface.Data.TryGetDataId(GameDataType.Location, location.id, out var locationId))
-        {
-            var body = girlDef.GetExpansion()?.GetCurrentBody();
-            if (body != null && body.LocationIdToOutfitId.TryGetValue(locationId, out var style))
-            {
-                return style;
-            }
-        }
-
-        var defaultStyle = location.GetExpansion()?.DefaultStyle;
-        return defaultStyle.HasValue ? new GirlStyleInfo(defaultStyle.Value) : null;
-    }
+        => GirlStyleUtility.ResolveLocationStyleInfo(girlDef, location);
 
     protected bool HandleSetupPuzzleEnded(bool succeeded)
     {
@@ -525,4 +518,7 @@ public abstract class PuzzleStateBase(IGameStateLocation owner) : IFullPuzzleSta
         forFocused = status.girlStatusFocused.girlDefinition.GetExpansion().GetRandomFruit();
         forUnfocused = status.girlStatusUnfocused.girlDefinition.GetExpansion().GetRandomFruit();
     }
+
+    ///<inheritdoc/>
+    public virtual bool TryConsumePostRewardFruit(ItemDefinition fruitItem) => false;
 }

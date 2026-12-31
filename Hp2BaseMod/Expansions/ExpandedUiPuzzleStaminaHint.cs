@@ -64,12 +64,20 @@ public partial class ExpandedUiPuzzleStaminaHint
         {
             stamina = puzzle.puzzleStatus.girlStatusFocused.stamina;
 
-            if (puzzle.puzzleGrid.state == PuzzleGameState.MOVING
+            var suppressStamina = puzzle.puzzleGrid != null
+                && puzzle.puzzleGrid.GetExpansion().SuppressStaminaCost;
+            var matchStaminaCost = !suppressStamina
+                && puzzle.puzzleGrid.state == PuzzleGameState.MOVING
                 && puzzle.puzzleGrid.moveMatchSet != null
-                && puzzle.puzzleStatus.altGirlFocused == _core.altGirl)
-            {
-                cost = puzzle.puzzleGrid.moveMatchSet.GetStaminaCost(false, false);
-            }
+                && puzzle.puzzleStatus.altGirlFocused == _core.altGirl
+                ? puzzle.puzzleGrid.moveMatchSet.GetStaminaCost(false, false)
+                : 0;
+
+            cost = ResolvePuzzleStaminaCost(
+                suppressStamina,
+                puzzle.puzzleGrid.state,
+                puzzle.puzzleStatus.altGirlFocused == _core.altGirl,
+                matchStaminaCost);
         }
 
         var gain = cost < 0;
@@ -116,5 +124,19 @@ public partial class ExpandedUiPuzzleStaminaHint
 
         sequence.Play();
         return false;
+    }
+
+    internal static int ResolvePuzzleStaminaCost(
+        bool suppressStaminaCost,
+        PuzzleGameState gridState,
+        bool sameGirlFocused,
+        int matchStaminaCost)
+    {
+        if (suppressStaminaCost || gridState != PuzzleGameState.MOVING || !sameGirlFocused)
+        {
+            return 0;
+        }
+
+        return matchStaminaCost;
     }
 }

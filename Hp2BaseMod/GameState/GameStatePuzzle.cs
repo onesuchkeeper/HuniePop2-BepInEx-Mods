@@ -207,9 +207,19 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
             ModInterface.Log.Warning("Arriving at a puzzle while the previous puzzle is still active. StartPuzzle will be skipped for this arrival.");
         }
 
+        var initialCutscene = args.arrivalCutscene;
         _puzzleState.OnLocationArrived(args);
+        var stateAssignedCutscene = !ReferenceEquals(args.arrivalCutscene, initialCutscene)
+            ? args.arrivalCutscene
+            : null;
 
-        FinishArrival(args);
+        var processArriveBundles = (_puzzleState as PuzzleStateBase)?.ProcessesLocationArriveBundles ?? true;
+        FinishArrival(args, processArriveBundles);
+
+        if (stateAssignedCutscene != null)
+        {
+            args.arrivalCutscene = stateAssignedCutscene;
+        }
     }
 
     public void SetPuzzleState(RelativeId puzzleStateId)
@@ -234,6 +244,9 @@ public sealed class GameStatePuzzle : GameStateLocation, IPuzzleState
 
     public void GetPostRewardFruits(int k, out ItemDefinition itemDefinition, out ItemDefinition itemDefinition2) 
         => _puzzleState.GetPostRewardFruits(k, out itemDefinition, out itemDefinition2);
+
+    public bool TryConsumePostRewardFruit(ItemDefinition fruitItem)
+        => _puzzleState.TryConsumePostRewardFruit(fruitItem);
 
     public bool AllowsMove(UiPuzzleSlot from, UiPuzzleSlot to) => _puzzleState.AllowsMove(from, to);
 

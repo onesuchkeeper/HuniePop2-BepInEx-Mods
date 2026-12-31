@@ -6,6 +6,8 @@ public class TokenPuzzleReward : IPuzzleReward
 {
     public ExpandedTokenDefinition TokenDefinition { get; }
 
+    public IPuzzleResource ResourceOverride { get; set; }
+
     public int ResourceValue { get; set; }
 
     public PuzzleStatusGirl Girl { get; }
@@ -25,16 +27,18 @@ public class TokenPuzzleReward : IPuzzleReward
     public TokenPuzzleReward(
         ExpandedTokenDefinition tokenDefinition,
         int resourceValue,
-        PuzzleStatusGirl girl)
+        PuzzleStatusGirl girl,
+        IPuzzleResource resourceOverride = null)
     {
         TokenDefinition = tokenDefinition;
         ResourceValue = resourceValue;
         Girl = girl;
+        ResourceOverride = resourceOverride;
     }
 
-    public virtual void Apply(ExpandedUiPuzzleGrid puzzleGrid, ExpandedPuzzleStatus puzzleStatus) 
-        => TokenDefinition.PuzzleResource.AddResourceValue(ResourceValue, puzzleStatus, Girl);
+    public virtual void Apply(ExpandedUiPuzzleGrid puzzleGrid, ExpandedPuzzleStatus puzzleStatus)
+        => (ResourceOverride ?? TokenDefinition.PuzzleResource).AddResourceValue(ResourceValue, puzzleStatus, Girl);
 
     public virtual (string splashText, string burstText) GetLabelText(bool bonusRound = false, bool shortVersion = false)
-        => TokenDefinition.PuzzleResource.GetLabelText(ResourceValue, bonusRound);
+        => (ResourceOverride ?? TokenDefinition.PuzzleResource).GetLabelText(ResourceValue, bonusRound);
 }

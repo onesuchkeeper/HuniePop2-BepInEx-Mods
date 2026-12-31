@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Hp2BaseMod\Hp2BaseMod.csproj" />
+    <ProjectReference Include="..\SingleCore\SingleCore.csproj" />
     <ProjectReference Include="..\Hp2BaseMod.Analyzer\Hp2BaseMod.Analyzer.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

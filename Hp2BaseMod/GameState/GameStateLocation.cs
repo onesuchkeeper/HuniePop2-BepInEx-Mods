@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hp2BaseMod.Extension;
 using Hp2BaseMod.GameDataInfo;
+using Hp2BaseMod.Utility;
 
 namespace Hp2BaseMod;
 
@@ -71,6 +72,17 @@ public abstract class GameStateLocation : IGameStateLocation
  
     public void ApplyStyleToDoll(GirlStyleInfo style, UiDoll doll, GirlDefinition def) =>
         style?.Apply(doll, def.defaultOutfitIndex, def.defaultHairstyleIndex);
+
+    /// <summary>
+    /// Loads <paramref name="girlDef"/> onto <paramref name="doll"/> using location/wardrobe style resolution
+    /// without requiring a <see cref="GirlPairDefinition"/>.
+    /// </summary>
+    public void LoadDollWithLocationStyle(
+        UiDoll doll,
+        GirlDefinition girlDef,
+        LocationDefinition location,
+        bool isBossLocation = false)
+        => GirlStyleUtility.LoadDollWithLocationStyle(doll, girlDef, location, isBossLocation);
  
     public void ResolveGirlDefinitions(
         GirlPairDefinition pair,

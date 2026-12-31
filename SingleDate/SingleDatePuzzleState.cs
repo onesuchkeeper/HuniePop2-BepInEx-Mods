@@ -1,5 +1,6 @@
 using System.Linq;
 using Hp2BaseMod;
+using SingleCore;
 using UnityEngine;
 
 namespace SingleDate;
@@ -86,39 +87,18 @@ public sealed class SingleDatePuzzleState : SingleDateRules
 
     private void ApplyDefaultGridDimensions()
     {
-        if (ModInterface.State == null) return;
-
-        if (!_hasSavedGridDimensions)
-        {
-            _savedGridCols = ModInterface.State.PuzzleGridCols;
-            _savedGridRows = ModInterface.State.PuzzleGridRows;
-            _hasSavedGridDimensions = true;
-        }
-
-        if (Setup?.GridColsOverride == null
-            && !(ModInterface.State.PuzzleGridColsOverride > 0))
-        {
-            ModInterface.State.PuzzleGridCols = DefaultGridCols;
-        }
-
-        if (Setup?.GridRowsOverride == null
-            && !(ModInterface.State.PuzzleGridRowsOverride > 0))
-        {
-            ModInterface.State.PuzzleGridRows = DefaultGridRows;
-        }
+        var respectOverrides = (Setup?.GridColsOverride != null) || (Setup?.GridRowsOverride != null);
+        SingleDatePuzzleRulesHelper.ApplyAndSaveGridDimensions(
+            DefaultGridCols,
+            DefaultGridRows,
+            !respectOverrides,
+            ref _hasSavedGridDimensions,
+            ref _savedGridCols,
+            ref _savedGridRows);
     }
 
     private void RestoreGridDimensionsIfNeeded()
-    {
-        if (!_hasSavedGridDimensions) return;
-        _hasSavedGridDimensions = false;
-
-        if (ModInterface.State != null)
-        {
-            ModInterface.State.PuzzleGridCols = _savedGridCols;
-            ModInterface.State.PuzzleGridRows = _savedGridRows;
-        }
-    }
+        => SingleDatePuzzleRulesHelper.RestoreGridDimensions(ref _hasSavedGridDimensions, _savedGridCols, _savedGridRows);
 
     // ---- stamina isn't a thing on a single date ----
 
@@ -142,27 +122,11 @@ public sealed class SingleDatePuzzleState : SingleDateRules
     /// Turns the stamina cost, and the stamina, exhaustion and upset warnings, off (or back on when the state ends).
     /// </summary>
     private static void SetStaminaSuppressed(bool suppressed)
-    {
-        if (Game.Session == null || Game.Session.Puzzle == null || Game.Session.Puzzle.puzzleGrid == null) return;
-
-        var grid = ExpandedUiPuzzleGrid.Get();
-        grid.SuppressStaminaCost = suppressed;
-        grid.SuppressStaminaWarning = suppressed;
-        grid.SuppressExhaustionWarning = suppressed;
-        grid.SuppressUpsetWarning = suppressed && !Plugin.ShowSingleUpsetHint.Value;
-    }
+        => SingleDatePuzzleRulesHelper.SetStaminaSuppressed(suppressed, suppressUpsetWarning: !Plugin.ShowSingleUpsetHint.Value);
 
     /// <summary>Stamina tokens can't be matched for the girl, there is no stamina to give her.</summary>
     private static void MakeStaminaTokensInvalid()
-    {
-        var staminaToken = Game.Data.Tokens.GetByResourceType(PuzzleResourceType.STAMINA);
-        var rightGirl = Game.Session.Puzzle.puzzleStatus.girlStatusRight;
-
-        if (staminaToken != null && !rightGirl.invalidTokenDefs.Contains(staminaToken))
-        {
-            rightGirl.invalidTokenDefs.Add(staminaToken);
-        }
-    }
+        => SingleDatePuzzleRulesHelper.MakeStaminaTokensInvalid(targetIsRight: true);
 
     /// <summary>
     /// Turns broken heart matches into an affection loss (as in HuniePop 1, the base game takes nothing). A broken heart
@@ -170,25 +134,7 @@ public sealed class SingleDatePuzzleState : SingleDateRules
     /// lowers), with a minimum loss of 1. The reward values are set to that loss, and the affection is removed from the girl.
     /// </summary>
     private void On_PostMatchReward(AilmentTriggerArgs.PostMatchReward args)
-    {
-        if (args?.Rewards == null) return;
-
-        var brokenRewards = args.Rewards
-            .Where(x => x.Reward?.TokenDefinition?.PuzzleResource?.Id == PuzzleResourceId.Broken)
-            .ToList();
-
-        if (brokenRewards.Count == 0) return;
-
-        var puzzleStatus = Game.Session.Puzzle.puzzleStatus;
-        var allotment = -Mathf.Max(1, Mathf.FloorToInt(puzzleStatus.affection * State.GetBrokenMult()));
-
-        foreach (var entry in brokenRewards)
-        {
-            entry.Reward.ResourceValue = allotment;
-        }
-
-        puzzleStatus.GetExpansion().AddResourceValue(PuzzleResourceId.AffectionTalent, allotment * brokenRewards.Count, true);
-    }
+        => SingleDatePuzzleRulesHelper.ApplyBrokenHeartAffectionLoss(args, State.GetBrokenMult(), targetIsRight: true);
 
     // ---- ailments ----
 
@@ -198,6 +144,8 @@ public sealed class SingleDatePuzzleState : SingleDateRules
     /// </summary>
     private void On_PreAilmentEnable(AilmentTriggerArgs.PreAilmentEnable args)
     {
+        if (args?.Ailment?.definition == null) return;
+
         if (!Plugin.SingleDateBaggage.Value && args.Ailment.definition.itemDefinition != null)
         {
             ModInterface.Log.Message($"Preventing baggage ailment {args.Ailment.definition.ModId()} \"{args.Ailment.definition.name}\" (SingleDateBaggage is disabled)");
@@ -205,11 +153,11 @@ public sealed class SingleDatePuzzleState : SingleDateRules
             return;
         }
 
-        var id = args.Ailment.definition.ModId();
-        if (!Plugin.SINGLE_DATE_DISABLED_AILMENTS.Contains(id)) return;
-
-        ModInterface.Log.Message($"Preventing ailment {id} \"{args.Ailment.definition.name}\" from being enabled during single date");
-        args.Cancel = true;
+        if (SingleDatePuzzleRulesHelper.ShouldCancelSingleDateAilment(args.Ailment.definition, Plugin.SINGLE_DATE_DISABLED_AILMENTS))
+        {
+            ModInterface.Log.Message($"Preventing ailment {args.Ailment.definition.ModId()} \"{args.Ailment.definition.name}\" from being enabled during single date");
+            args.Cancel = true;
+        }
     }
 
     // ---- what a round ending means ----

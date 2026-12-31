@@ -1,5 +1,6 @@
 using System;
 using Hp2BaseMod;
+using SingleCore;
 using UnityEngine;
 
 namespace SingleDate;
@@ -55,10 +56,7 @@ internal sealed class SingleDateLocationBehavior : IDisposable
 
     /// <summary>Distance between the right doll's OUTER and INNER positions.</summary>
     private static Vector2 GetDollShift()
-    {
-        var dollRight = Game.Session.gameCanvas.dollRight;
-        return dollRight.GetPositionByType(DollPositionType.INNER) - dollRight.GetPositionByType(DollPositionType.OUTER);
-    }
+        => SingleDollLayoutHelper.GetInnerOuterShift(Game.Session.gameCanvas.dollRight);
 
     private static void RestoreDropZone()
     {
@@ -110,12 +108,12 @@ internal sealed class SingleDateLocationBehavior : IDisposable
     private void On_RandomDollSelected(RandomDollSelectedArgs args)
         => args.SelectedDoll = Game.Session.gameCanvas.dollRight;
 
-    /// <summary>Redirects the base mod's Upset state to <see cref="SingleDateUpsetGirlState"/>.</summary>
+    /// <summary>Redirects the base mod's Upset state to <see cref="SingleCoreIds.PuzzleStatusGirlStates.SingleUpset"/>.</summary>
     private void On_RequestGirlStateTransition(GirlStateTransitionArgs args)
     {
         if (args.TargetStateId == Hp2BaseMod.PuzzleStatusGirlStateId.Upset)
         {
-            args.TargetStateId = PuzzleStatusGirlStateId.SingleDateUpset;
+            args.TargetStateId = SingleCoreIds.PuzzleStatusGirlStates.SingleUpset;
         }
     }
 }

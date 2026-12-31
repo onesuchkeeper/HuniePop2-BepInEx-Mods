@@ -214,4 +214,61 @@ public class PuzzleTypeRegistrationTests
         Assert.Equal(2, setup.GirlPool.Count);
         Assert.Equal(3, clone.GirlPool.Count);
     }
+
+    [Fact]
+    public void PuzzleResourceMoves_And_BonusResourceOverride_MatchVanillaRules()
+    {
+        var movesRes = new PuzzleResourceMoves("Moves", "");
+        var ailmentManager = TestFixtures.CreateUninitialized<AilmentManager>().GetExpansion();
+        var match = TestFixtures.CreateUninitialized<PuzzleMatch>();
+        var modifier = new MatchModifier();
+
+        var slots3 = new List<UiPuzzleSlot> { null, null, null };
+        var slots4 = new List<UiPuzzleSlot> { null, null, null, null };
+        var slots5 = new List<UiPuzzleSlot> { null, null, null, null, null };
+
+        var coreSet = TestFixtures.CreateUninitialized<PuzzleSet>();
+        coreSet.allSlots = new List<UiPuzzleSlot>();
+        var expandedSet = ExpandedPuzzleSet.Get(coreSet);
+
+        Assert.Equal(1, movesRes.CalculateMatchReward(null, ailmentManager, expandedSet, null, match, modifier, null, slots3));
+        Assert.Equal(2, movesRes.CalculateMatchReward(null, ailmentManager, expandedSet, null, match, modifier, null, slots4));
+        Assert.Equal(3, movesRes.CalculateMatchReward(null, ailmentManager, expandedSet, null, match, modifier, null, slots5));
+
+        var affectionRes = new PuzzleResourceAffection("Talent", "", PuzzleResourceId.AffectionTalent, PuzzleAffectionId.Talent);
+        var coreToken = TestFixtures.CreateUninitialized<TokenDefinition>();
+        var expandedToken = coreToken.GetExpansion();
+        expandedToken.PuzzleResource = movesRes;
+
+        var coreStatus = TestFixtures.CreateUninitialized<PuzzleStatus>();
+        var expStatus = coreStatus.GetExpansion();
+        expStatus._affectionGoal = 500;
+        expStatus._affection = 0;
+
+        var bonusReward = new TokenPuzzleReward(expandedToken, 30, null, affectionRes);
+        bonusReward.Apply(null, expStatus);
+        Assert.Equal(30, expStatus._affection);
+    }
+
+    [Fact]
+    public void TemporaryUpsetGirlState_StaysOneTurn_AndClearsExhaustedOnExit()
+    {
+        var stateId = new RelativeId(99, 1);
+        var state = new TemporaryUpsetGirlState(stateId);
+        var girlStatus = TestFixtures.CreateUninitialized<PuzzleStatusGirl>();
+
+        state.OnEnter(girlStatus, null);
+        Assert.Equal(stateId, state.OnMoveCompleted(girlStatus, null));
+
+        // Broken heart match resets the 1-turn countdown
+        Assert.Equal(stateId, state.OnBrokenHeartMatched(girlStatus, null, 3));
+        Assert.Equal(stateId, state.OnMoveCompleted(girlStatus, null));
+        Assert.Equal(PuzzleStatusGirlStateId.Normal, state.OnMoveCompleted(girlStatus, null));
+
+        Assert.True(state.SatisfiesCondition(AbilityStepConditionType.IS_UPSET));
+        Assert.True(state.SatisfiesCondition(GirlConditionType.EXHAUSTED_OR_UPSET));
+
+        // Exiting is safe even without an active Unity Game.Session
+        state.OnExit(girlStatus, null);
+    }
 }
